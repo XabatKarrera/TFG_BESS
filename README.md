@@ -1,0 +1,204 @@
+# TFG BESS: ubicación, dimensionado y operación de baterías en redes de distribución
+
+Entorno de investigación en Python para estudiar la ubicación, el dimensionado (kW y kWh por separado) y la operación de sistemas de almacenamiento en baterías (BESS) en redes de distribución. Incluye flujos de potencia AC con pandapower y optimización con Pyomo y HiGHS.
+
+> **Estado:** entorno instalado y verificado en los dos equipos del proyecto (Ubuntu 26.04, x86_64). Hay un ejemplo pequeño que funciona de principio a fin. **Todavía no es el modelo de investigación.**
+
+---
+
+## 1. Qué hay instalado
+
+| Componente | Versión | Dónde | Uso |
+|---|---|---|---|
+| Git | 2.53 | Sistema (`apt`) | Control de versiones |
+| VS Code + extensiones Python y Jupyter | 1.13x | Sistema | Editor, cuadernos y depuración |
+| Miniforge (conda) | 26.7.2 | `~/miniforge3` | Gestor de entornos (canal conda-forge) |
+| Entorno `bess-research` | Python 3.13.15 | `~/miniforge3/envs/bess-research` | Todo el software del proyecto |
+
+Paquetes principales del entorno. Las versiones exactas están en `environment.lock.yml`.
+
+| Paquete | Versión | Uso |
+|---|---|---|
+| numpy / scipy / pandas / pyarrow | 2.4.6 / 1.18.1 / 2.3.3 / 25.0 | Datos y cálculo; Parquet |
+| matplotlib | 3.11 | Gráficos |
+| pandapower | 3.5.5 (pip) | Red eléctrica y flujo de potencia AC |
+| simbench | 1.6.3 (pip) | Redes y perfiles de prueba |
+| pvlib | 0.15.2 | Perfiles fotovoltaicos |
+| pyomo | 6.10.1 | Modelado de optimización |
+| highspy (HiGHS) | 1.15.1 | Solver LP/MILP (libre) |
+| jupyter / ipykernel / pytest | — | Cuadernos y pruebas |
+
+**No instalados, a propósito:** Gurobi (requiere licencia; ver §7), Ipopt (solo hace falta con formulaciones no lineales), OpenDSSDirect.py (solo si se estudia BT desequilibrada).
+
+### Por qué pandapower se instala con pip
+
+En conda-forge, pandapower se ha quedado en la versión 3.2.1. La 3.5 exige `pandas~=2.3`, `numpy<2.5` y `networkx~=3.6`. Por eso esas tres restricciones están fijadas en `environment.yml`: así las dependencias compiladas vienen de conda y pip solo añade `pandapower`, `simbench` y el propio proyecto (`tfg-bess`).
+
+---
+
+## 2. Uso diario
+
+```bash
+cd ~/proyectos/TFG_BESS          # o la carpeta donde esté el repositorio
+conda activate bess-research
+code .                           # abre el proyecto en VS Code
+```
+
+En VS Code:
+
+- **Intérprete:** `Ctrl+Shift+P` → *Python: Select Interpreter* → `bess-research`.
+- **Cuadernos:** el kernel que hay que elegir es `Python (bess-research)`.
+
+Antes de empezar a trabajar, actualizad la rama principal:
+
+```bash
+git switch main && git pull
+```
+
+---
+
+## 3. Ejecutar las pruebas y el ejemplo
+
+```bash
+python -m pytest -v                       # 9 superadas, 1 omitida (Gurobi sin licencia)
+python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
+python -m bess_research.demo              # demostración completa (unos 30 s)
+```
+
+La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summary.json`) y las figuras en `results/figures/`. Las dos carpetas quedan fuera de Git.
+
+**Resultado de referencia**, igual en los dos equipos:
+
+| | Sin BESS | Con BESS (nudo 10: 2,42 MW / 9,57 MWh) |
+|---|---|---|
+| Tensión mínima (AC) | 0,9295 pu | 0,9510 pu |
+| Violaciones de tensión (hora·nudo) | 30 | 0 |
+| Carga máxima del transformador | 99,4 % | 91,9 % |
+| Pérdidas | 2,39 MWh/día | 2,55 MWh/día |
+
+### Qué hace el ejemplo y qué **no** demuestra
+
+1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Todos los parámetros están en `config/scenarios/demo_cigre_mv.yaml`.
+2. **Caso base.** Flujo AC hora a hora sin baterías.
+3. **Linealización.** Sensibilidades de tensiones, cargas, pérdidas e importación respecto a la potencia inyectada en cada nudo candidato. Se calculan con flujos AC completos (diferencias centradas de ±0,5 MW).
+4. **Optimización MILP** con Pyomo y HiGHS:
+   - decisiones comunes: si se instala en cada candidato, potencia y energía;
+   - operación horaria: carga, descarga y estado de carga, con variables binarias que impiden cargar y descargar a la vez;
+   - SOC final igual al inicial y duración entre 1 y 4 h;
+   - coste de inversión anualizado, degradación y penalizaciones por violar límites.
+5. **Validación AC.** Se repite el flujo AC con la batería operando. Si aparecen violaciones, se vuelve a linealizar alrededor de la nueva operación y se optimiza otra vez (en la demo converge en 2 iteraciones).
+6. **Balance de energía independiente.** `simulate_bess` reproduce el SOC optimizado con un error de 10⁻¹⁶.
+
+**Hipótesis y límites:**
+
+- Hay **previsión perfecta** de las 24 h y un único escenario determinista.
+- La potencia reactiva es cero y no hay límite de potencia aparente del inversor.
+- La solución es **óptima para el modelo linealizado** y **factible en AC**, pero **no está demostrado que sea óptima en AC**.
+- El objetivo es de coste, por lo que la batería también hace arbitraje. Eso **aumenta las pérdidas**: si reducirlas es un objetivo, hay que valorarlas de forma explícita.
+- Los nudos 8 y 10 son casi equivalentes. La ubicación es poco sensible en esta red.
+
+---
+
+## 4. Estructura del proyecto
+
+```
+config/
+  config.yaml                 parámetros generales
+  scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
+data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
+networks/                     modelos de red (pandapower, red real)
+notebooks/                    cuadernos de análisis
+results/  results/figures/    resultados y figuras                                  [fuera de Git]
+src/bess_research/            código reutilizable (paquete instalado en modo editable)
+  bess_model.py               simulación de la batería (simulate_bess)
+  network.py                  red de prueba y perfiles
+  linearization.py            sensibilidades AC
+  optimization.py             modelo MILP en Pyomo
+  validation.py               flujos AC con baterías
+  plotting.py                 figuras
+  demo.py                     demostración integrada
+tests/                        pruebas automáticas (pytest)
+environment.yml               qué paquetes queremos (editable)
+environment.lock.yml          versiones exactas (generado; no editar a mano)
+pyproject.toml                metadatos del paquete tfg-bess
+```
+
+---
+
+## 5. Reproducibilidad: cómo añadir o actualizar paquetes
+
+1. Añadir el paquete a `environment.yml`. Si existe en conda-forge, en la lista principal; si no, en la sección `pip:`.
+2. Actualizar el entorno y regenerar el fichero de bloqueo:
+
+   ```bash
+   conda env update -f environment.yml --prune
+   pip install -e . --no-deps
+   pip check && conda list | grep pypi       # en pip solo deben aparecer pandapower, simbench, tfg-bess y lo añadido en pip:
+   conda env export | grep -vE '^prefix:|tfg-bess' > environment.lock.yml
+   python -m pytest -q
+   ```
+
+3. Hacer el commit de **los dos ficheros** en una rama y abrir una Pull Request.
+4. Después de fusionar, **la otra persona** sincroniza su entorno:
+
+   ```bash
+   git switch main && git pull
+   conda activate bess-research
+   conda env update -f environment.lock.yml --prune
+   pip install -e . --no-deps
+   python -m pytest -q
+   ```
+
+**Crear el entorno desde cero** (equipo nuevo o reinstalación):
+
+```bash
+conda env create -f environment.lock.yml
+conda activate bess-research
+pip install -e . --no-deps
+python -m ipykernel install --user --name bess-research --display-name "Python (bess-research)"
+```
+
+El fichero de bloqueo es para **linux-64**. Si alguien trabaja en Windows o macOS, habrá que generar uno multiplataforma (por ejemplo, con `conda-lock`).
+
+**Reglas:**
+
+- Nunca `sudo pip`.
+- No instalar nada en el entorno `base`.
+- Nada de credenciales en el repositorio: el `.gitignore` excluye `*.lic`, `.env*`, `*.pem` y `*.key`.
+
+---
+
+## 6. Flujo de trabajo con Git
+
+- Nada directo a `main`: cada cambio va en una rama con su Pull Request, que revisa la otra persona.
+- Antes de hacer un commit: `git status --short`, luego `git add .` y luego `git --no-pager diff --cached --stat`.
+- La primera subida de una rama nueva es `git push -u origin <rama>`. Las siguientes, `git push`.
+- Los resultados y figuras no van a Git. Si una figura concreta hace falta (por ejemplo, para la memoria), se añade expresamente con `git add -f`.
+- No se sube a servicios externos ningún dato sin acuerdo previo.
+
+---
+
+## 7. Decisiones pendientes
+
+**Alcance del estudio**
+
+- [ ] **Tipo de red.** Media tensión equilibrada (actual) o baja tensión trifásica desequilibrada. Si es BT, evaluar OpenDSSDirect.py (DSS-Extensions) antes de añadir un segundo motor.
+- [ ] **Red real o de prueba.** Si hay red real: formato de origen, confidencialidad y si puede estar en el repositorio.
+- [ ] **Redes de prueba.** Elegir redes SimBench (MV/LV, rurales/urbanas) y sus perfiles anuales.
+
+**Formulación**
+
+- [ ] **Representación de la red en la optimización.** Sensibilidades AC (actual), LinDistFlow (radial) u OPF AC completo. Esta última opción requiere Ipopt y es no convexa.
+- [ ] **Potencia reactiva e inversor.** Añadir Q y el límite de potencia aparente, por ejemplo con una aproximación poligonal.
+- [ ] **Objetivo.** Valorar las pérdidas de forma explícita, permitir o limitar el arbitraje, o usar un presupuesto de inversión en lugar de un coste.
+- [ ] **Degradación.** Pasar del coste lineal por MWh a un modelo por ciclos o profundidad de descarga.
+- [ ] **Escenarios.** Estructura en dos etapas: ubicación y tamaño comunes, operación por escenario. Definir qué información futura se supone conocida (previsión perfecta dentro del día o no anticipatividad).
+- [ ] **Perfiles correlacionados** de demanda, meteorología, fotovoltaica, vehículo eléctrico y bombas de calor, con distintas penetraciones y ubicaciones.
+- [ ] **Evaluación fuera de muestra.** Escenarios no usados en la optimización y comparación sistemática con el caso sin baterías.
+
+**Herramientas**
+
+- [ ] **Gurobi.** Solicitar licencia académica (cada persona la suya, desde la red de la universidad) solo si HiGHS se vuelve lento con modelos multiescenario. La prueba `test_pyomo_milp[gurobi_direct]` se activa sola cuando hay licencia.
+- [ ] **numba.** Está en el entorno; activarla en `network.run_ac` (`numba=True`) para acelerar series temporales largas.
+- [ ] **Limpieza.** Eliminar `src/__init__.py`, que sobra en una estructura con carpeta `src/`.
+- [ ] **Entorno antiguo.** Eliminar `bess-research-old` cuando ya no haga falta: `conda env remove -n bess-research-old`.
