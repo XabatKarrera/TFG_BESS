@@ -17,7 +17,17 @@ dependencies = [
     "pandapower",
     "highspy",
     "pyyaml",
+    "pvlib",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.optional-dependencies]
+scenarios = ["simbench"]
+dev = ["pytest", "ipykernel", "jupyter"]
+gurobi = ["gurobipy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: pruebas lentas (p. ej. carga de redes SimBench); omitir con -m 'not slow'"]

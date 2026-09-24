@@ -1,0 +1,167 @@
+"""Demostración integrada: comprueba el entorno de extremo a extremo.
+
+    python -m bess_research.demo [--scenario config/scenarios/demo_cigre_mv.yaml]
+
+Pasos:
+ 1. Red de prueba (CIGRE MV) y perfiles de 24 h (demanda, PV con pvlib, precio).
+ 2. Caso base sin baterías: flujo AC hora a hora (tensiones, pérdidas, cargas).
+ 3. Linealización de la red alrededor del caso base (sensibilidades AC).
+ 4. Optimización MILP con Pyomo + HiGHS (y Gurobi si está disponible).
+ 5. Validación de la solución con flujos AC. Si el AC incumple límites que el modelo
+    lineal daba por cumplidos, se linealiza de nuevo alrededor de la operación
+    obtenida y se vuelve a optimizar (linealización sucesiva, máx. 5 iteraciones).
+ 6. Comprobación independiente del balance de energía con simulate_bess.
+ 7. Resultados (Parquet/CSV) y figuras comparativas.
+
+La solución es óptima para el modelo LINEALIZADO. La validación AC comprueba su
+factibilidad y prestaciones, pero no demuestra que sea óptima para el modelo AC.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .bess_model import simulate_bess
+from .config import PROJECT_ROOT, load_config
+from .linearization import linearize
+from .network import build_network, build_profiles
+from .optimization import (available_solvers, build_model, extract, fix_no_battery,
+                           linear_voltages, net_injections, solve)
+from .plotting import plot_results
+from .validation import ac_timeseries
+
+DEFAULT_SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml"
+
+
+def _energy_balance_check(op: pd.DataFrame, design: pd.DataFrame, sc: dict) -> float:
+    """Reproduce la operación óptima con simulate_bess y devuelve la máxima diferencia de SOC."""
+    bat, dt = sc["battery"], sc["time"]["timestep_hours"]
+    worst = 0.0
+    for _, d in design[design.installed == 1].iterrows():
+        o = op[op.bus == d.bus].sort_values("time")
+        sim = simulate_bess(
+            soc_initial=bat["soc_initial"], capacity_mwh=d.e_n_mwh, power_max_mw=d.p_n_mw,
+            eta_charge=bat["efficiency_charge"], eta_discharge=bat["efficiency_discharge"],
+            soc_min=bat["soc_min"], soc_max=bat["soc_max"],
+            power_schedule_mw=(o.p_discharge_mw - o.p_charge_mw).to_numpy(), dt_h=dt,
+        )
+        worst = max(worst, float(np.abs(sim.soc.to_numpy() - o.soc_end.to_numpy()).max()))
+    return worst
+
+
+def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
+    sc = load_config(Path(scenario_path))
+    name = sc["scenario"]["name"]
+    out_dir = PROJECT_ROOT / "results" / name
+    fig_dir = PROJECT_ROOT / "results" / "figures"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1-2. Red, perfiles y caso base AC
+    net = build_network(sc)
+    profiles = build_profiles(sc)
+    base_ac, v_base = ac_timeseries(net, profiles, None, sc["limits"])
+    print(f"[1-2] Caso base AC: Vmin={base_ac.v_min_pu.min():.4f} pu, "
+          f"carga máx. trafo={base_ac.max_trafo_loading_pct.max():.1f} %, "
+          f"pérdidas={base_ac.losses_mw.sum():.3f} MWh/día, "
+          f"violaciones de tensión={base_ac.n_voltage_violations.sum()}")
+
+    # 3. Linealización alrededor del caso base (sin baterías)
+    cands = sc["battery"]["candidate_buses"]
+    delta = sc["linearization"]["perturbation_mw"]
+    lin0 = linearize(net, profiles, cands, delta)
+    print(f"[3] Linealización: {len(profiles)} h x {len(cands)} candidatos")
+
+    # 4. Solvers disponibles
+    solvers = available_solvers()
+    print(f"[4] Solvers disponibles: {solvers}")
+    if not solvers["appsi_highs"]:
+        raise RuntimeError("HiGHS no está disponible en el entorno.")
+
+    # 4-5. Optimización + validación AC. Si el AC incumple límites, se vuelve a
+    # linealizar alrededor de la operación obtenida (linealización sucesiva).
+    lin, iterations = lin0, []
+    max_it = sc["linearization"].get("max_iterations", 5)
+    for it in range(1, max_it + 1):
+        m = build_model(lin, profiles, sc)
+        sol = solve(m, "appsi_highs")
+        design, op = extract(m, lin, profiles)
+        op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
+        bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"])
+        v_lin = linear_voltages(m, lin)
+        lin_err = float(np.abs(v_lin - v_bess).max())
+        n_viol = int(bess_ac.n_voltage_violations.sum() + bess_ac.n_loading_violations.sum())
+        sites = design[design.installed == 1][["bus", "p_n_mw", "e_n_mwh"]].round(2).to_dict("records")
+        iterations.append({"iteration": it, "objective_eur": sol["objective_eur"], "sites": str(sites),
+                           "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
+                           "ac_violations": n_viol})
+        print(f"[5] Iteración {it}: {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
+              f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, violaciones AC={n_viol}")
+        if n_viol == 0:
+            break
+        lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
+    else:
+        print(f"[5] AVISO: persisten {n_viol} violaciones AC tras {max_it} iteraciones.")
+
+    # Comparación con Gurobi (si hay licencia) sobre el mismo modelo final
+    gurobi_obj = None
+    if solvers["gurobi_direct"]:
+        gurobi_obj = solve(build_model(lin, profiles, sc), "gurobi_direct")["objective_eur"]
+        print(f"[4] Gurobi: objetivo={gurobi_obj:.1f} EUR (HiGHS: {sol['objective_eur']:.1f})")
+
+    # Caso sin baterías con el mismo modelo lineal (referencia de coste)
+    mb = build_model(lin0, profiles, sc)
+    fix_no_battery(mb)
+    base_obj = solve(mb, "appsi_highs")["objective_eur"]
+
+    # 6. Balance de energía independiente
+    soc_diff = _energy_balance_check(op, design, sc)
+    simultaneous = int(((op.p_charge_mw > 1e-6) & (op.p_discharge_mw > 1e-6)).sum())
+    print(f"[6] simulate_bess vs optimización: máx. |ΔSOC|={soc_diff:.2e}; "
+          f"horas con carga y descarga simultáneas={simultaneous}")
+
+    # 7. Guardado y figuras
+    comparison = pd.concat({"sin_bess": base_ac.set_index("time"), "con_bess": bess_ac.set_index("time")}, axis=1)
+    comparison.to_parquet(out_dir / "ac_comparison.parquet")
+    op.to_parquet(out_dir / "bess_operation.parquet")
+    profiles.to_parquet(out_dir / "profiles.parquet")
+    design.to_csv(out_dir / "design.csv", index=False)
+    pd.DataFrame(iterations).to_csv(out_dir / "iterations.csv", index=False)
+
+    summary = {
+        "scenario": name,
+        "installed": design[design.installed == 1].round(3).to_dict("records"),
+        "objective_linear_model_eur_day": {"sin_bess": round(base_obj, 1), "con_bess": round(sol["objective_eur"], 1),
+                                           "gurobi_con_bess": None if gurobi_obj is None else round(gurobi_obj, 1)},
+        "ac": {
+            k: {"v_min_pu": round(float(df.v_min_pu.min()), 4),
+                "max_line_loading_pct": round(float(df.max_line_loading_pct.max()), 1),
+                "max_trafo_loading_pct": round(float(df.max_trafo_loading_pct.max()), 1),
+                "losses_mwh_day": round(float(df.losses_mw.sum()), 3),
+                "voltage_violations": int(df.n_voltage_violations.sum()),
+                "loading_violations": int(df.n_loading_violations.sum())}
+            for k, df in (("sin_bess", base_ac), ("con_bess", bess_ac))
+        },
+        "iterations": len(iterations),
+        "max_linear_error_pu": round(iterations[-1]["max_linear_error_pu"], 4),
+        "energy_balance_max_soc_diff": soc_diff,
+        "simultaneous_charge_discharge_hours": simultaneous,
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    figs = plot_results(profiles, base_ac, bess_ac, op_inst, v_lin, v_bess, sc, fig_dir, name)
+    print(f"[7] Resultados en {out_dir.relative_to(PROJECT_ROOT)}; figuras: "
+          + ", ".join(str(f.relative_to(PROJECT_ROOT)) for f in figs))
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--scenario", type=Path, default=DEFAULT_SCENARIO)
+    main(parser.parse_args().scenario)

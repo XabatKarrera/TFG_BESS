@@ -1,0 +1,65 @@
+# Escenario de demostración: red CIGRE MV (pandapower), equilibrada, radial.
+# Objetivo: comprobar el entorno de extremo a extremo, no obtener resultados de investigación.
+
+scenario:
+  name: "demo_cigre_mv"
+  description: "Día de verano, 24 h, PV en el alimentador 1, tres nodos candidatos"
+
+network:
+  model: "cigre_mv"          # pandapower.networks.create_cigre_network_mv(with_der=False)
+  load_scaling: 1.0          # multiplica las cargas de referencia (valores de punta)
+
+time:
+  date: "2026-06-21"
+  timezone: "Europe/Madrid"
+  timestep_hours: 1.0
+  horizon_hours: 24
+
+site:                         # para el perfil fotovoltaico con pvlib (Bilbao)
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+# Perfil de demanda normalizado (1.0 = punta de la red CIGRE). Horas 0..23.
+load_profile: [0.55, 0.50, 0.47, 0.45, 0.45, 0.48, 0.58, 0.70, 0.78, 0.80, 0.80, 0.80,
+               0.78, 0.76, 0.74, 0.74, 0.77, 0.85, 0.93, 0.98, 1.00, 0.95, 0.80, 0.65]
+
+pv:                           # fotovoltaica distribuida (MW pico por nudo)
+  performance_ratio: 0.85
+  buses: {5: 1.5, 9: 1.5, 10: 1.0}
+
+price_eur_mwh: [60, 55, 52, 50, 50, 55, 70, 90, 85, 70, 55, 45,
+                40, 40, 45, 55, 70, 100, 140, 160, 160, 140, 110, 80]
+
+limits:
+  v_min_pu: 0.95
+  v_max_pu: 1.05
+  loading_max_percent: 100.0
+
+battery:
+  candidate_buses: [5, 8, 10]
+  max_sites: 1                 # presupuesto: número máximo de emplazamientos
+  p_max_mw: 5.0                # límite superior de potencia por emplazamiento
+  e_max_mwh: 20.0              # límite superior de energía por emplazamiento
+  e_to_p_min_h: 1.0            # duración mínima (E/P)
+  e_to_p_max_h: 4.0            # duración máxima (E/P)
+  efficiency_charge: 0.95
+  efficiency_discharge: 0.95
+  soc_min: 0.10
+  soc_max: 0.90
+  soc_initial: 0.50            # también se impone como SOC final
+
+costs:                         # costes de inversión anualizados y prorrateados a 1 día
+  capex_energy_eur_per_mwh: 250000
+  capex_power_eur_per_mw: 120000
+  capex_fixed_eur_per_site: 50000
+  lifetime_years: 15
+  discount_rate: 0.05
+  degradation_eur_per_mwh: 10  # coste por MWh descargado
+  penalty_voltage_eur_per_pu_h: 50000
+  penalty_loading_eur_per_percent_h: 500
+
+linearization:
+  perturbation_mw: 0.5         # diferencias centradas ±ΔP
+  max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
+  voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado

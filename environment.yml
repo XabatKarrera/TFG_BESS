@@ -1,0 +1,37 @@
+name: bess-research
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  # Datos y cálculo
+  - numpy<2.5           # pandapower 3.5 exige numpy<2.5
+  - scipy
+  - pandas=2.3          # pandapower 3.5 exige pandas 2.3.x
+  - pyarrow
+  - pyyaml
+  # Gráficos
+  - matplotlib
+  # Optimización
+  - pyomo
+  - highspy
+  # Dependencias de pandapower, instaladas desde conda-forge
+  - networkx>=3.6,<4    # pandapower 3.5 exige networkx~=3.6
+  - tqdm
+  - packaging
+  - deepdiff
+  - geojson
+  - pandera
+  - typing_extensions
+  - colorama
+  - lxml                # dependencia de simbench
+  # Perfiles fotovoltaicos
+  - pvlib
+  # Cuadernos y pruebas
+  - jupyter
+  - ipykernel
+  - pytest
+  - pip
+  - pip:
+      # No están en conda-forge en versión actual
+      - pandapower>=3.5,<3.6
+      - simbench>=1.6,<1.7
