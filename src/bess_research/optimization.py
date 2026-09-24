@@ -1,0 +1,184 @@
+"""Modelo MILP de ubicación, dimensionado y operación de baterías (Pyomo).
+
+Decisiones:
+- Ubicación y tamaño (comunes a todas las horas): y[c] ∈ {0,1}, P_n[c] (MW), E_n[c] (MWh).
+- Operación horaria: P_ch[c,t], P_dis[c,t] >= 0, u[c,t] ∈ {0,1}, energía E[c,t].
+
+Información supuesta: previsión perfecta de demanda, PV y precios en las 24 h
+(un único escenario determinista). La red entra mediante la linealización de
+linearization.py; la solución es óptima para ESE modelo lineal, no para el AC.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pyomo.environ as pyo
+
+from .linearization import Linearization
+
+
+def annuity_factor(rate: float, years: int) -> float:
+    return rate / (1 - (1 + rate) ** -years)
+
+
+def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.ConcreteModel:
+    bat, cost, lim = sc["battery"], sc["costs"], sc["limits"]
+    dt = float(sc["time"]["timestep_hours"])
+    T, C = len(profiles), len(lin.candidates)
+    B, R = lin.v0.shape[1], lin.loading0.shape[1]
+    price = profiles["price_eur_mwh"].to_numpy()
+
+    # Coste de inversión prorrateado a un día
+    daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) / 365.0
+
+    m = pyo.ConcreteModel("bess_siting_sizing")
+    m.C, m.T, m.B, m.R = pyo.RangeSet(0, C - 1), pyo.RangeSet(0, T - 1), pyo.RangeSet(0, B - 1), pyo.RangeSet(0, R - 1)
+    m.TE = pyo.RangeSet(0, T)  # instantes de energía (T + 1)
+
+    pmax, emax = bat["p_max_mw"], bat["e_max_mwh"]
+    eta_c, eta_d = bat["efficiency_charge"], bat["efficiency_discharge"]
+
+    # Decisiones de inversión
+    m.y = pyo.Var(m.C, domain=pyo.Binary)
+    m.Pn = pyo.Var(m.C, bounds=(0, pmax))
+    m.En = pyo.Var(m.C, bounds=(0, emax))
+    # Operación
+    m.Pch = pyo.Var(m.C, m.T, bounds=(0, pmax))
+    m.Pdis = pyo.Var(m.C, m.T, bounds=(0, pmax))
+    m.u = pyo.Var(m.C, m.T, domain=pyo.Binary)          # 1 = carga, 0 = descarga/reposo
+    m.E = pyo.Var(m.C, m.TE, domain=pyo.NonNegativeReals)
+    # Holguras (penalizadas) para que el caso base sea factible aunque viole límites
+    m.sv_lo = pyo.Var(m.B, m.T, domain=pyo.NonNegativeReals)
+    m.sv_hi = pyo.Var(m.B, m.T, domain=pyo.NonNegativeReals)
+    m.sl = pyo.Var(m.R, m.T, domain=pyo.NonNegativeReals)
+
+    def p_net(m, c, t):  # inyección neta a la red (descarga positiva)
+        return m.Pdis[c, t] - m.Pch[c, t]
+
+    # Inversión
+    m.max_sites = pyo.Constraint(expr=sum(m.y[c] for c in m.C) <= bat["max_sites"])
+    m.pn_site = pyo.Constraint(m.C, rule=lambda m, c: m.Pn[c] <= pmax * m.y[c])
+    m.en_site = pyo.Constraint(m.C, rule=lambda m, c: m.En[c] <= emax * m.y[c])
+    m.dur_min = pyo.Constraint(m.C, rule=lambda m, c: m.En[c] >= bat["e_to_p_min_h"] * m.Pn[c])
+    m.dur_max = pyo.Constraint(m.C, rule=lambda m, c: m.En[c] <= bat["e_to_p_max_h"] * m.Pn[c])
+
+    # Operación: límites de potencia y exclusión carga/descarga
+    m.ch_rating = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pch[c, t] <= m.Pn[c])
+    m.dis_rating = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pdis[c, t] <= m.Pn[c])
+    m.ch_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pch[c, t] <= pmax * m.u[c, t])
+    m.dis_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pdis[c, t] <= pmax * (1 - m.u[c, t]))
+
+    # Balance de energía, límites de SOC, SOC inicial = final
+    m.balance = pyo.Constraint(m.C, m.T, rule=lambda m, c, t:
+                               m.E[c, t + 1] == m.E[c, t] + eta_c * m.Pch[c, t] * dt - m.Pdis[c, t] / eta_d * dt)
+    m.e_min = pyo.Constraint(m.C, m.TE, rule=lambda m, c, t: m.E[c, t] >= bat["soc_min"] * m.En[c])
+    m.e_max = pyo.Constraint(m.C, m.TE, rule=lambda m, c, t: m.E[c, t] <= bat["soc_max"] * m.En[c])
+    m.e_init = pyo.Constraint(m.C, rule=lambda m, c: m.E[c, 0] == bat["soc_initial"] * m.En[c])
+    m.e_final = pyo.Constraint(m.C, rule=lambda m, c: m.E[c, T] == bat["soc_initial"] * m.En[c])
+
+    # Red linealizada
+    # Desviación respecto al punto de linealización
+    def dp(m, c, t):
+        return p_net(m, c, t) - lin.p_ref[t, c]
+
+    def v_expr(m, b, t):
+        return lin.v0[t, b] + sum(lin.dv[t, b, c] * dp(m, c, t) for c in m.C)
+
+    def load_expr(m, r, t):
+        return lin.loading0[t, r] + sum(lin.dloading[t, r, c] * dp(m, c, t) for c in m.C)
+
+    # Margen de seguridad frente al error de linealización (se comprueba después en AC)
+    vm = sc["linearization"].get("voltage_margin_pu", 0.0)
+    m.v_lo = pyo.Constraint(m.B, m.T, rule=lambda m, b, t: v_expr(m, b, t) >= lim["v_min_pu"] + vm - m.sv_lo[b, t])
+    m.v_hi = pyo.Constraint(m.B, m.T, rule=lambda m, b, t: v_expr(m, b, t) <= lim["v_max_pu"] - vm + m.sv_hi[b, t])
+    m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lim["loading_max_percent"] + m.sl[r, t])
+
+    # Potencia importada de la red externa (incluye la variación linealizada de pérdidas)
+    m.p_grid = pyo.Expression(m.T, rule=lambda m, t: lin.p_grid0[t] + sum(lin.dp_grid[t, c] * dp(m, c, t) for c in m.C))
+
+    energy_cost = sum(price[t] * m.p_grid[t] * dt for t in m.T)
+    capex = daily * sum(cost["capex_energy_eur_per_mwh"] * m.En[c] + cost["capex_power_eur_per_mw"] * m.Pn[c]
+                        + cost["capex_fixed_eur_per_site"] * m.y[c] for c in m.C)
+    degradation = cost["degradation_eur_per_mwh"] * sum(m.Pdis[c, t] * dt for c in m.C for t in m.T)
+    penalty = (cost["penalty_voltage_eur_per_pu_h"] * sum((m.sv_lo[b, t] + m.sv_hi[b, t]) * dt for b in m.B for t in m.T)
+               + cost["penalty_loading_eur_per_percent_h"] * sum(m.sl[r, t] * dt for r in m.R for t in m.T))
+
+    m.energy_cost = pyo.Expression(expr=energy_cost)
+    m.capex_daily = pyo.Expression(expr=capex)
+    m.degradation = pyo.Expression(expr=degradation)
+    m.penalty = pyo.Expression(expr=penalty)
+    m.obj = pyo.Objective(expr=energy_cost + capex + degradation + penalty, sense=pyo.minimize)
+    return m
+
+
+def fix_no_battery(m: pyo.ConcreteModel) -> None:
+    """Caso base: prohíbe instalar baterías (mismo modelo, mismas hipótesis)."""
+    for c in m.C:
+        m.y[c].fix(0)
+
+
+def available_solvers() -> dict[str, bool]:
+    """Solvers MILP comprobados: HiGHS (highspy) y Gurobi (gurobipy + licencia)."""
+    return {name: bool(pyo.SolverFactory(name).available(exception_flag=False))
+            for name in ("appsi_highs", "gurobi_direct")}
+
+
+def solve(m: pyo.ConcreteModel, solver: str = "appsi_highs", mip_gap: float = 1e-4,
+          time_limit_s: float = 120) -> dict:
+    opt = pyo.SolverFactory(solver)
+    if solver == "appsi_highs":
+        opt.config.mip_gap = mip_gap
+        opt.config.time_limit = time_limit_s
+    elif solver == "gurobi_direct":
+        opt.options["MIPGap"] = mip_gap
+        opt.options["TimeLimit"] = time_limit_s
+    res = opt.solve(m, load_solutions=True)
+    tc = res.solver.termination_condition
+    if tc != pyo.TerminationCondition.optimal:
+        raise RuntimeError(f"{solver}: terminación {tc}")
+    return {"solver": solver, "termination": str(tc), "objective_eur": pyo.value(m.obj)}
+
+
+def net_injections(m: pyo.ConcreteModel) -> np.ndarray:
+    """Inyección neta [T, C] de la solución (descarga positiva)."""
+    return np.array([[pyo.value(m.Pdis[c, t] - m.Pch[c, t]) for c in m.C] for t in m.T])
+
+
+def extract(m: pyo.ConcreteModel, lin: Linearization, profiles: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Tablas de resultados: diseño por candidato y operación horaria."""
+    design = pd.DataFrame(
+        {
+            "bus": lin.candidates,
+            "installed": [round(pyo.value(m.y[c])) for c in m.C],
+            "p_n_mw": [pyo.value(m.Pn[c]) for c in m.C],
+            "e_n_mwh": [pyo.value(m.En[c]) for c in m.C],
+        }
+    )
+    rows = []
+    for c in m.C:
+        en = pyo.value(m.En[c])
+        for t in m.T:
+            rows.append(
+                {
+                    "time": profiles.index[t],
+                    "bus": lin.candidates[c],
+                    "p_charge_mw": pyo.value(m.Pch[c, t]),
+                    "p_discharge_mw": pyo.value(m.Pdis[c, t]),
+                    "energy_start_mwh": pyo.value(m.E[c, t]),
+                    "energy_end_mwh": pyo.value(m.E[c, t + 1]),
+                    "soc_end": pyo.value(m.E[c, t + 1]) / en if en > 1e-9 else np.nan,
+                    "charging_mode": round(pyo.value(m.u[c, t])),
+                }
+            )
+    return design, pd.DataFrame(rows)
+
+
+def linear_voltages(m: pyo.ConcreteModel, lin: Linearization) -> np.ndarray:
+    """Tensiones [T, B] que predice el modelo lineal para la solución obtenida."""
+    T, B = lin.v0.shape
+    out = lin.v0.copy()
+    for t in range(T):
+        pnet = np.array([pyo.value(m.Pdis[c, t] - m.Pch[c, t]) for c in m.C])
+        out[t] += lin.dv[t] @ (pnet - lin.p_ref[t])
+    return out
