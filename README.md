@@ -201,8 +201,8 @@ El fichero de bloqueo es para **linux-64**. Si alguien trabaja en Windows o macO
 
 - [x] **Gurobi.** Instalado (`gurobipy` 13.0.3). Cada persona necesita su propia licencia académica para modelos grandes (ver §8).
 - [x] **numba.** Activada en `network.run_ac`. En redes pequeñas acelera el flujo AC en torno a un 10 %; para series largas, lo que más reduce el tiempo es reutilizar la red entre pasos (opción `recycle` de pandapower) en lugar de copiarla en cada hora.
-- [ ] **Limpieza.** Eliminar `src/__init__.py`, que sobra en una estructura con carpeta `src/`.
-- [ ] **Entorno antiguo.** Eliminar `bess-research-old` cuando ya no haga falta: `conda env remove -n bess-research-old`.
+- [x] **Limpieza.** Eliminado `src/__init__.py`.
+- [x] **Entorno antiguo.** Eliminado `bess-research-old`.
 
 ---
 
