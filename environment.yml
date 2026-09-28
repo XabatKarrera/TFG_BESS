@@ -8,6 +8,7 @@ dependencies:
   - scipy
   - pandas=2.3          # pandapower 3.5 exige pandas 2.3.x
   - pyarrow
+  - numba               # acelera los flujos de pandapower
   - pyyaml
   # Gráficos
   - matplotlib

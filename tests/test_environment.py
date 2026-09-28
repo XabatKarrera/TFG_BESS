@@ -53,3 +53,10 @@ def test_simbench_grid_loads_and_solves():
     assert net.converged
     profiles = sb.get_absolute_values(net, profiles_instead_of_study_cases=True)
     assert profiles[("load", "p_mw")].shape[1] == len(net.load)   # perfiles anuales por carga
+
+
+def test_pandapower_uses_numba():
+    """numba debe estar disponible para acelerar los flujos de pandapower."""
+    net = pn.create_cigre_network_mv(with_der=False)
+    pp.runpp(net, numba=True)
+    assert net._options["numba"], "pandapower no ha podido usar numba"

@@ -61,7 +61,7 @@ git switch main && git pull
 ## 3. Ejecutar las pruebas y el ejemplo
 
 ```bash
-python -m pytest -v                       # 10 superadas
+python -m pytest -v                       # 11 superadas
 python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
 python -m bess_research.demo              # demostración completa (unos 30 s)
 ```
@@ -200,7 +200,7 @@ El fichero de bloqueo es para **linux-64**. Si alguien trabaja en Windows o macO
 **Herramientas**
 
 - [x] **Gurobi.** Instalado (`gurobipy` 13.0.3). Cada persona necesita su propia licencia académica para modelos grandes (ver §8).
-- [ ] **numba.** Está en el entorno; activarla en `network.run_ac` (`numba=True`) para acelerar series temporales largas.
+- [x] **numba.** Activada en `network.run_ac`. En redes pequeñas acelera el flujo AC en torno a un 10 %; para series largas, lo que más reduce el tiempo es reutilizar la red entre pasos (opción `recycle` de pandapower) en lugar de copiarla en cada hora.
 - [ ] **Limpieza.** Eliminar `src/__init__.py`, que sobra en una estructura con carpeta `src/`.
 - [ ] **Entorno antiguo.** Eliminar `bess-research-old` cuando ya no haga falta: `conda env remove -n bess-research-old`.
 

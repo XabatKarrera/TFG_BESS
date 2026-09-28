@@ -64,7 +64,7 @@ def network_at(net: pp.pandapowerNet, profiles: pd.DataFrame, t: int) -> pp.pand
 
 def run_ac(net: pp.pandapowerNet) -> None:
     """Flujo de potencia AC (Newton-Raphson). Lanza una excepción si no converge."""
-    pp.runpp(net, algorithm="nr", numba=False)
+    pp.runpp(net, algorithm="nr", numba=True)
 
 
 def ac_snapshot(net: pp.pandapowerNet) -> dict:
