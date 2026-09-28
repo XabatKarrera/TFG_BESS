@@ -26,9 +26,10 @@ Paquetes principales del entorno. Las versiones exactas están en `environment.l
 | pvlib | 0.15.2 | Perfiles fotovoltaicos |
 | pyomo | 6.10.1 | Modelado de optimización |
 | highspy (HiGHS) | 1.15.1 | Solver LP/MILP (libre) |
+| gurobipy | 13.0.3 (pip) | Solver LP/MILP/MIQP comercial; licencia académica personal (ver §8) |
 | jupyter / ipykernel / pytest | — | Cuadernos y pruebas |
 
-**No instalados, a propósito:** Gurobi (requiere licencia; ver §7), Ipopt (solo hace falta con formulaciones no lineales), OpenDSSDirect.py (solo si se estudia BT desequilibrada).
+**No instalados, a propósito:** Ipopt (solo hace falta con formulaciones no lineales), OpenDSSDirect.py (solo si se estudia BT desequilibrada).
 
 ### Por qué pandapower se instala con pip
 
@@ -60,7 +61,7 @@ git switch main && git pull
 ## 3. Ejecutar las pruebas y el ejemplo
 
 ```bash
-python -m pytest -v                       # 9 superadas, 1 omitida (Gurobi sin licencia)
+python -m pytest -v                       # 10 superadas
 python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
 python -m bess_research.demo              # demostración completa (unos 30 s)
 ```
@@ -198,7 +199,53 @@ El fichero de bloqueo es para **linux-64**. Si alguien trabaja en Windows o macO
 
 **Herramientas**
 
-- [ ] **Gurobi.** Solicitar licencia académica (cada persona la suya, desde la red de la universidad) solo si HiGHS se vuelve lento con modelos multiescenario. La prueba `test_pyomo_milp[gurobi_direct]` se activa sola cuando hay licencia.
+- [x] **Gurobi.** Instalado (`gurobipy` 13.0.3). Cada persona necesita su propia licencia académica para modelos grandes (ver §8).
 - [ ] **numba.** Está en el entorno; activarla en `network.run_ac` (`numba=True`) para acelerar series temporales largas.
 - [ ] **Limpieza.** Eliminar `src/__init__.py`, que sobra en una estructura con carpeta `src/`.
 - [ ] **Entorno antiguo.** Eliminar `bess-research-old` cuando ya no haga falta: `conda env remove -n bess-research-old`.
+
+---
+
+## 8. Gurobi
+
+`gurobipy` se instala con el entorno (sección `pip:` de `environment.yml`). **La licencia es personal y no va en el repositorio.**
+
+| Situación | Qué se puede resolver |
+|---|---|
+| Sin licencia (la de prueba incluida en pip) | Modelos de hasta unas 2000 variables y 2000 restricciones. La demo cabe: 1380 variables y 1609 restricciones |
+| Con licencia académica *Named-User* | Sin límite de tamaño, en un equipo, durante un año |
+
+Si un modelo supera el límite sin licencia, Gurobi falla con *Model too large for size-limited license*. HiGHS sigue disponible siempre.
+
+### Obtener la licencia académica (cada persona, en su equipo)
+
+Requisitos: ser estudiante, PDI o PTGAS de la universidad y hacer un uso no comercial (docencia o investigación).
+
+1. Registrarse como usuario **Academic** en gurobi.com con el correo `@ehu.eus`.
+2. Descargar las herramientas de licencia (pip no las incluye):
+
+   ```bash
+   cd ~/Downloads
+   wget -N https://packages.gurobi.com/lictools/licensetools13.0.3_linux64.tar.gz
+   mkdir -p ~/gurobi-tools
+   tar -xzf licensetools13.0.3_linux64.tar.gz -C ~/gurobi-tools
+   ```
+
+3. **Conectado a la red de la universidad** (en el campus o por VPN): en portal.gurobi.com → *Licenses → Request* → **Named-User Academic** → *GENERATE NOW*.
+4. Activar la licencia con la clave que muestra el portal. La clave no se comparte ni se guarda en el repositorio. Cuando pregunte la carpeta, pulsar Enter para aceptar `~`:
+
+   ```bash
+   ~/gurobi-tools/grbgetkey CLAVE
+   chmod 600 ~/gurobi.lic
+   ```
+
+5. Comprobarlo: al crear un modelo debe aparecer *Academic license - for non-commercial use only*.
+
+   ```bash
+   python -c "import gurobipy as gp; m = gp.Model(); x = m.addVars(3000, lb=1.0); m.setObjective(x.sum()); m.optimize(); print('Estado:', m.Status)"
+   ```
+
+   El resultado debe ser `Estado: 2`.
+
+**Renovación:** la licencia dura un año. Antes de que caduque, se solicita una nueva en el portal y se repiten los pasos 3 y 4.
+
