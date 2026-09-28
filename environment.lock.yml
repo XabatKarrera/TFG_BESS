@@ -352,5 +352,6 @@ dependencies:
   - zlib-ng=2.3.3=hce19668_1
   - zstd=1.5.7=hb78ec9c_7
   - pip:
+      - gurobipy==13.0.3
       - pandapower==3.5.5
       - simbench==1.6.3

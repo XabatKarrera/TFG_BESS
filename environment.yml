@@ -35,3 +35,4 @@ dependencies:
       # No están en conda-forge en versión actual
       - pandapower>=3.5,<3.6
       - simbench>=1.6,<1.7
+      - gurobipy>=13.0,<13.1     # licencia académica personal (README §8)
