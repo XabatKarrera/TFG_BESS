@@ -326,6 +326,12 @@ Cada fase va en una rama propia y con su Pull Request, que revisa y aprueba el t
 
 ---
 
+### Respuestas recibidas (30/09/2026)
+
+- **Red real:** todavía no está disponible. Hasta que llegue se trabajará con una **red de diseño propio**, definida en archivos de entrada que podamos editar. Esto cambia la recomendación del §8: el formato principal debe ser **tablas legibles y editables a mano** (CSV/YAML), convertidas a pandapower por un cargador con validación. El JSON de pandapower queda solo como formato de intercambio.
+- **Costes de las líneas:** el tutor mencionó un proyecto europeo en vigor con datos reales. **Pendiente** de concretarlo con él.
+- **CLAUDE.md:** aprobado por el alumno; se propone en su propia PR.
+
 ## 11. Incertidumbres pendientes
 
 - Posibles cambios locales no subidos a GitHub (§2).
