@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .bess_model import simulate_bess
-from .config import PROJECT_ROOT, load_config
+from .config import PROJECT_ROOT, load_scenario
 from .linearization import linearize
 from .network import build_network, build_profiles
 from .optimization import (available_solvers, build_model, extract, fix_no_battery,
@@ -55,7 +55,7 @@ def _energy_balance_check(op: pd.DataFrame, design: pd.DataFrame, sc: dict) -> f
 
 
 def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
-    sc = load_config(Path(scenario_path))
+    sc = load_scenario(Path(scenario_path))
     name = sc["scenario"]["name"]
     out_dir = PROJECT_ROOT / "results" / name
     fig_dir = PROJECT_ROOT / "results" / "figures"

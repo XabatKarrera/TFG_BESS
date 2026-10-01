@@ -1,0 +1,51 @@
+# Parámetros comunes a todos los escenarios.
+#
+# Cada escenario (config/scenarios/*.yaml) hereda estos valores y solo escribe
+# lo que cambia. La fusión es profunda: sobrescribir battery.p_max_mw no borra
+# el resto de battery. Las listas se sustituyen enteras, no se mezclan.
+# Una clave del escenario que no exista aquí (ni sea propia del escenario) da
+# error, para que una errata no se ignore en silencio (ver config.load_scenario).
+#
+# Origen de los datos: valores de EJEMPLO/SUPUESTOS tomados de la demo CIGRE MV
+# (antes en demo_cigre_mv.yaml). Pendiente de sustituir por costes con fuente
+# (p. ej. el proyecto europeo que indicó el tutor).
+
+time:
+  timezone: "Europe/Madrid"
+  timestep_hours: 1.0
+  horizon_hours: 24
+
+pv:
+  performance_ratio: 0.85      # supuesto
+
+limits:
+  v_min_pu: 0.95
+  v_max_pu: 1.05
+  loading_max_percent: 100.0
+
+battery:
+  max_sites: 1                 # presupuesto: número máximo de emplazamientos
+  p_max_mw: 5.0                # límite superior de potencia por emplazamiento
+  e_max_mwh: 20.0              # límite superior de energía por emplazamiento
+  e_to_p_min_h: 1.0            # duración mínima (E/P)
+  e_to_p_max_h: 4.0            # duración máxima (E/P)
+  efficiency_charge: 0.95
+  efficiency_discharge: 0.95
+  soc_min: 0.10
+  soc_max: 0.90
+  soc_initial: 0.50            # también se impone como SOC final
+
+costs:                         # costes de inversión anualizados y prorrateados a 1 día (ejemplo)
+  capex_energy_eur_per_mwh: 250000
+  capex_power_eur_per_mw: 120000
+  capex_fixed_eur_per_site: 50000
+  lifetime_years: 15
+  discount_rate: 0.05
+  degradation_eur_per_mwh: 10  # coste por MWh descargado
+  penalty_voltage_eur_per_pu_h: 50000
+  penalty_loading_eur_per_percent_h: 500
+
+linearization:
+  perturbation_mw: 0.5         # diferencias centradas ±ΔP
+  max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
+  voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado

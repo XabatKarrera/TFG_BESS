@@ -5,7 +5,7 @@ import copy
 import numpy as np
 import pytest
 
-from bess_research.config import PROJECT_ROOT, load_config
+from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_profiles
 
 SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml"
@@ -19,7 +19,7 @@ OLD_PRICE = [60, 55, 52, 50, 50, 55, 70, 90, 85, 70, 55, 45,
 
 @pytest.fixture
 def scenario():
-    return copy.deepcopy(load_config(SCENARIO))
+    return copy.deepcopy(load_scenario(SCENARIO))
 
 
 def write_profile(path, column, values, hours=None):
