@@ -20,16 +20,13 @@ site:                         # para el perfil fotovoltaico con pvlib (Bilbao)
   longitude: -2.93
   altitude_m: 20
 
-# Perfil de demanda normalizado (1.0 = punta de la red CIGRE). Horas 0..23.
-load_profile: [0.55, 0.50, 0.47, 0.45, 0.45, 0.48, 0.58, 0.70, 0.78, 0.80, 0.80, 0.80,
-               0.78, 0.76, 0.74, 0.74, 0.77, 0.85, 0.93, 0.98, 1.00, 0.95, 0.80, 0.65]
+profiles:                     # ficheros CSV con columna 'hour' (0..23); ver profiles/README.md
+  load: "profiles/demanda_dia_verano_24h.csv"   # load_factor: 1.0 = cargas de referencia de load.csv
+  price: "profiles/precio_ejemplo_24h.csv"      # price_eur_mwh
 
 pv:                           # fotovoltaica distribuida (MW pico por nudo)
   performance_ratio: 0.85
   buses: {5: 1.5, 9: 1.5, 10: 1.0}
-
-price_eur_mwh: [60, 55, 52, 50, 50, 55, 70, 90, 85, 70, 55, 45,
-                40, 40, 45, 55, 70, 100, 140, 160, 160, 140, 110, 80]
 
 limits:
   v_min_pu: 0.95

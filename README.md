@@ -79,7 +79,7 @@ La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summa
 
 ### Qué hace el ejemplo y qué **no** demuestra
 
-1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Todos los parámetros están en `config/scenarios/demo_cigre_mv.yaml`.
+1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Los parámetros están en `config/scenarios/demo_cigre_mv.yaml`; la demanda y el precio, en los CSV de `profiles/` que indica el escenario.
 2. **Caso base.** Flujo AC hora a hora sin baterías.
 3. **Linealización.** Sensibilidades de tensiones, cargas, pérdidas e importación respecto a la potencia inyectada en cada nudo candidato. Se calculan con flujos AC completos (diferencias centradas de ±0,5 MW).
 4. **Optimización MILP** con Pyomo y HiGHS:
@@ -108,6 +108,7 @@ config/
   scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
 data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
 networks/                     modelos de red editables (un CSV por tabla; ver §9)
+profiles/                     perfiles de demanda y precio en CSV (formato y origen en profiles/README.md)
   cigre_mv/                   red CIGRE MV de la demo
 notebooks/                    cuadernos de análisis
 results/  results/figures/    resultados y figuras                                  [fuera de Git]
