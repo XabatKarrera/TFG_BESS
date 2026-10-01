@@ -23,6 +23,7 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     """
     folder = PROJECT_ROOT / scenario["network"]["folder"]
     net = load_network_csv(folder)
+    validate_scenario_buses(scenario, net, folder)
 
     scaling = scenario["network"].get("load_scaling", 1.0)
     net.load["p_ref_mw"] = net.load.p_mw * scaling
@@ -31,11 +32,66 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     # Generadores que ya traiga la red: su p_mw del fichero es su potencia pico
     net.sgen["p_peak_mw"] = net.sgen.p_mw.astype(float)
     for bus, p_peak in scenario.get("pv", {}).get("buses", {}).items():
-        if int(bus) not in net.bus.index:
-            raise ValueError(f"FV en el nudo {bus}, que no existe en {folder}")
         idx = pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_{bus}", type="PV")
         net.sgen.loc[idx, "p_peak_mw"] = float(p_peak)
     return net
+
+
+def validate_scenario_buses(scenario: dict, net: pp.pandapowerNet, folder) -> None:
+    """Comprueba que los nudos que cita el escenario existen y se pueden usar en esta red.
+
+    El escenario se escribe para una red concreta: los nudos con FV (``pv.buses``) y los
+    nudos candidatos a batería (``battery.candidate_buses``) son índices de ``bus.csv``.
+    Si se cambia de red sin actualizarlos, aquí se detecta con un mensaje claro, en vez
+    de fallar más tarde dentro de pandapower.
+
+    Se exige que cada nudo:
+    - exista en ``bus.csv`` y esté en servicio;
+    - (candidatos) no sea el nudo de la red externa, donde inyectar potencia no cambia
+      nada en la red de MT, y no esté repetido.
+    La potencia pico de la FV debe ser un número >= 0 (MW).
+
+    Lanza ``ValueError`` con la lista completa de problemas encontrados.
+    """
+    problems = []
+    in_service = set(net.bus.index[net.bus.in_service.astype(bool)])
+    ext_grid_buses = set(net.ext_grid.bus)
+
+    def check_bus(bus, role):
+        try:
+            b = int(bus)
+        except (TypeError, ValueError):
+            problems.append(f"{role}: '{bus}' no es un número de nudo")
+            return None
+        if b not in net.bus.index:
+            problems.append(f"{role}: el nudo {b} no existe en bus.csv")
+        elif b not in in_service:
+            problems.append(f"{role}: el nudo {b} está fuera de servicio")
+        return b
+
+    for bus, p_peak in (scenario.get("pv") or {}).get("buses", {}).items():
+        check_bus(bus, "pv.buses")
+        try:
+            if float(p_peak) < 0:
+                problems.append(f"pv.buses: potencia pico negativa en el nudo {bus} ({p_peak} MW)")
+        except (TypeError, ValueError):
+            problems.append(f"pv.buses: potencia pico no numérica en el nudo {bus} ('{p_peak}')")
+
+    candidates = (scenario.get("battery") or {}).get("candidate_buses", [])
+    seen = set()
+    for bus in candidates:
+        b = check_bus(bus, "battery.candidate_buses")
+        if b is None:
+            continue
+        if b in ext_grid_buses:
+            problems.append(f"battery.candidate_buses: el nudo {b} es el de la red externa (ext_grid)")
+        if b in seen:
+            problems.append(f"battery.candidate_buses: el nudo {b} está repetido")
+        seen.add(b)
+
+    if problems:
+        detail = "\n  - ".join(problems)
+        raise ValueError(f"El escenario no encaja con la red de {folder}:\n  - {detail}")
 
 
 def build_profiles(scenario: dict) -> pd.DataFrame:
