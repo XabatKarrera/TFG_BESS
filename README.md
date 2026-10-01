@@ -108,8 +108,8 @@ config/
   scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
 data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
 networks/                     modelos de red editables (un CSV por tabla; ver §9)
-profiles/                     perfiles de demanda y precio en CSV (formato y origen en profiles/README.md)
   cigre_mv/                   red CIGRE MV de la demo
+profiles/                     perfiles de demanda y precio en CSV (formato y origen en profiles/README.md)
 notebooks/                    cuadernos de análisis
 results/  results/figures/    resultados y figuras                                  [fuera de Git]
 src/bess_research/            código reutilizable (paquete instalado en modo editable)
