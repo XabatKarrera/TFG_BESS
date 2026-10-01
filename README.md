@@ -63,7 +63,7 @@ git switch main && git pull
 ```bash
 python -m pytest -v                       # 11 superadas
 python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
-python -m bess_research.demo              # demostración completa (unos 30 s)
+python -m bess_research.project_bess              # demostración completa (unos 30 s)
 ```
 
 La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summary.json`) y las figuras en `results/figures/`. Las dos carpetas quedan fuera de Git.
@@ -117,7 +117,7 @@ src/bess_research/            código reutilizable (paquete instalado en modo ed
   optimization.py             modelo MILP en Pyomo
   validation.py               flujos AC con baterías
   plotting.py                 figuras
-  demo.py                     demostración integrada
+  project_bess.py                     demostración integrada
 tests/                        pruebas automáticas (pytest)
 environment.yml               qué paquetes queremos (editable)
 environment.lock.yml          versiones exactas (generado; no editar a mano)

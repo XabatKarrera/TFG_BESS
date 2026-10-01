@@ -1,6 +1,6 @@
 """Demostración integrada: comprueba el entorno de extremo a extremo.
 
-    python -m bess_research.demo [--scenario config/scenarios/demo_cigre_mv.yaml]
+    python -m bess_research.project_bess [--scenario config/scenarios/demo_cigre_mv.yaml]
 
 Pasos:
  1. Red de prueba (CIGRE MV) y perfiles de 24 h (demanda, PV con pvlib, precio).
