@@ -6,8 +6,8 @@ scenario:
   description: "Día de verano, 24 h, PV en el alimentador 1, tres nodos candidatos"
 
 network:
-  model: "cigre_mv"          # pandapower.networks.create_cigre_network_mv(with_der=False)
-  load_scaling: 1.0          # multiplica las cargas de referencia (valores de punta)
+  folder: "networks/cigre_mv"  # red editable: un CSV por tabla (ver README, §9)
+  load_scaling: 1.0            # multiplica las cargas de referencia (valores de punta)
 
 time:
   date: "2026-06-21"

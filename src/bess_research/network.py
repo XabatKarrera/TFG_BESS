@@ -7,23 +7,34 @@ import copy
 import numpy as np
 import pandas as pd
 import pandapower as pp
-import pandapower.networks as pn
 import pvlib
+
+from .config import PROJECT_ROOT
+from .network_io import load_network_csv
 
 
 def build_network(scenario: dict) -> pp.pandapowerNet:
-    """Devuelve la red base (sin perfiles aplicados) con la PV creada a potencia 0."""
-    model = scenario["network"]["model"]
-    if model != "cigre_mv":
-        raise ValueError(f"Modelo de red no soportado en la demo: {model}")
+    """Devuelve la red base del escenario (sin perfiles aplicados).
 
-    net = pn.create_cigre_network_mv(with_der=False)
-    net.load["p_ref_mw"] = net.load.p_mw * scenario["network"]["load_scaling"]
-    net.load["q_ref_mvar"] = net.load.q_mvar * scenario["network"]["load_scaling"]
+    La red se carga desde la carpeta indicada en ``network.folder`` (un CSV por tabla).
+    Las cargas de esos ficheros son los valores de referencia (punta) que después
+    escalan los perfiles horarios. La fotovoltaica del escenario se añade encima,
+    con potencia 0 hasta que se aplica el perfil de cada hora.
+    """
+    folder = PROJECT_ROOT / scenario["network"]["folder"]
+    net = load_network_csv(folder)
 
-    for bus, p_peak in scenario["pv"]["buses"].items():
-        pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_{bus}", type="PV")
-    net.sgen["p_peak_mw"] = [float(v) for v in scenario["pv"]["buses"].values()]
+    scaling = scenario["network"].get("load_scaling", 1.0)
+    net.load["p_ref_mw"] = net.load.p_mw * scaling
+    net.load["q_ref_mvar"] = net.load.q_mvar * scaling
+
+    # Generadores que ya traiga la red: su p_mw del fichero es su potencia pico
+    net.sgen["p_peak_mw"] = net.sgen.p_mw.astype(float)
+    for bus, p_peak in scenario.get("pv", {}).get("buses", {}).items():
+        if int(bus) not in net.bus.index:
+            raise ValueError(f"FV en el nudo {bus}, que no existe en {folder}")
+        idx = pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_{bus}", type="PV")
+        net.sgen.loc[idx, "p_peak_mw"] = float(p_peak)
     return net
 
 

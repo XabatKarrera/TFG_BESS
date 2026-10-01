@@ -107,12 +107,14 @@ config/
   config.yaml                 parámetros generales
   scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
 data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
-networks/                     modelos de red (pandapower, red real)
+networks/                     modelos de red editables (un CSV por tabla; ver §9)
+  cigre_mv/                   red CIGRE MV de la demo
 notebooks/                    cuadernos de análisis
 results/  results/figures/    resultados y figuras                                  [fuera de Git]
 src/bess_research/            código reutilizable (paquete instalado en modo editable)
   bess_model.py               simulación de la batería (simulate_bess)
-  network.py                  red de prueba y perfiles
+  network.py                  carga la red del escenario y genera los perfiles
+  network_io.py               guardar/cargar redes como CSV
   linearization.py            sensibilidades AC
   optimization.py             modelo MILP en Pyomo
   validation.py               flujos AC con baterías
@@ -248,4 +250,37 @@ Requisitos: ser estudiante, PDI o PTGAS de la universidad y hacer un uso no come
    El resultado debe ser `Estado: 2`.
 
 **Renovación:** la licencia dura un año. Antes de que caduque, se solicita una nueva en el portal y se repiten los pasos 3 y 4.
+
+---
+
+## 9. Modelos de red editables
+
+Cada red se guarda en una carpeta de `networks/` con **un fichero CSV por tabla** de pandapower y un `network.yaml` con los datos generales. El escenario indica qué red usar con `network.folder` (por ejemplo, `networks/cigre_mv`).
+
+| Fichero | Contenido | Columnas principales |
+|---|---|---|
+| `bus.csv` | Nudos | `name`, `vn_kv` (tensión nominal), `in_service`, `geo` (coordenadas del esquema) |
+| `line.csv` | Líneas y cables | `from_bus`, `to_bus`, `length_km`, `r_ohm_per_km`, `x_ohm_per_km`, `c_nf_per_km`, `max_i_ka`, `in_service` |
+| `trafo.csv` | Transformadores | `hv_bus`, `lv_bus`, `sn_mva`, `vn_hv_kv`, `vn_lv_kv`, `vk_percent`, `vkr_percent` |
+| `switch.csv` | Interruptores | `bus`, `element`, `et` (`l` = línea, `t` = trafo), `closed` |
+| `load.csv` | Cargas de **referencia (punta)** | `bus`, `p_mw`, `q_mvar`; los perfiles las escalan cada hora |
+| `ext_grid.csv` | Red externa (nudo de referencia) | `bus`, `vm_pu`, `va_degree` |
+
+**Cómo editar a mano:**
+
+- Con LibreOffice Calc (separador: coma; decimales: punto) o directamente en VS Code.
+- La columna `index` es el identificador de cada elemento. Las referencias entre tablas (`bus`, `from_bus`, `element`…) usan esos números.
+- Al añadir una línea hay que rellenar sus parámetros eléctricos: `std_type` es solo una etiqueta y pandapower no la usa para calcular.
+- Para desconectar un elemento sin borrarlo, pon `in_service` a `False`.
+- Después de editar: `python -m pytest -q` y la demo. Git mostrará exactamente qué filas han cambiado.
+
+**La fotovoltaica no está en estos ficheros:** la añade cada escenario (`pv.buses` en su YAML), porque su ubicación y su penetración son variables de estudio. Si una red incluye `sgen.csv`, esos generadores se tratan también como FV: su `p_mw` es la potencia pico y siguen el perfil de pvlib.
+
+**Regenerar la red CIGRE MV original** (sobrescribe los cambios hechos a mano):
+
+```bash
+python -m bess_research.network_io export-cigre-mv networks/cigre_mv --overwrite
+```
+
+**Crear una red nueva:** copia una carpeta existente (`cp -r networks/cigre_mv networks/mi_red`), edítala y apunta el escenario a ella con `network.folder`.
 
