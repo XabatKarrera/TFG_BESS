@@ -29,3 +29,6 @@ pv:                           # fotovoltaica distribuida (MW pico por nudo)
 
 battery:
   candidate_buses: [5, 8, 10]
+
+oltc:                          # el demo conserva su caso de referencia sin regulación de tomas
+  enabled: false               # (tests fijados); los escenarios 1-4 sí regulan (config/defaults.yaml)

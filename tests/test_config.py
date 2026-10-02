@@ -77,5 +77,5 @@ def test_demo_scenario_only_has_case_specific_keys():
     defaults = load_config(DEFAULTS_PATH)
     for section, values in raw.items():
         if section in defaults and isinstance(values, dict):
-            repeated = set(values) & set(defaults[section])
+            repeated = {k for k in set(values) & set(defaults[section]) if values[k] == defaults[section][k]}
             assert not repeated, f"{section} repite {repeated}"

@@ -7,6 +7,7 @@ import copy
 import numpy as np
 import pandas as pd
 import pandapower as pp
+from pandapower.control import DiscreteTapControl, run_control
 import pvlib
 
 from .config import PROJECT_ROOT
@@ -34,7 +35,53 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     for bus, p_peak in scenario.get("pv", {}).get("buses", {}).items():
         idx = pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_{bus}", type="PV")
         net.sgen.loc[idx, "p_peak_mw"] = float(p_peak)
+    add_tap_controllers(net, scenario.get("oltc") or {})
     return net
+
+
+def add_tap_controllers(net: pp.pandapowerNet, oltc: dict) -> list[int]:
+    """Añade un regulador automático de tomas a cada trafo con ``oltc=True`` en trafo.csv.
+
+    Modela el cambiador de tomas en carga de la subestación: en cada flujo de cargas,
+    ``DiscreteTapControl`` mueve la toma hasta que la tensión del lado de MT queda dentro
+    de la banda ``[oltc.vm_lower_pu, oltc.vm_upper_pu]`` (o hasta el tope de tomas).
+    Los datos físicos del cambiador (lado, tomas mín./máx., escalón) se leen de
+    trafo.csv; la banda, del escenario (``oltc`` en config/defaults.yaml).
+
+    Lanza ``ValueError`` si la regulación está activada pero faltan datos o la banda es
+    más estrecha que un escalón (la toma oscilaría sin converger).
+    """
+    if not oltc.get("enabled", False):
+        return []
+    lo, hi = float(oltc["vm_lower_pu"]), float(oltc["vm_upper_pu"])
+    tr = net.trafo
+    flagged = (list(tr.index[tr.oltc.astype(bool) & tr.in_service.astype(bool)])
+               if len(tr) and "oltc" in tr.columns else [])
+    problems = []
+    if not flagged:
+        problems.append("oltc.enabled es true, pero ningún trafo en servicio tiene oltc=True en trafo.csv")
+    if not lo < hi:
+        problems.append(f"oltc: vm_lower_pu ({lo}) debe ser menor que vm_upper_pu ({hi})")
+    for tid in flagged:
+        row = tr.loc[tid]
+        name = f"trafo {tid} ('{row['name']}')"
+        cols = ["tap_side", "tap_min", "tap_max", "tap_step_percent", "tap_pos", "tap_neutral"]
+        empty = [c for c in cols if c not in tr.columns or pd.isna(row[c])]
+        if empty:
+            problems.append(f"{name}: oltc=True pero faltan datos del cambiador en trafo.csv: {', '.join(empty)}")
+            continue
+        if not row["tap_min"] <= row["tap_pos"] <= row["tap_max"]:
+            problems.append(f"{name}: tap_pos={row['tap_pos']} fuera de [{row['tap_min']}, {row['tap_max']}]")
+        if row["tap_step_percent"] <= 0:
+            problems.append(f"{name}: tap_step_percent debe ser > 0 (valor: {row['tap_step_percent']})")
+        elif (hi - lo) * 100 <= row["tap_step_percent"]:
+            problems.append(f"{name}: la banda oltc ({lo}-{hi} p.u. = {(hi - lo) * 100:.1f} %) no es mayor que "
+                            f"un escalón de toma ({row['tap_step_percent']} %); la toma oscilaría. Ensancha la banda.")
+    if problems:
+        raise ValueError("Regulación de tomas mal configurada:\n  - " + "\n  - ".join(problems))
+    for tid in flagged:
+        DiscreteTapControl(net, int(tid), lo, hi, side="lv")
+    return [int(t) for t in flagged]
 
 
 def validate_scenario_buses(scenario: dict, net: pp.pandapowerNet, folder) -> None:
@@ -261,9 +308,19 @@ def network_at(net: pp.pandapowerNet, profiles: pd.DataFrame, t: int) -> pp.pand
     return net_t
 
 
-def run_ac(net: pp.pandapowerNet) -> None:
-    """Flujo de potencia AC (Newton-Raphson). Lanza una excepción si no converge."""
-    pp.runpp(net, algorithm="nr", numba=True)
+def run_ac(net: pp.pandapowerNet, control: bool = True) -> None:
+    """Flujo de potencia AC (Newton-Raphson). Lanza una excepción si no converge.
+
+    Si la red tiene controladores (reguladores de tomas) y ``control`` es True, se
+    resuelve con ``run_control``: las tomas se ajustan hasta que la barra de MT queda
+    dentro de su banda. Cada hora parte de la toma de trafo.csv (modelo cuasi-estático,
+    sin memoria entre horas). ``control=False`` deja la toma fija (útil para comparar
+    y, más adelante, para linealizar sin saltos de toma).
+    """
+    if control and len(net.controller):
+        run_control(net, algorithm="nr", numba=True)
+    else:
+        pp.runpp(net, algorithm="nr", numba=True)
 
 
 def ac_snapshot(net: pp.pandapowerNet) -> dict:
