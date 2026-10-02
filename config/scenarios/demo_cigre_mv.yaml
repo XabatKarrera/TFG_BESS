@@ -21,7 +21,7 @@ site:                         # para el perfil fotovoltaico con pvlib (Bilbao)
   altitude_m: 20
 
 profiles:                     # ficheros CSV con columna 'hour' (0..23); ver profiles/README.md
-  load: "profiles/demanda_dia_verano_24h.csv"   # load_factor: 1.0 = cargas de referencia de load.csv
+  load: "profiles/perfil_base.csv"   # una columna por categoría de carga (1.0 = referencia de load.csv)
   price: "profiles/precio_ejemplo_24h.csv"      # price_eur_mwh
 
 pv:                           # fotovoltaica distribuida (MW pico por nudo)
