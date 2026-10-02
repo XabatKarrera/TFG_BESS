@@ -37,3 +37,9 @@ def test_perfil_cargado_del_repo_esta_al_dia(tmp_path):
     pd.testing.assert_frame_equal(repo, out, check_dtype=False)
     base = pd.read_csv(PROJECT_ROOT / "profiles" / "perfil_base.csv")
     assert list(repo.columns) == list(base.columns) + list(EV_COLUMNS)
+
+
+def test_recarga_gestionada_reparte_el_valle():
+    g = ev_profiles().ve_hogar_gestionada
+    assert g[8:].sum() == 0                  # toda dentro de 00-08 h
+    assert g[1:7].min() > 0.8                # casi plana: no hay una punta a las 00 h

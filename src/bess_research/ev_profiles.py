@@ -1,18 +1,20 @@
 """Perfiles horarios de recarga del vehículo eléctrico (VE) y perfil cargado.
 
 Genera con una simulación de Monte Carlo reproducible (semilla fija) la forma
-horaria de tres tipos de recarga (hipótesis D6 y D7 de docs/hipotesis_escenarios.md):
+horaria de cuatro tipos de recarga (hipótesis D6 y D7 de docs/hipotesis_escenarios.md):
 
 - ``ve_hogar_libre``: recarga en casa nada más llegar (sin control).
 - ``ve_hogar_valle``: recarga en casa programada al inicio del valle de la tarifa
   2.0TD (00-08 h).
+- ``ve_hogar_gestionada``: recarga en casa gestionada (recarga inteligente), repartida
+  a lo largo de todo el valle (00-08 h) en lugar de arrancar a la vez.
 - ``ve_trabajo``: recarga en el lugar de trabajo al llegar por la mañana.
 
 Cada columna está normalizada a máximo 1. La energía de cada tipo la fija el
 escenario; la potencia de referencia de la carga es energía_diaria / suma(columna).
 
 El perfil cargado (profiles/perfil_cargado.csv) = columnas del perfil base + estas
-tres columnas. Uso:
+columnas de VE. Uso:
 
     python -m bess_research.ev_profiles
 """
@@ -27,7 +29,7 @@ import pandas as pd
 
 from .config import PROJECT_ROOT
 
-EV_COLUMNS = ("ve_hogar_libre", "ve_hogar_valle", "ve_trabajo")
+EV_COLUMNS = ("ve_hogar_libre", "ve_hogar_valle", "ve_hogar_gestionada", "ve_trabajo")
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class EVProfileParams:
     home_arrival_std_h: float = 2.0
     valley_start_h: float = 0.0        # inicio del valle 2.0TD
     valley_jitter_h: float = 1.0       # los temporizadores arrancan entre 00 y 01 h
+    valley_end_h: float = 8.0          # fin del valle 2.0TD (recarga gestionada)
     work_arrival_mean_h: float = 9.0   # llegada al trabajo
     work_arrival_std_h: float = 1.0
 
@@ -65,6 +68,8 @@ def ev_profiles(p: EVProfileParams = EVProfileParams()) -> pd.DataFrame:
     starts = {
         "ve_hogar_libre": rng.normal(p.home_arrival_mean_h, p.home_arrival_std_h, p.n_vehicles),
         "ve_hogar_valle": p.valley_start_h + rng.uniform(0.0, p.valley_jitter_h, p.n_vehicles),
+        # gestionada: el inicio se reparte en todo el valle para que cada carga acabe antes de su fin
+        "ve_hogar_gestionada": rng.uniform(p.valley_start_h, p.valley_end_h - duration, p.n_vehicles),
         "ve_trabajo": rng.normal(p.work_arrival_mean_h, p.work_arrival_std_h, p.n_vehicles),
     }
     df = pd.DataFrame({k: hourly_energy(v, duration) for k, v in starts.items()})

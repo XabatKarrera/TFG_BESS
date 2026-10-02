@@ -8,7 +8,7 @@ from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network, build_profiles, network_at, run_ac
 
 SC = {y: PROJECT_ROOT / "config" / "scenarios" / f"escenario_2_{y}.yaml" for y in (2030, 2050)}
-EV_TYPES = ("ve_hogar_libre", "ve_hogar_valle", "ve_trabajo")
+EV_TYPES = ("ve_hogar_libre", "ve_hogar_valle", "ve_hogar_gestionada", "ve_trabajo")
 
 
 @pytest.fixture(params=[2030, 2050])
@@ -34,8 +34,8 @@ def test_energia_de_ve_y_reparto(scenario):
     e_res = _energia(net, prof, ["residencial"], dt)
     e_ev = _energia(net, prof, EV_TYPES, dt)
     assert e_ev == pytest.approx(ev["energy_share_residential"] * e_res, rel=1e-6)
-    for t in EV_TYPES:
-        assert _energia(net, prof, [t], dt) == pytest.approx(ev["split"][t] * e_ev, rel=1e-6)
+    for t, f in ev["split"].items():
+        assert _energia(net, prof, [t], dt) == pytest.approx(f * e_ev, rel=1e-6)
 
 
 def test_cada_recarga_en_los_nudos_de_su_categoria(scenario):
