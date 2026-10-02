@@ -36,7 +36,8 @@ SCENARIO_ONLY_KEYS: dict[str, set[str] | None] = {
     "profiles": None,           # ficheros CSV de demanda y precio
     "demand_growth": None,      # factor de crecimiento por categoría de carga
     "time": {"date"},
-    "pv": {"buses"},
+    "pv": {"buses", "new_total_mw"},
+    "ev": None,                 # recarga de vehículo eléctrico (escenarios futuros)
     "battery": {"candidate_buses"},
 }
 

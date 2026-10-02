@@ -36,6 +36,9 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     for bus, p_peak in scenario.get("pv", {}).get("buses", {}).items():
         idx = pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_{bus}", type="PV")
         net.sgen.loc[idx, "p_peak_mw"] = float(p_peak)
+    add_new_pv(net, (scenario.get("pv") or {}).get("new_total_mw", 0.0))
+    if scenario.get("ev"):
+        add_ev_loads(net, scenario["ev"], build_profiles(scenario), scenario["time"]["timestep_hours"])
     add_tap_controllers(net, scenario.get("oltc") or {})
     return net
 
@@ -83,6 +86,98 @@ def add_tap_controllers(net: pp.pandapowerNet, oltc: dict) -> list[int]:
     for tid in flagged:
         DiscreteTapControl(net, int(tid), lo, hi, side="lv")
     return [int(t) for t in flagged]
+
+
+def add_new_pv(net: pp.pandapowerNet, total_mw) -> list[int]:
+    """Nueva FV distribuida (D8, D9): ``pv.new_total_mw`` repartidos en proporción a la carga.
+
+    Representa autoconsumo en cubiertas: cada nudo con carga recibe una parte del
+    total proporcional a la potencia de referencia de sus cargas (sin VE, que se
+    añaden después). Cada instalación es un sgen ``type=PV`` que sigue ``pv_factor``.
+    """
+    try:
+        total = float(total_mw)
+    except (TypeError, ValueError):
+        raise ValueError(f"pv.new_total_mw debe ser un número en MW (valor: '{total_mw}')") from None
+    if total < 0:
+        raise ValueError(f"pv.new_total_mw debe ser >= 0 (valor: {total})")
+    if total == 0:
+        return []
+    weights = net.load.groupby("bus").p_ref_mw.sum()
+    weights = weights[weights > 0]
+    created = []
+    for bus, p_peak in (weights / weights.sum() * total).items():
+        idx = pp.create_sgen(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"PV_nueva_{bus}", type=PV_TYPE)
+        net.sgen.loc[idx, "p_peak_mw"] = float(p_peak)
+        created.append(int(idx))
+    return created
+
+
+def add_ev_loads(net: pp.pandapowerNet, ev: dict, profiles: pd.DataFrame,
+                 timestep_hours: float) -> pd.DataFrame:
+    """Cargas de recarga de vehículo eléctrico (D5, D6, D7). Devuelve un resumen por tipo.
+
+    ``ev`` del escenario:
+
+    - ``energy_share_residential``: energía diaria de recarga / energía residencial del
+      mismo día (con las cargas residenciales ya crecidas y su perfil).
+    - ``split``: reparto de esa energía por tipo de recarga (columnas del perfil
+      cargado: ve_hogar_libre, ve_hogar_valle, ve_trabajo). Debe sumar 1.
+    - ``residential_category`` / ``work_category`` (opcionales): categorías de load.csv
+      donde se ubica la recarga en casa (ve_hogar_*) y en el trabajo (ve_trabajo).
+
+    Cada tipo se reparte entre los nudos en proporción a la carga de su categoría.
+    ``p_ref_mw`` = energía del tipo / suma de su perfil (normalizado a máximo 1). cos phi = 1.
+    """
+    res_cat = ev.get("residential_category", "residencial")
+    work_cat = ev.get("work_category", "comercial_industrial")
+    split = ev.get("split") or {}
+    problems = []
+    try:
+        share = float(ev.get("energy_share_residential"))
+        if share < 0:
+            problems.append(f"energy_share_residential debe ser >= 0 (valor: {share})")
+    except (TypeError, ValueError):
+        share = 0.0
+        problems.append(f"energy_share_residential debe ser un número (valor: {ev.get('energy_share_residential')!r})")
+    if not split:
+        problems.append("falta 'split' (reparto de la energía por tipo de recarga)")
+    elif abs(sum(float(f) for f in split.values()) - 1) > 1e-6:
+        problems.append(f"'split' debe sumar 1 (suma: {sum(float(f) for f in split.values()):.4f})")
+    for typ, f in split.items():
+        if f"load_{typ}" not in profiles.columns:
+            problems.append(f"el tipo '{typ}' no tiene columna en el perfil de demanda (¿usas perfil_cargado.csv?)")
+        if float(f) < 0:
+            problems.append(f"'{typ}': la fracción debe ser >= 0 (valor: {f})")
+    base = net.load.copy()
+    cats = base.categoria.astype(str).str.strip()
+    if not (cats == res_cat).any():
+        problems.append(f"no hay cargas de la categoría '{res_cat}' para ubicar la recarga en casa")
+    if float(split.get("ve_trabajo", 0)) > 0 and not (cats == work_cat).any():
+        problems.append(f"no hay cargas de la categoría '{work_cat}' para ubicar la recarga en el trabajo")
+    if f"load_{res_cat}" not in profiles.columns:
+        problems.append(f"falta el perfil de la categoría '{res_cat}'")
+    if problems:
+        raise ValueError("ev mal configurado:\n  - " + "\n  - ".join(problems))
+
+    e_res = base.p_ref_mw[cats == res_cat].sum() * profiles[f"load_{res_cat}"].sum() * timestep_hours
+    e_ev = share * e_res
+    rows = []
+    for typ, f in split.items():
+        f = float(f)
+        if f == 0:
+            continue
+        host = base[cats == (work_cat if typ == "ve_trabajo" else res_cat)]
+        weights = host.groupby("bus").p_ref_mw.sum()
+        weights = weights[weights > 0] / weights[weights > 0].sum()
+        p_peak = e_ev * f / (profiles[f"load_{typ}"].sum() * timestep_hours)
+        for bus, w in weights.items():
+            idx = pp.create_load(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"{typ}_{bus}")
+            net.load.loc[idx, "categoria"] = typ
+            net.load.loc[idx, "p_ref_mw"] = p_peak * w
+            net.load.loc[idx, "q_ref_mvar"] = 0.0
+        rows.append({"tipo": typ, "energia_mwh_dia": e_ev * f, "p_max_mw": p_peak})
+    return pd.DataFrame(rows)
 
 
 def apply_demand_growth(net: pp.pandapowerNet, growth: dict) -> None:

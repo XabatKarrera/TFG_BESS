@@ -1,0 +1,46 @@
+# Escenario 2 — 2030: evolución de la red sin actuaciones (necesidad de planificación).
+#
+# Parte del escenario base (misma red, load_scaling, FV existente y día) y añade las
+# hipótesis de docs/hipotesis_escenarios.md:
+# - D1/D2 crecimiento: residencial +6,0 % (INE, hogares); comercial/industrial +10 % (REE).
+# - D3-D7 VE: energía diaria = 14,5 % de la residencial; 80 % en casa (60 % libre,
+#   40 % en valle) y 20 % en el trabajo.
+# - D8/D9 FV: +19 MW de autoconsumo repartidos en proporción a la carga (total 20 MW).
+
+scenario:
+  name: "escenario_2_2030"
+  description: "2030 sin actuaciones: crecimiento, VE (PNIEC) y FV de autoconsumo (PNIEC)"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.90
+
+time:
+  date: "2026-06-21"
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado.csv"
+  price: "profiles/precio_ejemplo_24h.csv"
+
+demand_growth:
+  residencial: 1.06
+  comercial_industrial: 1.10
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # FV existente (escenario base)
+  new_total_mw: 19.0           # D8: nueva FV de autoconsumo
+
+ev:
+  energy_share_residential: 0.145   # D5
+  split:                            # D6/D7
+    ve_hogar_libre: 0.48
+    ve_hogar_valle: 0.32
+    ve_trabajo: 0.20
+
+battery:
+  candidate_buses: [5, 8, 10]  # no se usa (escenario sin baterías)
