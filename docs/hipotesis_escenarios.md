@@ -43,7 +43,7 @@ Se mantienen exactamente dos perfiles, como indicó el tutor. Las magnitudes de 
 
 Así 2030 y 2050 no necesitan perfiles propios: se diferencian en el crecimiento por categoría, la energía de recarga y la potencia FV.
 
-**Día de simulación.** \[Hipótesis\] Primera implementación con un día laborable de invierno (enero). \[Fuente\] La punta peninsular de 2024 se registró el 9 de enero a las 20:56, con 38.272 MW ([REE, avance 2024](https://www.energias-renovables.com/panorama/espaa-exporta-mas-electricidad-que-la-que-20241219)). \[Interpretación\] En invierno coinciden la punta residencial de la tarde, la recarga de VE al llegar a casa y la menor producción FV: es el día más exigente para sobrecargas y subtensiones.
+**Día de simulación.** \[Hipótesis\] De momento se simula el mismo día de verano que el escenario base (21 de junio); el día laborable de invierno queda como paso posterior, por decisión propia. \[Fuente\] La punta peninsular de 2024 se registró el 9 de enero a las 20:56, con 38.272 MW ([REE, avance 2024](https://www.energias-renovables.com/panorama/espaa-exporta-mas-electricidad-que-la-que-20241219)). \[Interpretación\] En invierno coinciden la punta residencial de la tarde, la recarga de VE al llegar a casa y la menor producción FV: es el día más exigente para sobrecargas y subtensiones.
 
 Ese día no muestra bien los problemas de exceso de FV (sobretensión y flujo inverso a mediodía). Por eso se propone añadir, como siguiente paso, un segundo día: festivo de primavera con cielo despejado (demanda baja y FV alta).
 
@@ -145,7 +145,7 @@ Los valores de la red marcados con ≈ se calculan con el perfil base actual y c
 | Nueva FV (MW) | — | 19 | ≈ 59 | D8 |
 | FV total (MW) | 1 | 20 | ≈ 60 | D8 |
 | FV total / punta base (40,3 MW) | 2 % | 50 % | ≈ 150 % | D8 |
-| Día de simulación | laborable invierno | laborable invierno | laborable invierno | D10 |
+| Día de simulación | verano (21 jun) | verano (21 jun) | verano (21 jun) | D10 |
 | Límites | V ±7 %, ≤ 100 % | igual | igual | Base |
 
 El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); los híbridos enchufables no se cuentan.
@@ -239,7 +239,7 @@ El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); l
 
 ### D10. Horizontes y día de simulación
 
-- **DECISIÓN:** 2030 como escenario 2 principal y 2050 como sensibilidad; un día laborable de invierno.
+- **DECISIÓN:** 2030 como escenario 2 principal y 2050 como sensibilidad; de momento, el día de verano del escenario base (21 de junio).
 - **FUENTE:** PNIEC (cifras para 2030); ELP 2050 (solo cualitativo); REE (punta en enero).
 - **INTERPRETACIÓN:** solo 2030 tiene objetivos oficiales cuantificados. La punta del sistema es invernal y de tarde.
 - **HIPÓTESIS PARA EL MODELO:** el mismo código para ambos horizontes; un día de 24 h ampliable a 8760 h.
@@ -313,3 +313,5 @@ Para que el escenario 2 justifique planificar la red, debe mostrar al menos una 
 | 2026-10-02 | Hipótesis del escenario 2 (2030 y 2050) propuestas en este documento | Respuesta del tutor sobre horizontes, fuentes y día |
 | 2026-10-02 | Escenario base: `load_scaling` 0,90, 1 MW de FV, regulación de tomas, límites ±7 % | Acordado con el tutor; factor elegido por barrido |
 | 2026-10-02 | Perfil de demanda separado por categoría (residencial, comercial\_industrial) | Sustituye al factor único para todas las cargas |
+
+2026-10-02: se aplaza el día laborable de invierno; el escenario 2 se simula de momento con el día de verano del escenario base (21 de junio).
