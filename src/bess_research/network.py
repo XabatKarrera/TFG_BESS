@@ -29,6 +29,7 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     scaling = scenario["network"].get("load_scaling", 1.0)
     net.load["p_ref_mw"] = net.load.p_mw * scaling
     net.load["q_ref_mvar"] = net.load.q_mvar * scaling
+    apply_demand_growth(net, scenario.get("demand_growth") or {})
 
     # Generadores que ya traiga la red: su p_mw del fichero es su potencia pico
     net.sgen["p_peak_mw"] = net.sgen.p_mw.astype(float)
@@ -82,6 +83,45 @@ def add_tap_controllers(net: pp.pandapowerNet, oltc: dict) -> list[int]:
     for tid in flagged:
         DiscreteTapControl(net, int(tid), lo, hi, side="lv")
     return [int(t) for t in flagged]
+
+
+def apply_demand_growth(net: pp.pandapowerNet, growth: dict) -> None:
+    """Multiplica las cargas de referencia de cada categoría por su factor de crecimiento.
+
+    ``demand_growth`` del escenario = {categoria: factor}, p. ej.
+    ``{residencial: 1.06, comercial_industrial: 1.10}``. Se aplica sobre ``p_ref_mw``
+    y ``q_ref_mvar`` (después de ``load_scaling``), así que el cos phi no cambia.
+    Una categoría que no aparece no crece (factor 1).
+
+    Lanza ``ValueError`` si una categoría no existe en load.csv o su factor no es un
+    número > 0: una errata no debe dejar la demanda sin crecer en silencio.
+    """
+    if not growth:
+        return
+    if "categoria" not in net.load.columns:
+        raise ValueError("demand_growth necesita la columna 'categoria' en load.csv")
+    cats = net.load.categoria.astype(str).str.strip()
+    present = sorted(set(cats))
+    problems, factors = [], {}
+    for cat, value in growth.items():
+        if cat not in present:
+            problems.append(f"la categoría '{cat}' no aparece en load.csv (hay: {', '.join(present)})")
+            continue
+        try:
+            f = float(value)
+        except (TypeError, ValueError):
+            problems.append(f"'{cat}': el factor '{value}' no es un número")
+            continue
+        if not f > 0:
+            problems.append(f"'{cat}': el factor debe ser > 0 (valor: {f})")
+            continue
+        factors[cat] = f
+    if problems:
+        raise ValueError("demand_growth mal configurado:\n  - " + "\n  - ".join(problems))
+    for cat, f in factors.items():
+        mask = cats == cat
+        net.load.loc[mask, "p_ref_mw"] *= f
+        net.load.loc[mask, "q_ref_mvar"] *= f
 
 
 def validate_scenario_buses(scenario: dict, net: pp.pandapowerNet, folder) -> None:

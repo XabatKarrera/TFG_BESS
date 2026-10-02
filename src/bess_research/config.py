@@ -34,6 +34,7 @@ SCENARIO_ONLY_KEYS: dict[str, set[str] | None] = {
     "network": None,
     "site": None,
     "profiles": None,           # ficheros CSV de demanda y precio
+    "demand_growth": None,      # factor de crecimiento por categoría de carga
     "time": {"date"},
     "pv": {"buses"},
     "battery": {"candidate_buses"},
