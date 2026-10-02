@@ -94,11 +94,59 @@ def validate_scenario_buses(scenario: dict, net: pp.pandapowerNet, folder) -> No
         raise ValueError(f"El escenario no encaja con la red de {folder}:\n  - {detail}")
 
 
+def read_profile_csv(path, column: str, n_steps: int, timestep_hours: float,
+                     min_value: float | None = None):
+    """Lee un perfil temporal desde un CSV con columnas ``hour`` y ``column``.
+
+    ``hour`` es la hora de inicio de cada paso (0, 1, 2, ... con paso de 1 h). Se exige
+    que el fichero cubra exactamente el horizonte del escenario: ni más ni menos pasos,
+    sin huecos y sin valores vacíos. Así un perfil que no corresponde al escenario se
+    detecta al cargarlo, en lugar de recortarse o desplazarse sin aviso.
+
+    Devuelve un array de ``n_steps`` valores (float).
+    """
+    path = PROJECT_ROOT / path
+    if not path.is_file():
+        raise FileNotFoundError(f"No existe el fichero de perfil: {path}")
+    df = pd.read_csv(path)
+    for col in ("hour", column):
+        if col not in df.columns:
+            raise ValueError(f"{path.name}: falta la columna '{col}' (columnas: {list(df.columns)})")
+
+    expected = np.arange(n_steps) * timestep_hours
+    if len(df) != n_steps:
+        raise ValueError(f"{path.name}: tiene {len(df)} filas y el escenario necesita {n_steps} "
+                         f"({n_steps} pasos de {timestep_hours} h)")
+    hours = pd.to_numeric(df["hour"], errors="coerce").to_numpy()
+    if not np.allclose(hours, expected, equal_nan=False):
+        raise ValueError(f"{path.name}: la columna 'hour' debe ser {expected[:3].tolist()}... "
+                         f"(pasos consecutivos de {timestep_hours} h empezando en 0)")
+
+    values = pd.to_numeric(df[column], errors="coerce")
+    if values.isna().any():
+        bad = df.loc[values.isna(), "hour"].tolist()
+        raise ValueError(f"{path.name}: valores vacíos o no numéricos en '{column}' en las horas {bad}")
+    if min_value is not None and (values < min_value).any():
+        bad = df.loc[values < min_value, "hour"].tolist()
+        raise ValueError(f"{path.name}: '{column}' debe ser >= {min_value}; falla en las horas {bad}")
+    return values.to_numpy(dtype=float)
+
+
 def build_profiles(scenario: dict) -> pd.DataFrame:
-    """Perfiles horarios: factor de carga, factor de PV (pvlib, cielo despejado) y precio."""
+    """Perfiles del escenario: factor de carga y precio (desde CSV) y factor FV (pvlib).
+
+    Los ficheros se indican en ``profiles.load`` y ``profiles.price`` del escenario.
+    El factor de carga multiplica las cargas de referencia de ``load.csv`` (1.0 = referencia).
+    """
     t = scenario["time"]
     n = int(t["horizon_hours"] / t["timestep_hours"])
     index = pd.date_range(t["date"], periods=n, freq=f"{t['timestep_hours']}h", tz=t["timezone"])
+
+    files = scenario.get("profiles")
+    if not files or "load" not in files or "price" not in files:
+        raise ValueError("El escenario debe indicar los ficheros de perfiles en 'profiles.load' y 'profiles.price'")
+    load_factor = read_profile_csv(files["load"], "load_factor", n, t["timestep_hours"], min_value=0.0)
+    price = read_profile_csv(files["price"], "price_eur_mwh", n, t["timestep_hours"])
 
     site = scenario["site"]
     location = pvlib.location.Location(site["latitude"], site["longitude"], tz=t["timezone"],
@@ -109,9 +157,9 @@ def build_profiles(scenario: dict) -> pd.DataFrame:
 
     profiles = pd.DataFrame(
         {
-            "load_factor": np.asarray(scenario["load_profile"], dtype=float)[:n],
+            "load_factor": load_factor,
             "pv_factor": np.clip(pv_factor, 0.0, 1.0),
-            "price_eur_mwh": np.asarray(scenario["price_eur_mwh"], dtype=float)[:n],
+            "price_eur_mwh": price,
         },
         index=index,
     )
