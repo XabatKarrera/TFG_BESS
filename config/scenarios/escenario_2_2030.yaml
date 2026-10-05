@@ -5,7 +5,7 @@
 # - D1/D2 crecimiento: residencial +6,0 % (INE, hogares); comercial/industrial +10 % (REE).
 # - D3-D7 VE: energía diaria = 14,5 % de la residencial; 80 % en casa (60 % libre,
 #   40 % en valle) y 20 % en el trabajo.
-# - D8/D9 FV: +19 MW de autoconsumo repartidos en proporción a la carga (total 20 MW).
+# - D8/D9 FV: +16,8 MW de autoconsumo repartidos en proporción a la carga (total 17,8 MW).
 
 scenario:
   name: "escenario_2_2030"
@@ -13,7 +13,7 @@ scenario:
 
 network:
   folder: "networks/cigre_mv"
-  load_scaling: 0.90
+  load_scaling: 0.80
 
 time:
   date: "2026-06-21"
@@ -33,7 +33,7 @@ demand_growth:
 
 pv:
   buses: {5: 0.5, 10: 0.5}     # FV existente (escenario base)
-  new_total_mw: 19.0           # D8: nueva FV de autoconsumo
+  new_total_mw: 16.8           # D8: nueva FV de autoconsumo
 
 ev:
   energy_share_residential: 0.145   # D5

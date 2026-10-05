@@ -4,7 +4,7 @@
 # - D1/D2 crecimiento: residencial +17,7 %; comercial/industrial +60 % (muy incierto).
 # - D3-D7 VE: energía diaria = 71 % de la residencial; 80 % en casa (30 % libre,
 #   70 % gestionada en 00-08 h) y 20 % en el trabajo.
-# - D8/D9 FV: +59 MW (total ≈ 60 MW), PROVISIONAL hasta tener el dato de TYNDP 2024.
+# - D8/D9 FV: +52,9 MW (total ≈ 53,9 MW), PROVISIONAL hasta tener el dato de TYNDP 2024.
 
 scenario:
   name: "escenario_2_2050"
@@ -12,7 +12,7 @@ scenario:
 
 network:
   folder: "networks/cigre_mv"
-  load_scaling: 0.90
+  load_scaling: 0.80
 
 time:
   date: "2026-06-21"
@@ -32,7 +32,7 @@ demand_growth:
 
 pv:
   buses: {5: 0.5, 10: 0.5}
-  new_total_mw: 59.0           # PROVISIONAL (DNV), sustituir por TYNDP
+  new_total_mw: 52.9           # PROVISIONAL (DNV), sustituir por TYNDP
 
 ev:
   energy_share_residential: 0.71

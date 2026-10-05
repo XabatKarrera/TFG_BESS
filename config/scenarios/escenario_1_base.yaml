@@ -13,7 +13,7 @@ scenario:
 
 network:
   folder: "networks/cigre_mv"
-  load_scaling: 0.90           # elegido con scripts/barrido_load_scaling.py: punta <= 90 % en líneas y trafos
+  load_scaling: 0.80           # barrido (scripts/barrido_load_scaling.py): punta <= 80 % en líneas y trafos
 
 time:
   date: "2026-06-21"
