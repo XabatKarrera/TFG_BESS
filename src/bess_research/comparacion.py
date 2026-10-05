@@ -10,9 +10,17 @@ los cuatro escenarios con el mismo código (``diagnostico.diagnose``):
   dejó ``project_bess.py`` en ``results/escenario_4_<año>/`` (``design.csv`` y
   ``bess_operation.parquet``). Hay que ejecutar antes ``project_bess``.
 
-Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md):
+Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md), desde
+el punto de vista del operador de la red de distribución:
 
-    inversión · FRC(r, n) + O&M + degradación + (coste de la energía − el de "sin actuar")
+    coste red = inversión · FRC(r, n) + O&M + degradación + Δ pérdidas de red valoradas
+
+El arbitraje (comprar energía barata y venderla cara) se calcula aparte y NO entra en el
+coste de red: un distribuidor regulado no puede operar en el mercado con sus activos
+(Directiva (UE) 2019/944, art. 36), así que ese ingreso solo existiría si la batería la
+explota un tercero. Se da también el total con arbitraje, como sensibilidad.
+
+    Δ energía = (coste de la energía − el de "sin actuar") = Δ pérdidas de red + arbitraje
 
 - Inversión del refuerzo: ``results/escenario_2_<año>/repotenciacion/acciones.csv``,
   anualizada a ``reinforcement.lifetime_years`` (40 años).
@@ -21,6 +29,9 @@ Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md
 - Degradación: ``costs.degradation_eur_per_mwh`` por MWh descargado.
 - Energía: Σ precio · P en la subestación · Δt (compra a la red de AT, pérdidas
   incluidas; con flujo inverso, la exportación se valora al mismo precio).
+- Pérdidas de red valoradas: Σ precio · pérdidas en líneas y trafos · Δt. El arbitraje es
+  el resto de Δ energía: incluye la diferencia de precios y las pérdidas de conversión de
+  las baterías (rendimiento de carga y descarga).
 - Las cantidades del día se pasan a año multiplicando por 365: el día simulado
   representa todo el año (hipótesis fuerte; ver D10).
 
@@ -128,6 +139,9 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     rate, dt = costs["discount_rate"], sc["time"]["timestep_hours"]
     energy = {k: energy_cost_day(runs[k]["tables"]["horas"], runs[k]["profiles"].price_eur_mwh, dt)
               * DAYS_PER_YEAR for k in ("sin_actuar", "refuerzo", "baterias")}
+    losses_eur = {k: float((runs[k]["profiles"].price_eur_mwh.to_numpy()
+                            * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * DAYS_PER_YEAR
+                  for k in ("sin_actuar", "refuerzo", "baterias")}
 
     acts = pd.read_csv(RESULTS / f"escenario_2_{year}" / "repotenciacion" / "acciones.csv")
     design, op = runs["baterias"]["design"], runs["baterias"]["op"]
@@ -142,13 +156,16 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
         t = runs[key]["tables"]
         inv = annualized_cost(capex, 0.0, rate, life) if capex else 0.0
         d_energy = energy[key] - energy["sin_actuar"]
+        d_losses = losses_eur[key] - losses_eur["sin_actuar"]
         n_viol = violation_hours(t)
         rows.append({
             "anio": year, "alternativa": LABEL[key], "clave": key,
             "inversion_eur": capex, "vida_util_anios": life if capex else None,
             "inversion_anualizada_eur_anio": inv, "om_eur_anio": om, "degradacion_eur_anio": degr,
             "energia_eur_anio": energy[key], "delta_energia_eur_anio": d_energy,
-            "coste_anual_total_eur_anio": inv + om + degr + d_energy,
+            "delta_perdidas_eur_anio": d_losses, "arbitraje_eur_anio": d_energy - d_losses,
+            "coste_anual_red_eur_anio": inv + om + degr + d_losses,
+            "coste_anual_con_arbitraje_eur_anio": inv + om + degr + d_energy,
             "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * DAYS_PER_YEAR),
             "carga_max_pct": float(max(t["lineas"].carga_pct.max(), t["trafos"].carga_pct.max())),
             "horas_elemento_con_violacion": n_viol, "resuelve": n_viol == 0,
@@ -406,39 +423,56 @@ def fig_perdidas(year: str, runs: dict) -> Path:
 
 
 def fig_costes(costs: pd.DataFrame) -> Path:
-    """8. Coste anual equivalente de refuerzo y baterías, por componentes y horizonte."""
-    d = costs[costs.clave != "sin_actuar"].reset_index(drop=True)
+    """8. Coste anual equivalente para el operador de red, por componentes; arbitraje aparte.
+
+    Un panel por horizonte, cada uno con su escala: en 2050 las baterías cuestan un orden
+    de magnitud más y aplastarían las barras de 2030 en un eje común.
+    """
+    d = costs[costs.clave != "sin_actuar"]
     comps = [("inversion_anualizada_eur_anio", "Inversión anualizada", "#104281"),
              ("om_eur_anio", "O&M", "#3987e5"),
-             ("degradacion_eur_anio", "Degradación", "#9ec5f4")]
-    fig, ax = plt.subplots(figsize=(8, 4.2))
-    x = np.arange(len(d))
-    for i, r in d.iterrows():
-        pos = 0.0
-        for col, _, color in comps:
-            v = r[col] / 1e3
-            if v > 0:
-                ax.bar(x[i], v, bottom=pos, color=color, width=0.6, edgecolor="white", linewidth=1)
-                pos += v
-        de = r.delta_energia_eur_anio / 1e3
-        ax.bar(x[i], de, bottom=pos if de > 0 else 0, color="#f0efec", hatch="///", edgecolor=INK2,
-               width=0.6, linewidth=0.6)
-        total = r.coste_anual_total_eur_anio / 1e3
-        ax.scatter(x[i], total, marker="D", s=40, color=INK, zorder=4)
-        ax.annotate(f"Total {total:,.0f} k€/año".replace(",", "."), (x[i] + 0.3, total), xytext=(6, 0),
-                    textcoords="offset points", ha="left", va="center", fontsize=8, color=INK)
-    ax.axhline(0, color=INK2, lw=0.8)
-    ax.set_xticks(x, [f"{r.alternativa} {r.anio}" + ("" if r.resuelve else "\n(quedan sobrecargas)")
-                      for r in d.itertuples()])
-    ax.set_xlim(-0.6, len(d) - 0.1)
-    ax.set_ylabel("k€/año")
-    ax.grid(axis="x", visible=False)
+             ("degradacion_eur_anio", "Degradación", "#9ec5f4"),
+             ("delta_perdidas_eur_anio", "Δ pérdidas de red", "#c3c2b7")]
+    years = list(dict.fromkeys(d.anio))
+    fig, axes = plt.subplots(1, len(years), figsize=(4.4 * len(years), 4.4), squeeze=False)
+    for ax, y in zip(axes[0], years):
+        dy = d[d.anio == y].reset_index(drop=True)
+        x = np.arange(len(dy))
+        for i, r in dy.iterrows():
+            up = down = 0.0
+            for col, _, color in comps:
+                v = r[col] / 1e3
+                if abs(v) < 1e-9:
+                    continue
+                ax.bar(x[i], v, bottom=up if v > 0 else down, color=color, width=0.55,
+                       edgecolor="white", linewidth=1)
+                up, down = (up + v, down) if v > 0 else (up, down + v)
+            total = r.coste_anual_red_eur_anio / 1e3
+            arb = r.coste_anual_con_arbitraje_eur_anio / 1e3
+            ax.scatter(x[i], total, marker="D", s=46, color=INK, zorder=4)
+            ax.annotate(f"{total:,.0f}".replace(",", "."), (x[i], up), xytext=(0, 5),
+                        textcoords="offset points", ha="center", va="bottom", fontsize=9,
+                        fontweight="bold", color=INK)
+            if abs(r.arbitraje_eur_anio) > 0.01 * max(abs(r.coste_anual_red_eur_anio), 1):
+                ax.scatter(x[i], arb, marker="D", s=46, facecolor="white", edgecolor=INK, lw=1.4, zorder=4)
+                ax.annotate(f"con arbitraje:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.275, arb), xytext=(6, 0),
+                            textcoords="offset points", ha="left", va="center", fontsize=7.5, color=INK2)
+        ax.axhline(0, color=INK2, lw=0.8)
+        ax.set_xticks(x, [r.alternativa + ("" if r.resuelve else "\n(quedan sobrecargas)") for r in dy.itertuples()])
+        ax.set_xlim(-0.6, len(dy) - 0.05)
+        ax.margins(y=0.18)
+        ax.set_title(y, loc="left")
+        ax.grid(axis="x", visible=False)
+    axes[0][0].set_ylabel("k€/año")
     handles = [Patch(color=c, label=lab) for _, lab, c in comps]
-    handles += [Patch(facecolor="#f0efec", hatch="///", edgecolor=INK2, label="Δ energía frente a sin actuar"),
-                Line2D([], [], marker="D", color=INK, ls="", label="Total")]
-    ax.legend(handles=handles, loc="upper left", ncols=2)
+    handles += [Line2D([], [], marker="D", color=INK, ls="", label="Coste para la red (total)"),
+                Line2D([], [], marker="D", mfc="white", mec=INK, ls="", label="Total si se suma el arbitraje")]
+    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.01, 1.0), bbox_transform=_header(fig, -2),
+               ncols=3)
     _title(fig, "Coste anual equivalente: refuerzo frente a baterías",
-           "FRC al 5 %: red 40 años, baterías 15 años; energía del día × 365")
+           "Coste para el operador de red; FRC al 5 %: red 40 años, baterías 15 años; día × 365. Escalas distintas por año")
+    for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
+        t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()
     return _save(fig, "08_costes")
 
@@ -467,10 +501,10 @@ def main(years=("2030", "2050")) -> dict:
     print(tech.drop(columns="clave").round(3).to_string(index=False))
     print("\nCoste anual equivalente (€/año):")
     show = costs[["anio", "alternativa", "inversion_eur", "inversion_anualizada_eur_anio", "om_eur_anio",
-                  "degradacion_eur_anio", "delta_energia_eur_anio", "coste_anual_total_eur_anio",
-                  "horas_elemento_con_violacion"]].copy()
-    show.columns = ["año", "alternativa", "inversión", "inv. anualiz.", "O&M", "degradación", "Δ energía",
-                    "TOTAL €/año", "violaciones"]
+                  "degradacion_eur_anio", "delta_perdidas_eur_anio", "coste_anual_red_eur_anio",
+                  "arbitraje_eur_anio", "coste_anual_con_arbitraje_eur_anio", "horas_elemento_con_violacion"]].copy()
+    show.columns = ["año", "alternativa", "inversión", "inv. anualiz.", "O&M", "degradación", "Δ pérdidas",
+                    "COSTE RED", "arbitraje", "con arbitraje", "violaciones"]
     print(show.round(0).to_string(index=False))
     for r in costs[costs.detalle != ""].itertuples():
         print(f"  {r.anio} {r.alternativa}: {r.detalle}")
