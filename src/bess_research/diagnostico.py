@@ -49,11 +49,13 @@ def mv_buses(net: pp.pandapowerNet) -> list[int]:
     return [int(b) for b in in_service if b not in excluded]
 
 
-def diagnose(scenario: dict, out_dir: Path | None = None) -> dict[str, pd.DataFrame]:
+def diagnose(scenario: dict, out_dir: Path | None = None,
+             net: pp.pandapowerNet | None = None) -> dict[str, pd.DataFrame]:
     """Diagnóstico del escenario. Devuelve las tablas y, si se da ``out_dir``, las guarda en CSV."""
     lim = scenario["limits"]
     v_min, v_max, l_max = lim["v_min_pu"], lim["v_max_pu"], lim["loading_max_percent"]
-    net, prof = build_network(scenario), build_profiles(scenario)
+    net = build_network(scenario) if net is None else net   # red ya construida (p. ej. reforzada)
+    prof = build_profiles(scenario)
     mv = mv_buses(net)
     is_ev = net.load.categoria.astype(str).str.startswith("ve_") if "categoria" in net.load else \
         pd.Series(False, index=net.load.index)

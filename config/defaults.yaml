@@ -62,3 +62,4 @@ reinforcement:                 # refuerzo de red (escenario 3); ver docs/hipotes
   position_hv_eur: 378163               # TI-92V, posición convencional intemperie 123-72,5 kV
   position_mv_eur: 98014                # TI-102V, posición blindada 24-17,5 kV
   lifetime_years: 40                    # Orden IET/2660/2015, anexo V
+  trafo_sizes_mva: [25, 31.5, 40, 50, 63]   # hipótesis: potencias normalizadas habituales de trafos AT/MT
