@@ -85,7 +85,10 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
 
     # 4-5. Optimización + validación AC. Si el AC incumple límites, se vuelve a
     # linealizar alrededor de la operación obtenida (linealización sucesiva).
-    lin, iterations = lin0, []
+    # Se conserva la MEJOR iteración (menos violaciones AC y, a igualdad, menor objetivo),
+    # no la última, y se para si los emplazamientos oscilan (A → B → A): re-linealizar
+    # alrededor de A vuelve a llevar a B y el bucle no converge.
+    lin, iterations, best, site_sets = lin0, [], None, []
     max_it = sc["linearization"].get("max_iterations", 5)
     for it in range(1, max_it + 1):
         m = build_model(lin, profiles, sc)
@@ -99,14 +102,29 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
         sites = design[design.installed == 1][["bus", "p_n_mw", "e_n_mwh"]].round(2).to_dict("records")
         iterations.append({"iteration": it, "objective_eur": sol["objective_eur"], "sites": str(sites),
                            "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
+                           "ac_max_loading_pct": float(max(bess_ac.max_line_loading_pct.max(),
+                                                           bess_ac.max_trafo_loading_pct.max())),
                            "ac_violations": n_viol})
         print(f"[5] Iteración {it}: {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
-              f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, violaciones AC={n_viol}")
+              f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, "
+              f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}")
+        if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
+            best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
+                    "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol}
         if n_viol == 0:
             break
-        lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
-    else:
-        print(f"[5] AVISO: persisten {n_viol} violaciones AC tras {max_it} iteraciones.")
+        site_sets.append(frozenset(int(s["bus"]) for s in sites))
+        if len(site_sets) >= 3 and site_sets[-1] == site_sets[-3] != site_sets[-2]:
+            print("[5] AVISO: los emplazamientos oscilan entre dos soluciones; se detiene el bucle.")
+            break
+        if it < max_it:
+            lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
+    if best["n_viol"] > 0:
+        print(f"[5] AVISO: persisten {best['n_viol']} violaciones AC en la mejor iteración.")
+    if best["it"] != it:
+        print(f"[5] Se toma la iteración {best['it']} (la mejor), no la última ({it}).")
+    m, lin, sol, design, op, op_inst, bess_ac, v_bess, v_lin = (
+        best[k] for k in ("m", "lin", "sol", "design", "op", "op_inst", "bess_ac", "v_bess", "v_lin"))
 
     # Comparación con Gurobi (si hay licencia) sobre el mismo modelo final
     gurobi_obj = None
@@ -148,7 +166,8 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
             for k, df in (("sin_bess", base_ac), ("con_bess", bess_ac))
         },
         "iterations": len(iterations),
-        "max_linear_error_pu": round(iterations[-1]["max_linear_error_pu"], 4),
+        "best_iteration": best["it"],
+        "max_linear_error_pu": round(best["lin_err"], 4),
         "energy_balance_max_soc_diff": soc_diff,
         "simultaneous_charge_discharge_hours": simultaneous,
     }
@@ -165,3 +184,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scenario", type=Path, default=DEFAULT_SCENARIO)
     main(parser.parse_args().scenario)
+

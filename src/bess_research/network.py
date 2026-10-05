@@ -459,11 +459,20 @@ def run_ac(net: pp.pandapowerNet, control: bool = True) -> None:
 
 
 def ac_snapshot(net: pp.pandapowerNet) -> dict:
-    """Magnitudes AC de interés tras un flujo de potencia ya resuelto."""
+    """Magnitudes AC de interés tras un flujo de potencia ya resuelto.
+
+    Además del % de carga, guarda P y Q de cada rama en el extremo de origen (líneas) y
+    en el lado de AT (trafos): dan el sentido del flujo, que la linealización necesita.
+    """
     return {
         "vm_pu": net.res_bus.vm_pu.to_numpy().copy(),
         "line_loading": net.res_line.loading_percent.to_numpy().copy(),
         "trafo_loading": net.res_trafo.loading_percent.to_numpy().copy(),
+        "line_p_mw": net.res_line.p_from_mw.to_numpy().copy(),
+        "line_q_mvar": net.res_line.q_from_mvar.to_numpy().copy(),
+        "trafo_p_mw": net.res_trafo.p_hv_mw.to_numpy().copy(),
+        "trafo_q_mvar": net.res_trafo.q_hv_mvar.to_numpy().copy(),
         "losses_mw": float(net.res_line.pl_mw.sum() + net.res_trafo.pl_mw.sum()),
         "p_grid_mw": float(net.res_ext_grid.p_mw.sum()),
     }
+

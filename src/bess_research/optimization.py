@@ -92,7 +92,20 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     vm = sc["linearization"].get("voltage_margin_pu", 0.0)
     m.v_lo = pyo.Constraint(m.B, m.T, rule=lambda m, b, t: v_expr(m, b, t) >= lim["v_min_pu"] + vm - m.sv_lo[b, t])
     m.v_hi = pyo.Constraint(m.B, m.T, rule=lambda m, b, t: v_expr(m, b, t) <= lim["v_max_pu"] - vm + m.sv_hi[b, t])
-    m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lim["loading_max_percent"] + m.sl[r, t])
+    lmax = float(lim["loading_max_percent"])
+    if lin.dloading_p is not None:
+        # Carga con signo (ver linearization.py): |L_P| <= sqrt(L_max² - L_Q0²), en los dos sentidos
+        # Margen frente al error de linealización (como voltage_margin_pu), en puntos de carga
+        lm = lmax - sc["linearization"].get("loading_margin_percent", 0.0)
+        cap = np.sqrt(np.maximum(lm ** 2 - lin.loading_q0 ** 2, 0.0))
+
+        def lp_expr(m, r, t):
+            return lin.loading_p0[t, r] + sum(lin.dloading_p[t, r, c] * dp(m, c, t) for c in m.C)
+
+        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) <= cap[t, r] + m.sl[r, t])
+        m.loading_rev = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) >= -cap[t, r] - m.sl[r, t])
+    else:  # linealización antigua, sin parte activa con signo
+        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lmax + m.sl[r, t])
 
     # Potencia importada de la red externa (incluye la variación linealizada de pérdidas)
     m.p_grid = pyo.Expression(m.T, rule=lambda m, t: lin.p_grid0[t] + sum(lin.dp_grid[t, c] * dp(m, c, t) for c in m.C))
@@ -182,3 +195,4 @@ def linear_voltages(m: pyo.ConcreteModel, lin: Linearization) -> np.ndarray:
         pnet = np.array([pyo.value(m.Pdis[c, t] - m.Pch[c, t]) for c in m.C])
         out[t] += lin.dv[t] @ (pnet - lin.p_ref[t])
     return out
+
