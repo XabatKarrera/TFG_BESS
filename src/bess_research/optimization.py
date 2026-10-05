@@ -131,6 +131,17 @@ def fix_no_battery(m: pyo.ConcreteModel) -> None:
         m.y[c].fix(0)
 
 
+def fix_sites(m: pyo.ConcreteModel, lin: Linearization, buses) -> None:
+    """Fija los emplazamientos: batería en ``buses`` y en ningún otro candidato.
+
+    Los tamaños y la operación siguen libres. Se usa en la segunda fase del bucle de
+    linealización sucesiva, para re-linealizar alrededor de la operación de estos sitios.
+    """
+    buses = {int(b) for b in buses}
+    for c in m.C:
+        m.y[c].fix(1 if int(lin.candidates[c]) in buses else 0)
+
+
 def available_solvers() -> dict[str, bool]:
     """Solvers MILP comprobados: HiGHS (highspy) y Gurobi (gurobipy + licencia)."""
     return {name: bool(pyo.SolverFactory(name).available(exception_flag=False))

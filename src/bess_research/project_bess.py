@@ -30,7 +30,7 @@ from .bess_model import simulate_bess
 from .config import PROJECT_ROOT, load_scenario
 from .linearization import linearize
 from .network import build_network, build_profiles
-from .optimization import (available_solvers, build_model, extract, fix_no_battery,
+from .optimization import (available_solvers, build_model, extract, fix_no_battery, fix_sites,
                            linear_voltages, net_injections, solve)
 from .plotting import plot_results
 from .validation import ac_timeseries
@@ -52,6 +52,66 @@ def _energy_balance_check(op: pd.DataFrame, design: pd.DataFrame, sc: dict) -> f
         )
         worst = max(worst, float(np.abs(sim.soc.to_numpy() - o.soc_end.to_numpy()).max()))
     return worst
+
+
+def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: float):
+    """Optimización + validación AC con linealización sucesiva en dos fases.
+
+    Devuelve (mejor iteración como dict, tabla de iteraciones, número de la última iteración).
+    """
+    # Linealización sucesiva en dos fases:
+    #   A) Emplazamientos libres. Si el AC incumple límites, se linealiza de nuevo alrededor
+    #      de la operación obtenida y se vuelve a optimizar.
+    #   B) Si los emplazamientos oscilan (A → B → A) o se agotan las iteraciones con
+    #      violaciones, se FIJAN los de la mejor iteración y se re-linealiza alrededor de su
+    #      propia operación; solo se reajustan tamaños y operación. La linealización es
+    #      precisa cerca de su punto, y en la fase A la mejor solución puede no haberse
+    #      linealizado nunca alrededor de sí misma.
+    # Se conserva la MEJOR iteración (menos violaciones AC y, a igualdad, menor objetivo).
+    lin, iterations, best, site_sets, fixed = lin0, [], None, [], None
+    max_it = sc["linearization"].get("max_iterations", 5)
+    it = 0
+    while True:
+        it += 1
+        m = build_model(lin, profiles, sc)
+        if fixed is not None:
+            fix_sites(m, lin, fixed)
+        sol = solve(m, "appsi_highs")
+        design, op = extract(m, lin, profiles)
+        op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
+        bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"])
+        v_lin = linear_voltages(m, lin)
+        lin_err = float(np.abs(v_lin - v_bess).max())
+        n_viol = int(bess_ac.n_voltage_violations.sum() + bess_ac.n_loading_violations.sum())
+        sites = design[design.installed == 1][["bus", "p_n_mw", "e_n_mwh"]].round(2).to_dict("records")
+        phase = "A" if fixed is None else "B"
+        iterations.append({"iteration": it, "phase": phase, "objective_eur": sol["objective_eur"],
+                           "sites": str(sites), "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
+                           "ac_max_loading_pct": float(max(bess_ac.max_line_loading_pct.max(),
+                                                           bess_ac.max_trafo_loading_pct.max())),
+                           "ac_violations": n_viol})
+        print(f"[5] Iteración {it} ({phase}): {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
+              f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, "
+              f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}")
+        if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
+            best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
+                    "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol,
+                    "fixed": fixed}
+        if n_viol == 0:
+            break
+        if fixed is None:
+            site_sets.append(frozenset(int(s["bus"]) for s in sites))
+            oscillates = len(site_sets) >= 3 and site_sets[-1] == site_sets[-3] != site_sets[-2]
+            if oscillates or len(site_sets) >= max_it:
+                fixed = sorted(int(b) for b in best["design"].loc[best["design"].installed == 1, "bus"])
+                print(f"[5] {'Los emplazamientos oscilan' if oscillates else 'Sin convergencia'}: se fijan "
+                      f"los de la iteración {best['it']} ({fixed}) y se re-linealiza alrededor de su operación.")
+                lin, fixed_it0 = linearize(net, profiles, cands, delta, p_ref=net_injections(best["m"])), it
+                continue
+        elif it - fixed_it0 >= max_it:
+            break
+        lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
+    return best, iterations, it
 
 
 def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
@@ -83,42 +143,8 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     if not solvers["appsi_highs"]:
         raise RuntimeError("HiGHS no está disponible en el entorno.")
 
-    # 4-5. Optimización + validación AC. Si el AC incumple límites, se vuelve a
-    # linealizar alrededor de la operación obtenida (linealización sucesiva).
-    # Se conserva la MEJOR iteración (menos violaciones AC y, a igualdad, menor objetivo),
-    # no la última, y se para si los emplazamientos oscilan (A → B → A): re-linealizar
-    # alrededor de A vuelve a llevar a B y el bucle no converge.
-    lin, iterations, best, site_sets = lin0, [], None, []
-    max_it = sc["linearization"].get("max_iterations", 5)
-    for it in range(1, max_it + 1):
-        m = build_model(lin, profiles, sc)
-        sol = solve(m, "appsi_highs")
-        design, op = extract(m, lin, profiles)
-        op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
-        bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"])
-        v_lin = linear_voltages(m, lin)
-        lin_err = float(np.abs(v_lin - v_bess).max())
-        n_viol = int(bess_ac.n_voltage_violations.sum() + bess_ac.n_loading_violations.sum())
-        sites = design[design.installed == 1][["bus", "p_n_mw", "e_n_mwh"]].round(2).to_dict("records")
-        iterations.append({"iteration": it, "objective_eur": sol["objective_eur"], "sites": str(sites),
-                           "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
-                           "ac_max_loading_pct": float(max(bess_ac.max_line_loading_pct.max(),
-                                                           bess_ac.max_trafo_loading_pct.max())),
-                           "ac_violations": n_viol})
-        print(f"[5] Iteración {it}: {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
-              f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, "
-              f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}")
-        if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
-            best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
-                    "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol}
-        if n_viol == 0:
-            break
-        site_sets.append(frozenset(int(s["bus"]) for s in sites))
-        if len(site_sets) >= 3 and site_sets[-1] == site_sets[-3] != site_sets[-2]:
-            print("[5] AVISO: los emplazamientos oscilan entre dos soluciones; se detiene el bucle.")
-            break
-        if it < max_it:
-            lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
+    # 4-5. Optimización + validación AC (linealización sucesiva; ver optimize_successive)
+    best, iterations, it = optimize_successive(net, profiles, sc, lin0, cands, delta)
     if best["n_viol"] > 0:
         print(f"[5] AVISO: persisten {best['n_viol']} violaciones AC en la mejor iteración.")
     if best["it"] != it:
@@ -129,7 +155,10 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     # Comparación con Gurobi (si hay licencia) sobre el mismo modelo final
     gurobi_obj = None
     if solvers["gurobi_direct"]:
-        gurobi_obj = solve(build_model(lin, profiles, sc), "gurobi_direct")["objective_eur"]
+        mg = build_model(lin, profiles, sc)
+        if best["fixed"] is not None:
+            fix_sites(mg, lin, best["fixed"])
+        gurobi_obj = solve(mg, "gurobi_direct")["objective_eur"]
         print(f"[4] Gurobi: objetivo={gurobi_obj:.1f} EUR (HiGHS: {sol['objective_eur']:.1f})")
 
     # Caso sin baterías con el mismo modelo lineal (referencia de coste)
@@ -167,6 +196,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
         },
         "iterations": len(iterations),
         "best_iteration": best["it"],
+        "fixed_sites": best["fixed"],
         "max_linear_error_pu": round(best["lin_err"], 4),
         "energy_balance_max_soc_diff": soc_diff,
         "simultaneous_charge_discharge_hours": simultaneous,
