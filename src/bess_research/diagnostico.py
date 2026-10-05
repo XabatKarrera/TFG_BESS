@@ -13,11 +13,15 @@ y detecta los problemas técnicos de la red:
 
 Guarda en ``results/<escenario>/diagnostico/``:
 
-- ``horas.csv``: por hora, demanda (sin VE), VE, FV, potencia en la subestación,
-  pérdidas, tensión mínima y máxima de MT y carga máxima de líneas y trafos;
+- ``horas.csv``: por hora, demanda (sin VE, total y por categoría), VE, FV, potencia neta
+  de las baterías (si las hay), potencia en la subestación, pérdidas, tensión mínima y
+  máxima de MT y carga máxima de líneas y trafos;
 - ``nudos.csv``, ``lineas.csv``, ``trafos.csv``: resultados por elemento y hora;
 - ``resumen.csv``: una fila por elemento y tipo de problema, con el valor y la hora
   peores y las horas afectadas.
+
+Con ``operation`` (tabla de ``project_bess``: time, bus, p_charge_mw, p_discharge_mw) se
+diagnostica la red con las baterías operando, como en ``validation.ac_timeseries``.
 
 Uso:
 
@@ -50,8 +54,13 @@ def mv_buses(net: pp.pandapowerNet) -> list[int]:
 
 
 def diagnose(scenario: dict, out_dir: Path | None = None,
-             net: pp.pandapowerNet | None = None) -> dict[str, pd.DataFrame]:
-    """Diagnóstico del escenario. Devuelve las tablas y, si se da ``out_dir``, las guarda en CSV."""
+             net: pp.pandapowerNet | None = None,
+             operation: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+    """Diagnóstico del escenario. Devuelve las tablas y, si se da ``out_dir``, las guarda en CSV.
+
+    ``operation``: operación horaria de baterías (opcional). pandapower usa convención de
+    carga para ``storage`` (p_mw > 0 = carga); en ``horas.bess_mw``, + = descarga.
+    """
     lim = scenario["limits"]
     v_min, v_max, l_max = lim["v_min_pu"], lim["v_max_pu"], lim["loading_max_percent"]
     net = build_network(scenario) if net is None else net   # red ya construida (p. ej. reforzada)
@@ -59,14 +68,25 @@ def diagnose(scenario: dict, out_dir: Path | None = None,
     mv = mv_buses(net)
     is_ev = net.load.categoria.astype(str).str.startswith("ve_") if "categoria" in net.load else \
         pd.Series(False, index=net.load.index)
+    cats = (net.load.categoria.astype(str).str.strip() if "categoria" in net.load
+            else pd.Series("carga", index=net.load.index))
 
     nudos, lineas, trafos, horas = [], [], [], []
     for t in range(len(prof)):
         n = network_at(net, prof, t)
+        bess = 0.0
+        if operation is not None:
+            for _, r in operation[operation.time == prof.index[t]].iterrows():
+                p = r.p_charge_mw - r.p_discharge_mw
+                if abs(p) > 1e-9:
+                    pp.create_storage(n, bus=int(r.bus), p_mw=p, max_e_mwh=0.0, name=f"BESS_{int(r.bus)}")
+                    bess -= p
         row = {"hora": t,
                "demanda_mw": n.load.p_mw[~is_ev].sum(),
+               **{f"demanda_{c}_mw": n.load.p_mw[(cats == c) & ~is_ev].sum() for c in sorted(set(cats[~is_ev]))},
                "ve_mw": n.load.p_mw[is_ev].sum(),
-               "fv_mw": n.sgen.p_mw.sum() if len(n.sgen) else 0.0}
+               "fv_mw": n.sgen.p_mw.sum() if len(n.sgen) else 0.0,
+               "bess_mw": bess}
         try:
             run_ac(n)
         except Exception:
@@ -183,3 +203,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
