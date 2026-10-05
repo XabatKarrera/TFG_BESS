@@ -1,6 +1,6 @@
 # Escenario 4 — 2050: baterías en lugar de repotenciación (fase 9).
 #
-# Misma red e hipótesis que escenario_2_2050.yaml (copiado de él); solo cambian el
+# Misma red e hipótesis que sin_actuar_2050.yaml (copiado de él); solo cambian el
 # nombre y la sección battery. Límite de carga: 80 % (config/defaults.yaml).
 # Candidatos: barras de MT de la subestación (1, 12), alimentador 1 aguas abajo de
 # las líneas 1-2 y 2-3 (3, 5, 8, 10) y alimentador 2 (14). Dos emplazamientos como
@@ -9,7 +9,7 @@
 
 
 scenario:
-  name: "escenario_4_2050"
+  name: "baterias_2050"
   description: "2050 con baterías: escenario 2 + BESS optimizadas (límite 80 %)"
 
 network:

@@ -10,8 +10,8 @@ SC = PROJECT_ROOT / "config" / "scenarios"
 
 @pytest.mark.parametrize("year", ["2030", "2050"])
 def test_escenario_4_hereda_limite_80_y_costes_d13(year):
-    sc = load_scenario(SC / f"escenario_4_{year}.yaml")
-    assert sc["scenario"]["name"] == f"escenario_4_{year}"
+    sc = load_scenario(SC / f"baterias_{year}.yaml")
+    assert sc["scenario"]["name"] == f"baterias_{year}"
     assert sc["limits"]["loading_max_percent"] == 80.0   # lo usa optimization.build_model
     c = sc["costs"]
     assert c["capex_energy_eur_per_mwh"] == pytest.approx(128000 * 1.25)
@@ -22,15 +22,15 @@ def test_escenario_4_hereda_limite_80_y_costes_d13(year):
 
 @pytest.mark.parametrize("year", ["2030", "2050"])
 def test_escenario_4_misma_red_que_escenario_2(year):
-    s2 = load_scenario(SC / f"escenario_2_{year}.yaml")
-    s4 = load_scenario(SC / f"escenario_4_{year}.yaml")
+    s2 = load_scenario(SC / f"sin_actuar_{year}.yaml")
+    s4 = load_scenario(SC / f"baterias_{year}.yaml")
     for key in ("network", "time", "site", "profiles", "demand_growth", "pv", "ev", "oltc"):
         assert s4.get(key) == s2.get(key), key
 
 
 @pytest.mark.parametrize("year", ["2030", "2050"])
 def test_candidatos_validos_en_la_red(year):
-    build_network(load_scenario(SC / f"escenario_4_{year}.yaml"))  # validate_scenario_buses
+    build_network(load_scenario(SC / f"baterias_{year}.yaml"))  # validate_scenario_buses
 
 
 def test_demo_conserva_costes_y_limite():

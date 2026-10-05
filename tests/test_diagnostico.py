@@ -10,14 +10,14 @@ def escenario(nombre):
 
 
 def test_solo_se_evaluan_nudos_de_mt():
-    net = build_network(escenario("escenario_1_base"))
+    net = build_network(escenario("base"))
     mv = mv_buses(net)
     assert 0 not in mv                       # nudo de 110 kV (red externa)
     assert (net.bus.vn_kv[mv] == 20.0).all()
 
 
 def test_escenario_base_sin_problemas(tmp_path):
-    r = diagnose(escenario("escenario_1_base"), tmp_path)
+    r = diagnose(escenario("base"), tmp_path)
     assert len(r["horas"]) == 24 and r["horas"].convergido.all()
     assert r["resumen"].empty, r["resumen"].to_string()
     for nombre in ("horas", "nudos", "lineas", "trafos", "resumen"):
@@ -25,7 +25,7 @@ def test_escenario_base_sin_problemas(tmp_path):
 
 
 def test_2030_detecta_la_sobrecarga_del_trafo():
-    sc = escenario("escenario_2_2030")
+    sc = escenario("sin_actuar_2030")
     s = diagnose(sc)["resumen"]
     fila = s[(s.tipo == "trafo") & (s.problema == "sobrecarga") & (s.elemento == 0)]
     assert len(fila) == 1

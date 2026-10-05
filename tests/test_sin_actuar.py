@@ -7,7 +7,7 @@ import pytest
 from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network, build_profiles, network_at, run_ac
 
-SC = {y: PROJECT_ROOT / "config" / "scenarios" / f"escenario_2_{y}.yaml" for y in (2030, 2050)}
+SC = {y: PROJECT_ROOT / "config" / "scenarios" / f"sin_actuar_{y}.yaml" for y in (2030, 2050)}
 EV_TYPES = ("ve_hogar_libre", "ve_hogar_valle", "ve_hogar_gestionada", "ve_trabajo")
 
 

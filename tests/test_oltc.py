@@ -9,7 +9,7 @@ import pytest
 from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network, build_profiles, network_at, run_ac
 
-SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "escenario_1_base.yaml"
+SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "base.yaml"
 PEAK = 20
 
 

@@ -7,7 +7,7 @@
 # - D8/D9 FV: +52,9 MW (total ≈ 53,9 MW), PROVISIONAL hasta tener el dato de TYNDP 2024.
 
 scenario:
-  name: "escenario_2_2050"
+  name: "sin_actuar_2050"
   description: "2050 sin actuaciones (exploratorio): crecimiento, VE al 80 % y FV provisional"
 
 network:

@@ -7,7 +7,7 @@ from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.costes import load_cable_catalog
 from bess_research.repotenciacion import pick_cable, pick_trafo, plan_reinforcement
 
-SC_2030 = PROJECT_ROOT / "config" / "scenarios" / "escenario_2_2030.yaml"
+SC_2030 = PROJECT_ROOT / "config" / "scenarios" / "sin_actuar_2030.yaml"
 
 
 def test_elige_el_cable_mas_pequeno_suficiente():

@@ -7,7 +7,7 @@ los cuatro escenarios con el mismo código (``diagnostico.diagnose``):
 - **Sin actuar** (escenario 2): el horizonte sin actuaciones.
 - **Refuerzo** (escenario 3): la red repotenciada de ``repotenciacion.py``.
 - **Baterías** (escenario 4): la red del escenario 2 con las baterías y la operación que
-  dejó ``project_bess.py`` en ``results/escenario_4_<año>/`` (``design.csv`` y
+  dejó ``project_bess.py`` en ``results/baterias_<año>/`` (``design.csv`` y
   ``bess_operation.parquet``). Hay que ejecutar antes ``project_bess``.
 
 Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md), desde
@@ -22,7 +22,7 @@ explota un tercero. Se da también el total con arbitraje, como sensibilidad.
 
     Δ energía = (coste de la energía − el de "sin actuar") = Δ pérdidas de red + arbitraje
 
-- Inversión del refuerzo: ``results/escenario_2_<año>/repotenciacion/acciones.csv``,
+- Inversión del refuerzo: ``results/sin_actuar_<año>/repotenciacion/acciones.csv``,
   anualizada a ``reinforcement.lifetime_years`` (40 años).
 - Inversión de las baterías: ``design.csv`` con los costes de ``costs`` (D13), anualizada
   a ``costs.lifetime_years`` (15 años). Sin O&M propia (no hay dato en defaults.yaml).
@@ -69,10 +69,10 @@ DAYS_PER_YEAR = 365
 # (clave, etiqueta, fichero de escenario). Color fijo por escenario, nunca por orden:
 # azul/naranja = sin/con baterías como en plotting.py; aqua = refuerzo; base en gris discontinuo.
 SCENARIOS = [
-    ("base", "Base (hoy)", "escenario_1_base"),
-    ("sin_actuar", "Sin actuar", "escenario_2_{y}"),
-    ("refuerzo", "Refuerzo", "escenario_3_{y}"),
-    ("baterias", "Baterías", "escenario_4_{y}"),
+    ("base", "Base (hoy)", "base"),
+    ("sin_actuar", "Sin actuar", "sin_actuar_{y}"),
+    ("refuerzo", "Refuerzo", "refuerzo_{y}"),
+    ("baterias", "Baterías", "baterias_{y}"),
 ]
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834"}
@@ -86,13 +86,13 @@ CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima d
 # ---------------------------------------------------------------------------- datos
 def load_battery_results(year: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Diseño (solo baterías instaladas) y operación del escenario 4 de ``year``."""
-    folder = RESULTS / f"escenario_4_{year}"
+    folder = RESULTS / f"baterias_{year}"
     files = [folder / "design.csv", folder / "bess_operation.parquet"]
     missing = [f.relative_to(PROJECT_ROOT) for f in files if not f.is_file()]
     if missing:
         raise FileNotFoundError(
             f"Faltan resultados de baterías para {year}: {', '.join(map(str, missing))}. Ejecuta antes:\n"
-            f"  python -m bess_research.project_bess --scenario config/scenarios/escenario_4_{year}.yaml")
+            f"  python -m bess_research.project_bess --scenario config/scenarios/baterias_{year}.yaml")
     design = pd.read_csv(files[0])
     design = design[design.installed == 1].reset_index(drop=True)
     op = pd.read_parquet(files[1])
@@ -143,7 +143,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
                             * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * DAYS_PER_YEAR
                   for k in ("sin_actuar", "refuerzo", "baterias")}
 
-    acts = pd.read_csv(RESULTS / f"escenario_2_{year}" / "repotenciacion" / "acciones.csv")
+    acts = pd.read_csv(RESULTS / f"sin_actuar_{year}" / "repotenciacion" / "acciones.csv")
     design, op = runs["baterias"]["design"], runs["baterias"]["op"]
     capex_bat = battery_capex(design, costs)
     rows = []
