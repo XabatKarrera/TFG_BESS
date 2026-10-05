@@ -17,7 +17,7 @@ def test_escenario_4_hereda_limite_80_y_costes_d13(year):
     assert c["capex_energy_eur_per_mwh"] == pytest.approx(128000 * 1.25)
     assert c["capex_power_eur_per_mw"] == pytest.approx(75000 * 1.25)
     assert c["capex_fixed_eur_per_site"] == 98014
-    assert sc["battery"]["max_sites"] == 2
+    assert sc["battery"]["max_sites"] == (2 if year == "2030" else 3)
 
 
 @pytest.mark.parametrize("year", ["2030", "2050"])

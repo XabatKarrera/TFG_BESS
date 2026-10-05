@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyomo.environ as pyo
 
 from .bess_model import simulate_bess
 from .config import PROJECT_ROOT, load_scenario
@@ -77,6 +78,10 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         if fixed is not None:
             fix_sites(m, lin, fixed)
         sol = solve(m, "appsi_highs")
+        # Holgura que usa el PROPIO modelo lineal (% de carga · h): si es > 0, el límite no se
+        # puede cumplir ni en el modelo lineal (tamaño máximo, nº de emplazamientos...), y
+        # re-linealizar no lo arregla: es una violación estructural, no un error de linealización.
+        slack = float(sum(pyo.value(m.sl[r, t]) for r in m.R for t in m.T))
         design, op = extract(m, lin, profiles)
         op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
         bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"])
@@ -89,15 +94,20 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
                            "sites": str(sites), "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
                            "ac_max_loading_pct": float(max(bess_ac.max_line_loading_pct.max(),
                                                            bess_ac.max_trafo_loading_pct.max())),
-                           "ac_violations": n_viol})
+                           "ac_violations": n_viol, "linear_loading_slack_pct_h": slack})
         print(f"[5] Iteración {it} ({phase}): {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
               f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, "
-              f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}")
+              f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}, "
+              f"holgura lineal={slack:.1f} %·h")
         if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
             best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
                     "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol,
-                    "fixed": fixed}
+                    "fixed": fixed, "slack": slack}
         if n_viol == 0:
+            break
+        if slack > 1.0 and best["slack"] > 1.0:
+            print("[5] El modelo lineal no puede cumplir el límite de carga (holgura > 0): las violaciones son "
+                  "estructurales (tamaño máximo o nº de emplazamientos), no de linealización; se detiene el bucle.")
             break
         if fixed is None:
             site_sets.append(frozenset(int(s["bus"]) for s in sites))
@@ -146,7 +156,8 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     # 4-5. Optimización + validación AC (linealización sucesiva; ver optimize_successive)
     best, iterations, it = optimize_successive(net, profiles, sc, lin0, cands, delta)
     if best["n_viol"] > 0:
-        print(f"[5] AVISO: persisten {best['n_viol']} violaciones AC en la mejor iteración.")
+        print(f"[5] AVISO: persisten {best['n_viol']} violaciones AC en la mejor iteración "
+              f"(holgura del modelo lineal: {best['slack']:.1f} %·h).")
     if best["it"] != it:
         print(f"[5] Se toma la iteración {best['it']} (la mejor), no la última ({it}).")
     m, lin, sol, design, op, op_inst, bess_ac, v_bess, v_lin = (
@@ -197,6 +208,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
         "iterations": len(iterations),
         "best_iteration": best["it"],
         "fixed_sites": best["fixed"],
+        "linear_loading_slack_pct_h": round(best["slack"], 2),
         "max_linear_error_pu": round(best["lin_err"], 4),
         "energy_balance_max_soc_diff": soc_diff,
         "simultaneous_charge_discharge_hours": simultaneous,
