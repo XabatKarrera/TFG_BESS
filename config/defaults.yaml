@@ -35,10 +35,10 @@ battery:
   soc_max: 0.90
   soc_initial: 0.50            # también se impone como SOC final
 
-costs:                         # costes de inversión anualizados y prorrateados a 1 día (ejemplo)
-  capex_energy_eur_per_mwh: 250000
-  capex_power_eur_per_mw: 120000
-  capex_fixed_eur_per_site: 50000
+costs:                         # baterías: D13 y D14 de docs/hipotesis_escenarios.md
+  capex_energy_eur_per_mwh: 160000   # D13: 128 €/kWh (BNEF 2025, Europa) + 25 % EPC
+  capex_power_eur_per_mw: 93750      # D13: 75 €/kW + 25 % EPC
+  capex_fixed_eur_per_site: 98014    # D13: posición MT blindada 24 kV (TI-102V, D12)
   lifetime_years: 15
   discount_rate: 0.05
   degradation_eur_per_mwh: 10  # coste por MWh descargado
