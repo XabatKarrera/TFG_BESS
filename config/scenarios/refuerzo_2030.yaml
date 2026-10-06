@@ -23,7 +23,7 @@ site:
 
 profiles:
   load: "profiles/perfil_cargado.csv"
-  price: "profiles/precio_ejemplo_24h.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
 
 demand_growth:
   residencial: 1.06

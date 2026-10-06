@@ -25,7 +25,7 @@ site:                          # para el perfil fotovoltaico con pvlib (Bilbao)
 
 profiles:
   load: "profiles/perfil_base.csv"
-  price: "profiles/precio_ejemplo_24h.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
 
 pv:
   buses: {5: 0.5, 10: 0.5}     # HIPÓTESIS: FV existente

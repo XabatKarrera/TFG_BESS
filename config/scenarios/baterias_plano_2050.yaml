@@ -1,5 +1,5 @@
 # Baterías 2050 SIN ARBITRAJE (ajuste 1 de la auditoría de costes).
-# Igual que baterias_2050.yaml, pero con precio constante (la media del de ejemplo): la
+# Igual que baterias_2050.yaml, pero con precio constante (la media del precio de OMIE): la
 # optimización no gana nada desplazando energía en el tiempo, así que la batería se
 # dimensiona y opera solo para cumplir el límite de carga. Es el caso de la distribuidora
 # (Directiva (UE) 2019/944, art. 36). comparacion.py valora la energía a precio de mercado.
