@@ -478,7 +478,8 @@ def fig_costes(costs: pd.DataFrame) -> Path:
                 ax.annotate(f"con arbitraje:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.21, arb), xytext=(4, 0),
                             textcoords="offset points", ha="left", va="center", fontsize=7, color=INK2)
         ax.axhline(0, color=INK2, lw=0.8)
-        ax.set_xticks(x, [r.alternativa + ("" if r.resuelve else "\n(quedan sobrecargas)") for r in dy.itertuples()])
+        ax.set_xticks(x, [r.alternativa.replace(" (", "\n(") + ("" if r.resuelve else "\nquedan sobrecargas")
+                          for r in dy.itertuples()])
         ax.set_xlim(-0.6, len(dy) - 0.05)
         ax.margins(y=0.18)
         ax.set_title(y, loc="left")
