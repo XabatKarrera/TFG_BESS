@@ -84,7 +84,7 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         slack = float(sum(pyo.value(m.sl[r, t]) for r in m.R for t in m.T))
         design, op = extract(m, lin, profiles)
         op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
-        bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"])
+        bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"], workers=sc["linearization"].get("workers", 1))
         v_lin = linear_voltages(m, lin)
         lin_err = float(np.abs(v_lin - v_bess).max())
         n_viol = int(bess_ac.n_voltage_violations.sum() + bess_ac.n_loading_violations.sum())
@@ -116,11 +116,11 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
                 fixed = sorted(int(b) for b in best["design"].loc[best["design"].installed == 1, "bus"])
                 print(f"[5] {'Los emplazamientos oscilan' if oscillates else 'Sin convergencia'}: se fijan "
                       f"los de la iteración {best['it']} ({fixed}) y se re-linealiza alrededor de su operación.")
-                lin, fixed_it0 = linearize(net, profiles, cands, delta, p_ref=net_injections(best["m"])), it
+                lin, fixed_it0 = linearize(net, profiles, cands, delta, p_ref=net_injections(best["m"]), workers=sc["linearization"].get("workers", 1)), it
                 continue
         elif it - fixed_it0 >= max_it:
             break
-        lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m))
+        lin = linearize(net, profiles, cands, delta, p_ref=net_injections(m), workers=sc["linearization"].get("workers", 1))
     return best, iterations, it
 
 
@@ -135,7 +135,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     # 1-2. Red, perfiles y caso base AC
     net = build_network(sc)
     profiles = build_profiles(sc)
-    base_ac, v_base = ac_timeseries(net, profiles, None, sc["limits"])
+    base_ac, v_base = ac_timeseries(net, profiles, None, sc["limits"], workers=sc["linearization"].get("workers", 1))
     print(f"[1-2] Caso base AC: Vmin={base_ac.v_min_pu.min():.4f} pu, "
           f"carga máx. trafo={base_ac.max_trafo_loading_pct.max():.1f} %, "
           f"pérdidas={base_ac.losses_mw.sum():.3f} MWh/día, "
@@ -144,7 +144,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     # 3. Linealización alrededor del caso base (sin baterías)
     cands = sc["battery"]["candidate_buses"]
     delta = sc["linearization"]["perturbation_mw"]
-    lin0 = linearize(net, profiles, cands, delta)
+    lin0 = linearize(net, profiles, cands, delta, workers=sc["linearization"].get("workers", 1))
     print(f"[3] Linealización: {len(profiles)} h x {len(cands)} candidatos")
 
     # 4. Solvers disponibles

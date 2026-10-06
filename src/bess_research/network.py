@@ -443,19 +443,23 @@ def network_at(net: pp.pandapowerNet, profiles: pd.DataFrame, t: int) -> pp.pand
     return net_t
 
 
-def run_ac(net: pp.pandapowerNet, control: bool = True) -> None:
+def run_ac(net: pp.pandapowerNet, control: bool = True, init: str = "auto") -> None:
     """Flujo de potencia AC (Newton-Raphson). Lanza una excepción si no converge.
 
     Si la red tiene controladores (reguladores de tomas) y ``control`` es True, se
     resuelve con ``run_control``: las tomas se ajustan hasta que la barra de MT queda
     dentro de su banda. Cada hora parte de la toma de trafo.csv (modelo cuasi-estático,
     sin memoria entre horas). ``control=False`` deja la toma fija (útil para comparar
-    y, más adelante, para linealizar sin saltos de toma).
+    y para linealizar sin saltos de toma).
+
+    ``init="results"`` (solo con ``control=False``) arranca Newton-Raphson desde la solución
+    anterior de esta misma red: converge en 1-2 iteraciones cuando la red apenas cambia
+    (perturbaciones de la linealización) y la solución es la misma, con la tolerancia de NR.
     """
     if control and len(net.controller):
         run_control(net, algorithm="nr", numba=True)
     else:
-        pp.runpp(net, algorithm="nr", numba=True)
+        pp.runpp(net, algorithm="nr", numba=True, init=init)
 
 
 def ac_snapshot(net: pp.pandapowerNet) -> dict:

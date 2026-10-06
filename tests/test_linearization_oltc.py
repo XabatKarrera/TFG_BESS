@@ -43,9 +43,9 @@ def test_perturbaciones_con_tomas_congeladas(monkeypatch):
     calls = []
     real = linmod.run_ac
 
-    def spy(n, control=True):
+    def spy(n, control=True, **kw):
         calls.append(control)
-        real(n, control=control)
+        real(n, control=control, **kw)
 
     monkeypatch.setattr(linmod, "run_ac", spy)
     lin = linearize(net, _perfiles(), [far], delta_mw=0.5)
