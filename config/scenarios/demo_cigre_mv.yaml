@@ -40,3 +40,5 @@ costs:                         # la demo conserva los costes de ejemplo (tests f
   capex_energy_eur_per_mwh: 250000   # los escenarios 1-4 usan D13 (config/defaults.yaml)
   capex_power_eur_per_mw: 120000
   capex_fixed_eur_per_site: 50000
+  discount_rate: 0.05
+  degradation_eur_per_mwh: 10

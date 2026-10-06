@@ -9,6 +9,9 @@ los cuatro escenarios con el mismo código (``diagnostico.diagnose``):
 - **Baterías** (escenario 4): la red del escenario 2 con las baterías y la operación que
   dejó ``project_bess.py`` en ``results/baterias_<año>/`` (``design.csv`` y
   ``bess_operation.parquet``). Hay que ejecutar antes ``project_bess``.
+- **Baterías sin arbitraje** (``baterias_plano_<año>``): igual, pero optimizadas con un precio
+  constante, de modo que la batería solo actúa contra la congestión. Es el caso de la
+  distribuidora (D18). Si no se ha ejecutado, se omite con un aviso.
 
 Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md), desde
 el punto de vista del operador de la red de distribución:
@@ -72,27 +75,32 @@ SCENARIOS = [
     ("base", "Base (hoy)", "base"),
     ("sin_actuar", "Sin actuar", "sin_actuar_{y}"),
     ("refuerzo", "Refuerzo", "refuerzo_{y}"),
-    ("baterias", "Baterías", "baterias_{y}"),
+    ("baterias", "Baterías (con arbitraje)", "baterias_{y}"),
+    ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
 ]
+BATTERIES = ("baterias", "baterias_plano")
+OPTIONAL = {"baterias_plano"}      # se omite si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
-COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834"}
-STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-"}
+COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
+         "baterias_plano": "#4a3aa7"}
+STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-"}
 # "Sin actuar" se dibuja más ancha y por debajo: cuando otra línea coincide con ella
 # (p. ej. el refuerzo no cambia los flujos), sigue viéndose como un halo azul.
-WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2}
+WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2}
 CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima del límite
 
 
 # ---------------------------------------------------------------------------- datos
-def load_battery_results(year: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Diseño (solo baterías instaladas) y operación del escenario 4 de ``year``."""
-    folder = RESULTS / f"baterias_{year}"
+def load_battery_results(year: str, stem: str = "baterias_{y}") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Diseño (solo baterías instaladas) y operación de un escenario de baterías de ``year``."""
+    name = stem.format(y=year)
+    folder = RESULTS / name
     files = [folder / "design.csv", folder / "bess_operation.parquet"]
     missing = [f.relative_to(PROJECT_ROOT) for f in files if not f.is_file()]
     if missing:
         raise FileNotFoundError(
             f"Faltan resultados de baterías para {year}: {', '.join(map(str, missing))}. Ejecuta antes:\n"
-            f"  python -m bess_research.project_bess --scenario config/scenarios/baterias_{year}.yaml")
+            f"  python -m bess_research.project_bess --scenario config/scenarios/{name}.yaml")
     design = pd.read_csv(files[0])
     design = design[design.installed == 1].reset_index(drop=True)
     op = pd.read_parquet(files[1])
@@ -103,8 +111,12 @@ def run_scenarios(year: str) -> dict[str, dict]:
     """Diagnóstico AC de los cuatro escenarios de ``year`` (tablas guardadas en OUT/<año>/<clave>)."""
     runs = {}
     for key, label, stem in SCENARIOS:
-        sc = load_scenario(SC_DIR / f"{stem.format(y=year)}.yaml")
-        design, op = (load_battery_results(year) if key == "baterias" else (None, None))
+        path = SC_DIR / f"{stem.format(y=year)}.yaml"
+        if key in OPTIONAL and not (path.is_file() and (RESULTS / stem.format(y=year) / "design.csv").is_file()):
+            print(f"  {label:<11} omitido: falta {path.name} o sus resultados de project_bess")
+            continue
+        sc = load_scenario(path)
+        design, op = (load_battery_results(year, stem) if key in BATTERIES else (None, None))
         print(f"  {label:<11} ({sc['scenario']['name']})", flush=True)
         tables = diagnose(sc, OUT / year / key, operation=op)
         if not tables["horas"].convergido.all():
@@ -133,27 +145,37 @@ def violation_hours(tables: dict) -> int:
 
 
 def cost_table(year: str, runs: dict) -> pd.DataFrame:
-    """Coste anual equivalente de "sin actuar", refuerzo y baterías (€/año)."""
+    """Coste anual equivalente de "sin actuar", refuerzo y cada variante de baterías (€/año).
+
+    Todo con los costes de ``sin_actuar_<año>`` (los de defaults.yaml): la tasa, las vidas
+    útiles y la degradación son las mismas para todas las alternativas.
+    """
     sc = runs["sin_actuar"]["sc"]
     costs, reinf = sc["costs"], sc["reinforcement"]
     rate, dt = costs["discount_rate"], sc["time"]["timestep_hours"]
-    energy = {k: energy_cost_day(runs[k]["tables"]["horas"], runs[k]["profiles"].price_eur_mwh, dt)
-              * DAYS_PER_YEAR for k in ("sin_actuar", "refuerzo", "baterias")}
-    losses_eur = {k: float((runs[k]["profiles"].price_eur_mwh.to_numpy()
-                            * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * DAYS_PER_YEAR
-                  for k in ("sin_actuar", "refuerzo", "baterias")}
+    keys = [k for k in ("sin_actuar", "refuerzo", *BATTERIES) if k in runs]
+    # La energía y las pérdidas se valoran SIEMPRE con el precio de "sin actuar" (el de mercado),
+    # también en las baterías optimizadas con precio plano: el precio plano es una señal para la
+    # optimización, no el precio al que la red compra la energía.
+    price = runs["sin_actuar"]["profiles"].price_eur_mwh.to_numpy()
+    energy = {k: energy_cost_day(runs[k]["tables"]["horas"], price, dt) * DAYS_PER_YEAR for k in keys}
+    losses_eur = {k: float((price * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * DAYS_PER_YEAR
+                  for k in keys}
 
     acts = pd.read_csv(RESULTS / f"sin_actuar_{year}" / "repotenciacion" / "acciones.csv")
-    design, op = runs["baterias"]["design"], runs["baterias"]["op"]
-    capex_bat = battery_capex(design, costs)
     rows = []
-    for key, capex, om, life, degr in (
-        ("sin_actuar", 0.0, 0.0, 1, 0.0),
-        ("refuerzo", float(acts.capex_eur.sum()), float(acts.om_eur_year.sum()), reinf["lifetime_years"], 0.0),
-        ("baterias", capex_bat, 0.0, costs["lifetime_years"],
-         float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * DAYS_PER_YEAR)),
-    ):
+    for key in keys:
         t = runs[key]["tables"]
+        if key == "refuerzo":
+            capex, om, life, degr = float(acts.capex_eur.sum()), float(acts.om_eur_year.sum()), reinf["lifetime_years"], 0.0
+            detail = ", ".join(f"{r.nombre}: {r.antes} → {r.despues}" for r in acts.itertuples())
+        elif key in BATTERIES:
+            design, op = runs[key]["design"], runs[key]["op"]
+            capex, om, life = battery_capex(design, costs), 0.0, costs["lifetime_years"]
+            degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * DAYS_PER_YEAR)
+            detail = ", ".join(f"nudo {int(d.bus)}: {d.p_n_mw:.1f} MW / {d.e_n_mwh:.1f} MWh" for d in design.itertuples())
+        else:
+            capex, om, life, degr, detail = 0.0, 0.0, 1, 0.0, ""
         inv = annualized_cost(capex, 0.0, rate, life) if capex else 0.0
         d_energy = energy[key] - energy["sin_actuar"]
         d_losses = losses_eur[key] - losses_eur["sin_actuar"]
@@ -169,10 +191,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * DAYS_PER_YEAR),
             "carga_max_pct": float(max(t["lineas"].carga_pct.max(), t["trafos"].carga_pct.max())),
             "horas_elemento_con_violacion": n_viol, "resuelve": n_viol == 0,
-            "detalle": (", ".join(f"{r.nombre}: {r.antes} → {r.despues}" for r in acts.itertuples())
-                        if key == "refuerzo" else
-                        ", ".join(f"nudo {int(d.bus)}: {d.p_n_mw:.1f} MW / {d.e_n_mwh:.1f} MWh"
-                                  for d in design.itertuples()) if key == "baterias" else ""),
+            "tasa_descuento": rate, "detalle": detail,
         })
     return pd.DataFrame(rows)
 
@@ -234,11 +253,12 @@ def _scenario_legend(ax, keys, loc="best"):
 
 def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
     """1. Curva del día: demanda por categoría + VE (apiladas), FV y potencia en la subestación."""
-    panels = [("Base (hoy)", all_runs[next(iter(all_runs))]["base"], None)]
-    panels += [(f"{y} sin actuar", r["sin_actuar"], r["baterias"]) for y, r in all_runs.items()]
+    panels = [("Base (hoy)", all_runs[next(iter(all_runs))]["base"], {})]
+    panels += [(f"{y} sin actuar", r["sin_actuar"], {k: r[k] for k in BATTERIES if k in r})
+               for y, r in all_runs.items()]
     fig, axes = plt.subplots(len(panels), 1, figsize=(8, 2.9 * len(panels)), sharex=True, sharey=True)
     axes = np.atleast_1d(axes)
-    stack_colors = ["#4a3aa7", "#e87ba4", "#eda100"]   # violeta, magenta, amarillo: identidad de la demanda
+    stack_colors = ["#9ec5f4", "#e87ba4", "#eda100"]   # azul claro, magenta, amarillo: identidad de la demanda
     for ax, (title, run, bat) in zip(axes, panels):
         h = run["tables"]["horas"]
         cats = [c for c in h.columns if c.startswith("demanda_") and c != "demanda_mw"]
@@ -248,10 +268,10 @@ def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
                      edgecolor="white", linewidth=0.6)
         ax.plot(h.hora, h.fv_mw, color="#008300", lw=2, label="FV")
         ax.plot(h.hora, h.p_subestacion_mw, color=INK, lw=2, label="Subestación (neta)")
-        if bat is not None:
-            hb = bat["tables"]["horas"]
-            ax.plot(hb.hora, hb.p_subestacion_mw, color=COLOR["baterias"], lw=2, ls="--",
-                    label="Subestación con baterías")
+        for k, b in bat.items():
+            hb = b["tables"]["horas"]
+            ax.plot(hb.hora, hb.p_subestacion_mw, color=COLOR[k], lw=2, ls="--",
+                    label=f"Subestación: {LABEL[k].lower()}")
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_title(title, loc="left")
         ax.set_ylabel("MW")
@@ -434,7 +454,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
              ("degradacion_eur_anio", "Degradación", "#9ec5f4"),
              ("delta_perdidas_eur_anio", "Δ pérdidas de red", "#c3c2b7")]
     years = list(dict.fromkeys(d.anio))
-    fig, axes = plt.subplots(1, len(years), figsize=(4.4 * len(years), 4.4), squeeze=False)
+    fig, axes = plt.subplots(1, len(years), figsize=(5.4 * len(years), 4.6), squeeze=False)
     for ax, y in zip(axes[0], years):
         dy = d[d.anio == y].reset_index(drop=True)
         x = np.arange(len(dy))
@@ -444,7 +464,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
                 v = r[col] / 1e3
                 if abs(v) < 1e-9:
                     continue
-                ax.bar(x[i], v, bottom=up if v > 0 else down, color=color, width=0.55,
+                ax.bar(x[i], v, bottom=up if v > 0 else down, color=color, width=0.42,
                        edgecolor="white", linewidth=1)
                 up, down = (up + v, down) if v > 0 else (up, down + v)
             total = r.coste_anual_red_eur_anio / 1e3
@@ -455,8 +475,8 @@ def fig_costes(costs: pd.DataFrame) -> Path:
                         fontweight="bold", color=INK)
             if abs(r.arbitraje_eur_anio) > 0.01 * max(abs(r.coste_anual_red_eur_anio), 1):
                 ax.scatter(x[i], arb, marker="D", s=46, facecolor="white", edgecolor=INK, lw=1.4, zorder=4)
-                ax.annotate(f"con arbitraje:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.275, arb), xytext=(6, 0),
-                            textcoords="offset points", ha="left", va="center", fontsize=7.5, color=INK2)
+                ax.annotate(f"con arbitraje:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.21, arb), xytext=(4, 0),
+                            textcoords="offset points", ha="left", va="center", fontsize=7, color=INK2)
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_xticks(x, [r.alternativa + ("" if r.resuelve else "\n(quedan sobrecargas)") for r in dy.itertuples()])
         ax.set_xlim(-0.6, len(dy) - 0.05)
@@ -469,8 +489,10 @@ def fig_costes(costs: pd.DataFrame) -> Path:
                 Line2D([], [], marker="D", mfc="white", mec=INK, ls="", label="Total si se suma el arbitraje")]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.01, 1.0), bbox_transform=_header(fig, -2),
                ncols=3)
+    rate = float(costs.tasa_descuento.iloc[0]) * 100
     _title(fig, "Coste anual equivalente: refuerzo frente a baterías",
-           "Coste para el operador de red; FRC al 5 %: red 40 años, baterías 15 años; día × 365. Escalas distintas por año")
+           f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
+           + ": red 40 años, baterías 15 años; día × 365. Escalas distintas por año")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
         t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()
@@ -493,7 +515,7 @@ def main(years=("2030", "2050")) -> dict:
                  fig_tomas(y, runs), fig_perdidas(y, runs)]
     costs, tech = pd.concat(costs, ignore_index=True), pd.concat(tech, ignore_index=True)
     figs = [fig_curva_dia(all_runs)] + figs + [fig_costes(costs)]
-    costs.round(2).to_csv(OUT / "costes.csv", index=False)
+    costs.round(2).assign(tasa_descuento=costs.tasa_descuento).to_csv(OUT / "costes.csv", index=False)
     tech.round(4).to_csv(OUT / "tecnico.csv", index=False)
 
     pd.set_option("display.width", 160)
