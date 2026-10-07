@@ -31,3 +31,4 @@ results/figures/*
 !results/figures/.gitkeep
 data/euskalmet/raw/
 data/omie/raw/
+data/euskalmet/estaciones.json
