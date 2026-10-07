@@ -17,6 +17,7 @@ time:
 
 pv:
   performance_ratio: 0.85      # supuesto
+  irradiance_file: null        # CSV de GHI medida (timestamp_utc, ghi_wm2); null = cielo despejado con pvlib
 
 limits:
   v_min_pu: 0.93              # ±7 % (criterio en España, acordado con el tutor)

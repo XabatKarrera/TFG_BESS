@@ -341,7 +341,7 @@ def read_irradiance_csv(path, index: pd.DatetimeIndex) -> np.ndarray:
     hasta 2 h se interpolan (en la práctica, la hora repetida del cambio de hora de octubre);
     si el fichero no cubre el horizonte o hay huecos mayores, es un error.
     """
-    full = Path(path)
+    full = PROJECT_ROOT / path
     df = pd.read_csv(full, parse_dates=["timestamp_utc"], index_col="timestamp_utc")
     if df.index.tz is None:
         df.index = df.index.tz_localize("UTC")
