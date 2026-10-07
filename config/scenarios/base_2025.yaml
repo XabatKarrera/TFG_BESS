@@ -13,7 +13,7 @@ scenario:
 
 network:
   folder: "networks/cigre_mv"
-  load_scaling: 0.80
+  load_scaling: 0.86         # diagnóstico anual: punta del trafo ≈ 79 % (16-01, 20 h); con 0,87 supera el 80 %
 
 time:
   date: "2025-01-01"
