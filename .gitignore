@@ -30,3 +30,4 @@ Untitled*.ipynb
 results/figures/*
 !results/figures/.gitkeep
 data/euskalmet/raw/
+data/omie/raw/
