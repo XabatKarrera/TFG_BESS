@@ -85,7 +85,9 @@ def agregar():
     s = pd.Series({t: v for t, v in filas}, dtype=float).sort_index()
     s = s.clip(lower=0)  # valores nocturnos ligeramente negativos del piranómetro
     horaria = s.resample("1h").agg(["mean", "count"])
-    idx = pd.date_range(f"{ANIO}-01-01", periods=8760, freq="1h", tz="UTC")
+    # Año local completo (Europe/Madrid) expresado en UTC: 2024-12-31 23:00 ... 2025-12-31 22:00 UTC
+    idx = pd.date_range(f"{ANIO}-01-01", f"{ANIO + 1}-01-01", freq="1h", tz="Europe/Madrid",
+                        inclusive="left").tz_convert("UTC")
     horaria = horaria.reindex(idx)
     horaria.columns = ["ghi_wm2", "n_valores_10min"]
     horaria["n_valores_10min"] = horaria["n_valores_10min"].fillna(0).astype(int)
