@@ -273,16 +273,42 @@ def _scenario_legend(ax, keys, loc="best"):
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.12), ncols=len(keys))
 
 
+def _dia_punta(run: dict) -> int | None:
+    """Día (0 = 1 de enero) con la punta anual de la subestación; None si solo se simula un día."""
+    h = run["tables"]["horas"]
+    if len(h) <= 24:
+        return None
+    if h.hora.max() != len(h) - 1:
+        raise ValueError("fig_curva_dia: con el año completo se espera 'hora' = 0..N-1")
+    return int(h.hora.iloc[int(h.p_subestacion_mw.to_numpy().argmax())]) // 24
+
+
+def _dia(h: pd.DataFrame, d: int | None) -> pd.DataFrame:
+    """Las 24 h del día d (hora 0-23); la tabla entera si d es None."""
+    return h if d is None else h[h.hora // 24 == d].assign(hora=lambda x: x.hora % 24)
+
+
+def _fecha(d: int) -> str:
+    """dd/mm del día d del año de referencia de los perfiles (2025)."""
+    return (pd.Timestamp("2025-01-01") + pd.Timedelta(days=d)).strftime("%d/%m")
+
+
 def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
     """1. Curva del día: demanda por categoría + VE (apiladas), FV y potencia en la subestación."""
-    panels = [("Base (hoy)", all_runs[next(iter(all_runs))]["base"], {})]
-    panels += [(f"{y} sin actuar", r["sin_actuar"], {k: r[k] for k in BATTERIES if k in r})
-               for y, r in all_runs.items()]
+    first = all_runs[next(iter(all_runs))]
+    # (título, escenario, baterías, escenario que fija el día de punta con el año completo)
+    panels = [("Base (hoy)", first["base"], {}, first["sin_actuar"])]
+    panels += [(f"{y.split('_')[0]} sin actuar", r["sin_actuar"],
+                {k: r[k] for k in BATTERIES if k in r}, r["sin_actuar"]) for y, r in all_runs.items()]
+    anual = _dia_punta(first["sin_actuar"]) is not None
     fig, axes = plt.subplots(len(panels), 1, figsize=(8, 2.9 * len(panels)), sharex=True, sharey=True)
     axes = np.atleast_1d(axes)
     stack_colors = ["#9ec5f4", "#e87ba4", "#eda100"]   # azul claro, magenta, amarillo: identidad de la demanda
-    for ax, (title, run, bat) in zip(axes, panels):
-        h = run["tables"]["horas"]
+    for ax, (title, run, bat, ref) in zip(axes, panels):
+        d = _dia_punta(ref)
+        h = _dia(run["tables"]["horas"], d)
+        if d is not None:
+            title += f" · día de punta ({_fecha(d)})"
         cats = [c for c in h.columns if c.startswith("demanda_") and c != "demanda_mw"]
         layers = [h[c].to_numpy() for c in cats] + [h.ve_mw.to_numpy()]
         names = [c[len("demanda_"):-len("_mw")].replace("_", "/").capitalize() for c in cats] + ["VE"]
@@ -291,7 +317,7 @@ def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
         ax.plot(h.hora, h.fv_mw, color="#008300", lw=2, label="FV")
         ax.plot(h.hora, h.p_subestacion_mw, color=INK, lw=2, label="Subestación (neta)")
         for k, b in bat.items():
-            hb = b["tables"]["horas"]
+            hb = _dia(b["tables"]["horas"], d)
             ax.plot(hb.hora, hb.p_subestacion_mw, color=COLOR[k], lw=2, ls="--",
                     label=f"Subestación: {LABEL[k].lower()}")
         ax.axhline(0, color=INK2, lw=0.8)
@@ -302,7 +328,7 @@ def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
         axes[1].legend(loc="upper left", ncols=3)
     axes[-1].set_xlabel("Hora")
     axes[-1].set_xticks(range(0, 24, 2))
-    _title(fig, "Curva del día: demanda, FV y potencia en la subestación",
+    _title(fig, f"Curva del día{' de punta' if anual else ''}: demanda, FV y potencia en la subestación",
            "Demanda por categoría y VE apiladas; potencia neta en la subestación (negativa = flujo inverso)")
     fig.tight_layout()
     return _save(fig, "01_curva_dia")
