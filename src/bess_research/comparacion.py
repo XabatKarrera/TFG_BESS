@@ -212,8 +212,13 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def periodo(runs: dict) -> str:
+    """Devuelve 'día' con un día simulado (24 h) o 'año' con el año completo (8760 h)."""
+    return "año" if year_factor(runs) == 1 else "día"
+
+
 def technical_table(year: str, runs: dict) -> pd.DataFrame:
-    """Indicadores técnicos del día por escenario."""
+    """Indicadores técnicos del periodo simulado (día o año) por escenario."""
     rows = []
     for key, r in runs.items():
         t, dt = r["tables"], r["sc"]["time"]["timestep_hours"]
@@ -226,7 +231,7 @@ def technical_table(year: str, runs: dict) -> pd.DataFrame:
             "horas_flujo_inverso": int(tr.groupby("hora").flujo_inverso.any().sum()),
             "horas_toma_en_tope": int(tr.groupby("hora").toma_en_tope.any().sum()),
             "punta_subestacion_mw": h.p_subestacion_mw.max(),
-            "perdidas_mwh_dia": h.perdidas_mw.sum() * dt,
+            "perdidas_mwh_periodo": h.perdidas_mw.sum() * dt,
         })
     return pd.DataFrame(rows)
 
@@ -310,7 +315,7 @@ def _max_per_element(run) -> pd.Series:
 
 
 def fig_carga_max(year: str, runs: dict, limit: float, min_show: float = 40.0) -> Path:
-    """2. Carga máxima de cada línea y trafo en el día, por escenario, con el límite."""
+    """2. Carga máxima de cada línea y trafo en el periodo simulado, por escenario, con el límite."""
     data = pd.DataFrame({k: _max_per_element(r) for k, r in runs.items()})
     data = data[data.max(axis=1) >= min_show]
     keys = list(runs)
@@ -322,7 +327,7 @@ def fig_carga_max(year: str, runs: dict, limit: float, min_show: float = 40.0) -
                 label=LABEL[k], hatch="//" if k == "base" else None, edgecolor="white", linewidth=0.5)
     _limit(ax, limit, f"Límite {limit:g} %", axis="x")
     ax.set_yticks(y, data.index)
-    ax.set_xlabel("Carga máxima del día (%)")
+    ax.set_xlabel(f"Carga máxima del {periodo(runs)} (%)")
     ax.grid(axis="y", visible=False)
     ax.legend(loc="lower right", ncols=2)
     _title(fig, f"{year}: carga máxima por elemento",
@@ -332,7 +337,7 @@ def fig_carga_max(year: str, runs: dict, limit: float, min_show: float = 40.0) -
 
 
 def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
-    """3. Tensión mínima y máxima del día en cada nudo de MT, con la banda admisible."""
+    """3. Tensión mínima y máxima del periodo simulado en cada nudo de MT, con la banda admisible."""
     keys = list(runs)
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.axhspan(lim["v_min_pu"], lim["v_max_pu"], color="#f0efec", zorder=0)
@@ -351,7 +356,7 @@ def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
     ax.set_ylabel("Tensión (p.u.)")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=len(keys))
-    _title(fig, f"{year}: rango de tensión por nudo en el día",
+    _title(fig, f"{year}: rango de tensión por nudo en el {periodo(runs)}",
            "Cada barra va de la tensión mínima a la máxima de las 24 h; banda gris = límites ±7 %")
     fig.tight_layout()
     return _save(fig, f"03_tensiones_{year}")
@@ -439,7 +444,7 @@ def fig_tomas(year: str, runs: dict) -> Path:
 
 
 def fig_perdidas(year: str, runs: dict) -> Path:
-    """7. Pérdidas por hora y del día."""
+    """7. Pérdidas por hora y totales del periodo simulado."""
     fig, ax = plt.subplots(figsize=(8, 3.6))
     handles = []
     for k, r in runs.items():
@@ -448,12 +453,12 @@ def fig_perdidas(year: str, runs: dict) -> Path:
         ax.plot(h.hora, h.perdidas_mw, color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
                 zorder=1 if k == "sin_actuar" else 2, alpha=0.55 if k == "sin_actuar" else 1)
         handles.append(Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
-                              label=f"{LABEL[k]}: {h.perdidas_mw.sum() * dt:.2f} MWh/día"))
+                              label=f"{LABEL[k]}: {h.perdidas_mw.sum() * dt:.2f} MWh/{periodo(runs)}"))
     ax.legend(handles=handles, loc="upper left", ncols=2)
     ax.set_xlabel("Hora")
     ax.set_ylabel("MW")
     ax.set_xticks(range(0, 24, 2))
-    _title(fig, f"{year}: pérdidas en líneas y trafos", "Potencia de pérdidas por hora; total del día en la leyenda")
+    _title(fig, f"{year}: pérdidas en líneas y trafos", f"Potencia de pérdidas por hora; total del {periodo(runs)} en la leyenda")
     fig.tight_layout()
     return _save(fig, f"07_perdidas_{year}")
 
@@ -542,7 +547,7 @@ def main(years=("2030", "2050"), sufijo: str = "") -> dict:
     tech.round(4).to_csv(OUT / "tecnico.csv", index=False)
 
     pd.set_option("display.width", 160)
-    print("\nIndicadores técnicos del día:")
+    print(f"\nIndicadores técnicos del {periodo(next(iter(all_runs.values())))}:")
     print(tech.drop(columns="clave").round(3).to_string(index=False))
     print("\nCoste anual equivalente (€/año):")
     show = costs[["anio", "alternativa", "inversion_eur", "inversion_anualizada_eur_anio", "om_eur_anio",
