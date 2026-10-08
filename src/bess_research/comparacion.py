@@ -384,13 +384,137 @@ def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
     ax.grid(axis="x", visible=False)
     ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=len(keys))
     _title(fig, f"{year}: rango de tensión por nudo en el {periodo(runs)}",
-           "Cada barra va de la tensión mínima a la máxima de las 24 h; banda gris = límites ±7 %")
+           f"Cada barra va de la tensión mínima a la máxima {'del año' if periodo(runs) == 'año' else 'de las 24 h'}; banda gris = límites ±7 %")
     fig.tight_layout()
     return _save(fig, f"03_tensiones_{year}")
 
 
+# ---------------------------------------------- versiones de las figuras con el año completo
+_MES_DIA = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]   # primer día de cada mes (2025)
+_MES_TXT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def _eje_meses(ax, por_hora: bool = False):
+    """Marcas del eje x en el primer día de cada mes (x en días, o en horas si por_hora)."""
+    f = 24 if por_hora else 1
+    ax.set_xticks([d * f for d in _MES_DIA], _MES_TXT)
+
+
+def _mapa_calor_anual(year: str, runs: dict, limit: float, min_show: float) -> Path:
+    """4 (año completo). Carga máxima diaria por elemento; en rojo los días con sobrecarga."""
+    keys = list(runs)
+    mats = {}
+    for k in keys:
+        t = runs[k]["tables"]
+        df = pd.concat([t["trafos"][["hora", "nombre", "carga_pct"]], t["lineas"][["hora", "nombre", "carga_pct"]]])
+        mats[k] = df.assign(dia=df.hora // 24).pivot_table(index="nombre", columns="dia", values="carga_pct",
+                                                          aggfunc="max")
+    rows = pd.concat(mats.values()).groupby(level=0).max().max(axis=1)
+    rows = rows[rows >= min_show].index
+    order = sorted([n for n in mats[keys[0]].index if n in rows], key=lambda s: (not s.lower().startswith("trafo"), s))
+    vmax = max(np.nanmax(m.loc[order].to_numpy()) for m in mats.values())
+    cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
+        "azul", ["#f4f8fd", "#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
+    rojo = plt.matplotlib.colors.ListedColormap([CRITICAL])
+    fig, axes = plt.subplots(len(keys), 1, figsize=(8.5, 1.0 + 0.32 * len(order) * len(keys)), sharex=True)
+    axes = np.atleast_1d(axes)
+    for ax, k in zip(axes, keys):
+        m = mats[k].loc[order].to_numpy()
+        im = ax.imshow(m, aspect="auto", cmap=cmap, vmin=0, vmax=vmax, interpolation="nearest")
+        ax.imshow(np.ma.masked_where(~(m > limit), np.ones_like(m)), aspect="auto", cmap=rojo,
+                  vmin=0, vmax=1, interpolation="nearest")
+        ax.set_yticks(range(len(order)), order, fontsize=7)
+        ax.set_title(LABEL[k], loc="left", fontsize=10)
+        ax.grid(False)
+    _eje_meses(axes[-1])
+    axes[-1].set_xlabel("Día del año")
+    cb = fig.colorbar(im, ax=axes, shrink=0.6, pad=0.02)
+    cb.set_label("Carga máxima del día (%)")
+    cb.ax.axhline(limit, color=CRITICAL, lw=1.5)
+    fig.legend(handles=[Patch(color=CRITICAL, label=f"Día con alguna hora > {limit:g} %")],
+               loc="lower right", bbox_to_anchor=(0.99, 1.0), bbox_transform=_header(fig, 4))
+    _title(fig, f"{year}: carga máxima diaria por elemento",
+           f"Elementos con carga ≥ {min_show:g} % en algún escenario; rojo = día con sobrecarga")
+    return _save(fig, f"04_mapa_calor_{year}")
+
+
+def _monotona_trafos(year: str, runs: dict) -> Path:
+    """5 (año completo). Monótona de la potencia en el lado de AT de cada trafo."""
+    keys = list(runs)
+    trafos = runs[keys[0]]["tables"]["trafos"].groupby("trafo").nombre.first()
+    fig, axes = plt.subplots(len(trafos), 1, figsize=(8, 2.6 * len(trafos) + 0.8), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, (tid, tname) in zip(axes, trafos.items()):
+        for k in keys:
+            d = runs[k]["tables"]["trafos"]
+            p = np.sort(d.loc[d.trafo == tid, "p_hv_mw"].to_numpy())[::-1]
+            ax.plot(np.arange(1, len(p) + 1), p, color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
+                    zorder=1 if k == "sin_actuar" else 2, alpha=0.55 if k == "sin_actuar" else 1)
+        ax.axhline(0, color=INK2, lw=1)
+        ax.set_title(tname, loc="left")
+        ax.set_ylabel("MW")
+    axes[-1].set_xlabel("Horas del año, ordenadas de mayor a menor potencia")
+    _scenario_legend(axes[0], keys)
+    _title(fig, f"{year}: monótona de potencia en los trafos",
+           "P en el lado de AT ordenada de mayor a menor; por debajo de 0 la red de MT exporta hacia AT")
+    fig.tight_layout()
+    return _save(fig, f"05_potencia_trafos_{year}")
+
+
+def _horas_toma(year: str, runs: dict) -> Path:
+    """6 (año completo). Horas del año en cada posición de la toma de cada trafo."""
+    keys = list(runs)
+    trafos = runs[keys[0]]["tables"]["trafos"].groupby("trafo").nombre.first()
+    todas = pd.concat([runs[k]["tables"]["trafos"].toma for k in keys]).dropna()
+    pos = np.arange(int(round(todas.min())) - 1, int(round(todas.max())) + 2)
+    w = 0.8 / len(keys)
+    fig, axes = plt.subplots(len(trafos), 1, figsize=(8, 2.4 * len(trafos) + 0.8), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, (tid, tname) in zip(axes, trafos.items()):
+        for i, k in enumerate(keys):
+            d = runs[k]["tables"]["trafos"]
+            c = (d.loc[d.trafo == tid, "toma"].dropna().round().astype(int)
+                 .value_counts().reindex(pos, fill_value=0))
+            ax.bar(pos + (i - (len(keys) - 1) / 2) * w, c.to_numpy(), width=w * 0.9, color=COLOR[k],
+                   hatch="//" if k == "base" else None, edgecolor="white", linewidth=0.5)
+        ax.set_title(tname, loc="left")
+        ax.set_ylabel("Horas")
+        ax.grid(axis="x", visible=False)
+    axes[-1].set_xticks(pos)
+    axes[-1].set_xlabel("Posición de la toma")
+    _scenario_legend(axes[0], keys)
+    _title(fig, f"{year}: horas en cada posición de la toma",
+           "Horas del año en cada posición del cambiador (topes ±9)")
+    fig.tight_layout()
+    return _save(fig, f"06_tomas_{year}")
+
+
+def _perdidas_anual(year: str, runs: dict) -> Path:
+    """7 (año completo). Energía perdida cada día en líneas y trafos."""
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    handles = []
+    for k, r in runs.items():
+        h = r["tables"]["horas"]
+        dt = r["sc"]["time"]["timestep_hours"]
+        e = (h.perdidas_mw * dt).groupby(h.hora // 24).sum()
+        ax.plot(e.index, e.to_numpy(), color=COLOR[k], ls=STYLE[k], lw=min(WIDTH[k], 2.5),
+                zorder=1 if k == "sin_actuar" else 2, alpha=0.55 if k == "sin_actuar" else 1)
+        handles.append(Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
+                              label=f"{LABEL[k]}: {h.perdidas_mw.sum() * dt:.0f} MWh/año"))
+    ax.legend(handles=handles, loc="upper center", ncols=2)
+    _eje_meses(ax)
+    ax.set_xlabel("Día del año")
+    ax.set_ylabel("MWh/día")
+    ax.set_ylim(bottom=0)
+    _title(fig, f"{year}: pérdidas en líneas y trafos", "Energía perdida cada día; total del año en la leyenda")
+    fig.tight_layout()
+    return _save(fig, f"07_perdidas_{year}")
+
+
 def fig_mapa_calor(year: str, runs: dict, limit: float, min_show: float = 40.0) -> Path:
     """4. Mapa de calor hora × elemento del % de carga (una fila de paneles por escenario)."""
+    if periodo(runs) == "año":
+        return _mapa_calor_anual(year, runs, limit, min_show)
     keys = list(runs)
     mats = {}
     for k in keys:
@@ -454,6 +578,8 @@ def _per_trafo(year, runs, col, fname, title, sub, ylabel, step=False, extra=Non
 
 def fig_potencia_trafos(year: str, runs: dict) -> Path:
     """5. Potencia activa en el lado de AT de cada trafo (negativa = flujo inverso)."""
+    if periodo(runs) == "año":
+        return _monotona_trafos(year, runs)
     def zero(ax):
         ax.axhline(0, color=INK2, lw=1)
     return _per_trafo(year, runs, "p_hv_mw", f"05_potencia_trafos_{year}", "potencia en los trafos",
@@ -462,6 +588,8 @@ def fig_potencia_trafos(year: str, runs: dict) -> Path:
 
 def fig_tomas(year: str, runs: dict) -> Path:
     """6. Posición de la toma del regulador de cada trafo por hora."""
+    if periodo(runs) == "año":
+        return _horas_toma(year, runs)
     def tops(ax):
         for v in (-9, 9):
             ax.axhline(v, color=INK2, lw=1, ls="--")
@@ -472,6 +600,8 @@ def fig_tomas(year: str, runs: dict) -> Path:
 
 def fig_perdidas(year: str, runs: dict) -> Path:
     """7. Pérdidas por hora y totales del periodo simulado."""
+    if periodo(runs) == "año":
+        return _perdidas_anual(year, runs)
     fig, ax = plt.subplots(figsize=(8, 3.6))
     handles = []
     for k, r in runs.items():
