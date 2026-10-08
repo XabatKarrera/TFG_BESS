@@ -19,8 +19,8 @@ pv:
   performance_ratio: 0.85      # supuesto
 
 limits:
-  v_min_pu: 0.95
-  v_max_pu: 1.05
+  v_min_pu: 0.93              # ±7 % (criterio en España, acordado con el tutor)
+  v_max_pu: 1.07              # ±7 %
   loading_max_percent: 100.0
 
 battery:
@@ -49,3 +49,8 @@ linearization:
   perturbation_mw: 0.5         # diferencias centradas ±ΔP
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
   voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado
+
+oltc:                          # cambiador de tomas en carga de la subestación (trafos con oltc=True en trafo.csv)
+  enabled: true
+  vm_lower_pu: 1.01            # banda de tensión de la barra de MT (hipótesis habitual, acordada con el tutor)
+  vm_upper_pu: 1.04            # la banda debe ser mayor que un escalón de toma, o la toma oscila
