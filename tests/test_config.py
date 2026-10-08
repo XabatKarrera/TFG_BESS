@@ -13,7 +13,7 @@ MINIMAL = {
     "network": {"folder": "networks/cigre_mv"},
     "time": {"date": "2026-06-21"},
     "site": {"latitude": 43.26, "longitude": -2.93, "altitude_m": 20},
-    "profiles": {"load": "profiles/demanda_dia_verano_24h.csv",
+    "profiles": {"load": "profiles/perfil_base.csv",
                  "price": "profiles/precio_ejemplo_24h.csv"},
     "battery": {"candidate_buses": [10]},
 }

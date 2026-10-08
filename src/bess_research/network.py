@@ -132,48 +132,132 @@ def read_profile_csv(path, column: str, n_steps: int, timestep_hours: float,
     return values.to_numpy(dtype=float)
 
 
-def build_profiles(scenario: dict) -> pd.DataFrame:
-    """Perfiles del escenario: factor de carga y precio (desde CSV) y factor FV (pvlib).
+PV_TYPE = "PV"   # valor de sgen.type que identifica la fotovoltaica
 
-    Los ficheros se indican en ``profiles.load`` y ``profiles.price`` del escenario.
-    El factor de carga multiplica las cargas de referencia de ``load.csv`` (1.0 = referencia).
+
+def read_profile_table(path, n_steps: int, timestep_hours: float,
+                       min_value: float | None = None) -> dict[str, np.ndarray]:
+    """Lee todas las columnas de un CSV de perfiles: ``hour`` + una columna por perfil.
+
+    Cada columna se valida igual que en ``read_profile_csv``. Devuelve
+    ``{nombre_columna: array}`` en el orden del fichero.
+    """
+    full = PROJECT_ROOT / path
+    if not full.is_file():
+        raise FileNotFoundError(f"No existe el fichero de perfil: {full}")
+    columns = [c for c in pd.read_csv(full, nrows=0).columns if c != "hour"]
+    if not columns:
+        raise ValueError(f"{full.name}: solo tiene la columna 'hour'; añade una columna por perfil "
+                         "(p. ej. 'residencial', 'comercial_industrial')")
+    return {c: read_profile_csv(path, c, n_steps, timestep_hours, min_value) for c in columns}
+
+
+def build_profiles(scenario: dict) -> pd.DataFrame:
+    """Perfiles horarios del escenario. Columnas del resultado:
+
+    - ``load_<categoria>``: factor de cada categoría de carga, desde ``profiles.load``
+      (CSV con ``hour`` y una columna por categoría). Multiplica las cargas de
+      referencia de ``load.csv`` según su columna ``categoria``.
+    - ``pv_factor``: factor de la FV (sgen con ``type == "PV"``), calculado con pvlib.
+    - ``sgen_<tipo>``: factor de cada generador no FV, desde ``profiles.generation``
+      (opcional; CSV con ``hour`` y una columna por ``type`` de sgen: CHP, WP...).
+    - ``price_eur_mwh``: precio, desde ``profiles.price``.
     """
     t = scenario["time"]
-    n = int(t["horizon_hours"] / t["timestep_hours"])
-    index = pd.date_range(t["date"], periods=n, freq=f"{t['timestep_hours']}h", tz=t["timezone"])
+    dt = t["timestep_hours"]
+    n = int(t["horizon_hours"] / dt)
+    index = pd.date_range(t["date"], periods=n, freq=f"{dt}h", tz=t["timezone"])
 
     files = scenario.get("profiles")
     if not files or "load" not in files or "price" not in files:
         raise ValueError("El escenario debe indicar los ficheros de perfiles en 'profiles.load' y 'profiles.price'")
-    load_factor = read_profile_csv(files["load"], "load_factor", n, t["timestep_hours"], min_value=0.0)
-    price = read_profile_csv(files["price"], "price_eur_mwh", n, t["timestep_hours"])
+    load = read_profile_table(files["load"], n, dt, min_value=0.0)
+    generation = read_profile_table(files["generation"], n, dt, min_value=0.0) if files.get("generation") else {}
+    if PV_TYPE in generation:
+        raise ValueError(f"{files['generation']}: sobra la columna '{PV_TYPE}'; la FV se calcula con pvlib "
+                         "a partir de 'site' y 'pv.performance_ratio'")
+    price = read_profile_csv(files["price"], "price_eur_mwh", n, dt)
 
     site = scenario["site"]
     location = pvlib.location.Location(site["latitude"], site["longitude"], tz=t["timezone"],
                                        altitude=site["altitude_m"])
     # Irradiancia a mitad de cada intervalo horario
-    clearsky = location.get_clearsky(index + pd.Timedelta(hours=t["timestep_hours"] / 2))
+    clearsky = location.get_clearsky(index + pd.Timedelta(hours=dt / 2))
     pv_factor = (clearsky["ghi"].to_numpy() / 1000.0) * scenario["pv"]["performance_ratio"]
 
-    profiles = pd.DataFrame(
-        {
-            "load_factor": load_factor,
-            "pv_factor": np.clip(pv_factor, 0.0, 1.0),
-            "price_eur_mwh": price,
-        },
-        index=index,
-    )
+    data = {f"load_{c}": v for c, v in load.items()}
+    data["pv_factor"] = np.clip(pv_factor, 0.0, 1.0)
+    data.update({f"sgen_{k}": v for k, v in generation.items()})
+    data["price_eur_mwh"] = price
+    profiles = pd.DataFrame(data, index=index)
     profiles.index.name = "time"
     return profiles
 
 
+def sgen_column(sgen_type: str) -> str:
+    """Columna de perfil que sigue un sgen según su ``type``."""
+    return "pv_factor" if sgen_type == PV_TYPE else f"sgen_{sgen_type}"
+
+
+def check_profiles(net: pp.pandapowerNet, profiles: pd.DataFrame) -> None:
+    """Comprueba que cada carga y cada generador de la red tiene un perfil.
+
+    Las cargas eligen perfil por su columna ``categoria`` de load.csv y los sgen por su
+    ``type`` (``PV`` = fotovoltaica). No hay perfil por defecto: un elemento sin perfil
+    es un error, para que ningún generador siga la curva FV ni ninguna carga una curva
+    ajena sin que se note.
+    """
+    problems: list[str] = []
+    load_cats = sorted(c[5:] for c in profiles.columns if c.startswith("load_"))
+    if len(net.load):
+        if "categoria" not in net.load.columns:
+            problems.append("load.csv no tiene la columna 'categoria'; añádela con la categoría de cada "
+                            f"carga ({', '.join(load_cats)})")
+        else:
+            _missing_profiles(problems, net.load.categoria, lambda c: f"load_{c}" in profiles.columns,
+                              "load", "categoria",
+                              f"usa una de: {', '.join(load_cats)}, o añade esa columna al CSV de profiles.load")
+    if len(net.sgen):
+        types = net.sgen["type"] if "type" in net.sgen.columns else pd.Series(None, index=net.sgen.index)
+        gen_types = [PV_TYPE] + sorted(c[5:] for c in profiles.columns if c.startswith("sgen_"))
+        _missing_profiles(problems, types, lambda ty: sgen_column(ty) in profiles.columns, "sgen", "type",
+                          f"usa '{PV_TYPE}' para fotovoltaica o un tipo con columna en profiles.generation "
+                          f"(disponibles: {', '.join(gen_types)})")
+    if problems:
+        raise ValueError("Hay elementos de la red sin perfil:\n  - " + "\n  - ".join(problems))
+
+
+def _missing_profiles(problems, values, has_profile, table, field, fix) -> None:
+    """Agrupa por valor los elementos sin perfil, para dar un mensaje por categoría o tipo."""
+    missing: dict = {}
+    for idx, v in values.items():
+        key = v.strip() if isinstance(v, str) and v.strip() else None
+        if key is None or not has_profile(key):
+            missing.setdefault(key, []).append(int(idx))
+    for key, rows in missing.items():
+        what = f"{field} vacío" if key is None else f"{field} '{key}' sin perfil"
+        if key in ("wye", "delta"):
+            what += (" ('wye'/'delta' es el tipo de conexión que pandapower pone por defecto, "
+                     "no una tecnología)")
+        problems.append(f"{table}.csv, filas {rows}: {what}; {fix}")
+
+
 def network_at(net: pp.pandapowerNet, profiles: pd.DataFrame, t: int) -> pp.pandapowerNet:
-    """Copia de la red con las cargas y la PV del instante t."""
+    """Copia de la red con las cargas y los generadores del instante t.
+
+    Cada carga sigue el perfil de su categoría (``load_<categoria>``) y cada sgen el de
+    su tipo (``pv_factor`` si ``type == "PV"``; ``sgen_<tipo>`` si no).
+    """
+    check_profiles(net, profiles)
     net_t = copy.deepcopy(net)
     row = profiles.iloc[t]
-    net_t.load["p_mw"] = net_t.load.p_ref_mw * row.load_factor
-    net_t.load["q_mvar"] = net_t.load.q_ref_mvar * row.load_factor
-    net_t.sgen["p_mw"] = net_t.sgen.p_peak_mw * row.pv_factor
+    if len(net_t.load):
+        f = net_t.load.categoria.str.strip().map(lambda c: row[f"load_{c}"]).astype(float)
+        net_t.load["p_mw"] = net_t.load.p_ref_mw * f
+        net_t.load["q_mvar"] = net_t.load.q_ref_mvar * f
+    if len(net_t.sgen):
+        f = net_t.sgen["type"].str.strip().map(lambda ty: row[sgen_column(ty)]).astype(float)
+        net_t.sgen["p_mw"] = net_t.sgen.p_peak_mw * f
     return net_t
 
 
