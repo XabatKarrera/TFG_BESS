@@ -88,3 +88,10 @@ Cuando hay más de una rama sin fusionar, cada una funciona por separado, pero j
   - no se sube a ningún servicio externo sin autorización.
 - **Resultados y figuras** van en `results/`, también fuera de Git. Una figura concreta para la memoria se añade con `git add -f`.
 - **Nunca** se guardan credenciales ni licencias en el repositorio (`*.lic`, `.env*`, claves). La licencia de Gurobi es personal.
+
+## Normas de trabajo
+
+- No ejecutes comandos por tu cuenta: dime qué comando ejecutar y yo lo copio y ejecuto en mi terminal. Después te pego la salida relevante.
+- No lances simulaciones sin preguntarme antes.
+- Minimiza el uso de tokens: respuestas breves, lee solo los archivos necesarios para la tarea y evita exploraciones amplias del repo.
+- Antes de una tarea que pueda consumir muchos tokens, avísame y espera mi confirmación.

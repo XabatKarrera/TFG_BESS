@@ -64,6 +64,7 @@ git switch main && git pull
 python -m pytest -v                       # 11 superadas
 python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
 python -m bess_research.project_bess              # demostración completa (unos 30 s)
+python -m bess_research.simulate                  # solo flujo AC 24 h: corriente y carga de cada línea y trafo por hora (unos 8 s)
 ```
 
 La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summary.json`) y las figuras en `results/figures/`. Las dos carpetas quedan fuera de Git.
