@@ -32,6 +32,7 @@ from pathlib import Path
 import pandas as pd
 import pandapower as pp
 
+from .criterio_carga import design_value
 from .config import PROJECT_ROOT, load_scenario
 from .costes import annualized_cost, apply_cable, line_reinforcement_cost, load_cable_catalog, trafo_cost
 from .diagnostico import diagnose
@@ -66,6 +67,7 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
     """
     lim = scenario["limits"]["loading_max_percent"]
     reinf = scenario["reinforcement"]
+    dt = float(scenario["time"]["timestep_hours"])
     rate = scenario["costs"]["discount_rate"]
     catalog = load_cable_catalog(reinforcement=reinf)
     net = build_network(scenario)
@@ -74,12 +76,14 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
     for it in range(1, max_iter + 1):
         tables = diagnose(scenario, net=net)
         over = _overloads(tables)
+        horizon = len(tables["horas"]) * dt
         if over.empty:
             break
         for _, r in over.iterrows():
             i = int(r.elemento)
             if r.tipo == "línea":
-                i_a = tables["lineas"].loc[tables["lineas"].linea == i, "i_a"].max()
+                serie = tables["lineas"].loc[tables["lineas"].linea == i, "i_a"].to_numpy()
+                i_a = design_value(serie, scenario["limits"], dt, horizon)  # = máximo si B = 0
                 cable = pick_cable(i_a, lim, catalog, float(net.line.at[i, "max_i_ka"]))
                 if cable is None:
                     raise RuntimeError(f"Ningún cable del catálogo deja la línea {i} ({net.line.at[i, 'name']}) "
@@ -93,9 +97,11 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
                                 "antes": before, "despues": cable.nombre, "longitud_km": length,
                                 **line_reinforcement_cost(length, cable)}
             else:
-                load_pct = tables["trafos"].loc[tables["trafos"].trafo == i, "carga_pct"].max()
+                serie = tables["trafos"].loc[tables["trafos"].trafo == i, "carga_pct"].to_numpy()
+                load_pct = float(serie.max())
                 sn = float(net.trafo.at[i, "sn_mva"])
-                new = pick_trafo(load_pct / 100.0 * sn, lim, reinf["trafo_sizes_mva"], sn)
+                s_design = design_value(serie / 100.0 * sn, scenario["limits"], dt, horizon)  # = máximo si B = 0
+                new = pick_trafo(s_design, lim, reinf["trafo_sizes_mva"], sn)
                 if new is None:
                     raise RuntimeError(f"Ninguna potencia normalizada deja el trafo {i} ({net.trafo.at[i, 'name']}) "
                                        f"por debajo del {lim} % (carga máxima {load_pct:.1f} % de {sn:g} MVA)")

@@ -11,10 +11,11 @@ import pandapower as pp
 import pandas as pd
 
 from .network import ac_snapshot, network_at, run_ac
+from .criterio_carga import assess
 from .parallel import map_hours
 
 
-def _ac_hour(args) -> tuple[dict, np.ndarray]:
+def _ac_hour(args) -> tuple[dict, np.ndarray, np.ndarray]:
     net, profiles, t, op_t, limits, buses = args
     n = network_at(net, profiles, t)
     if op_t is not None:
@@ -37,7 +38,7 @@ def _ac_hour(args) -> tuple[dict, np.ndarray]:
         "n_voltage_violations": int(((v < limits["v_min_pu"]) | (v > limits["v_max_pu"])).sum()),
         "n_loading_violations": int((branch > limits["loading_max_percent"]).sum()),
     }
-    return row, v
+    return row, v, branch
 
 
 def ac_timeseries(net: pp.pandapowerNet, profiles: pd.DataFrame,
@@ -53,4 +54,10 @@ def ac_timeseries(net: pp.pandapowerNet, profiles: pd.DataFrame,
               None if operation is None else operation[operation.time == profiles.index[t]],
               limits, buses) for t in range(len(profiles))]
     out = map_hours(_ac_hour, tasks, workers)
-    return pd.DataFrame([r for r, _ in out]), np.array([v for _, v in out])
+    df = pd.DataFrame([r for r, _, _ in out])
+    # Carga: el criterio (límite + presupuesto anual B + tope físico) necesita todas las horas
+    loading = np.array([b for _, _, b in out])
+    idx = profiles.index
+    dt = (idx[1] - idx[0]).total_seconds() / 3600 if len(idx) > 1 else 1.0
+    df["n_loading_violations"] = assess(loading, limits, dt, len(idx) * dt)["violacion"].sum(axis=1).astype(int)
+    return df, np.array([v for _, v, _ in out])

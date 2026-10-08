@@ -149,6 +149,7 @@ def diagnose(scenario: dict, out_dir: Path | None = None,
 
     tables = {"horas": pd.DataFrame(horas), "nudos": pd.DataFrame(nudos),
               "lineas": pd.DataFrame(lineas), "trafos": pd.DataFrame(trafos)}
+    _apply_load_criterion(tables, net, lim, scenario.get("time", {}).get("timestep_hours", 1.0), len(prof))
     tables["resumen"] = _summary(tables)
     if out_dir is not None:
         out_dir = Path(out_dir)
@@ -172,6 +173,52 @@ def _events(df, flag, key, value, worst, tipo, problema, unidad) -> list[dict]:
     return out
 
 
+
+def _apply_load_criterion(tables: dict, net, lim: dict, dt: float, n_steps: int) -> None:
+    """Sobrecargas según el criterio anual (criterio_carga) y necesidad de flexibilidad.
+
+    Reescribe la columna ``sobrecarga`` de lineas y trafos y añade las tablas
+    ``flexibilidad`` (una fila por elemento) y ``flexibilidad_horaria`` (reducción de
+    carga necesaria por hora para bajar al límite, en % y MVA).
+    """
+    import numpy as np
+    from .criterio_carga import assess
+    lmax = float(lim["loading_max_percent"])
+    rated = {"línea": (np.sqrt(3) * net.bus.vn_kv.reindex(net.line.from_bus).to_numpy()
+                       * net.line.max_i_ka.to_numpy() * net.line.get("parallel", 1)),
+             "trafo": net.trafo.sn_mva.to_numpy()}
+    rated = {"línea": dict(zip(net.line.index, np.atleast_1d(rated["línea"]))),
+             "trafo": dict(zip(net.trafo.index, rated["trafo"]))}
+    flex, flex_h = [], []
+    for tipo, key, col in (("línea", "lineas", "linea"), ("trafo", "trafos", "trafo")):
+        d = tables[key]
+        if d.empty:
+            continue
+        piv = d.pivot(index="hora", columns=col, values="carga_pct").reindex(range(n_steps))
+        crit = assess(piv.to_numpy(), lim, dt, n_steps * dt)
+        viol = pd.DataFrame(crit["violacion"], index=piv.index, columns=piv.columns)
+        d["sobrecarga"] = [bool(viol.at[h, e]) for h, e in zip(d.hora, d[col])]
+        names = d.groupby(col).nombre.first()
+        for j, e in enumerate(piv.columns):
+            s = rated[tipo].get(e, np.nan)
+            flex.append({"tipo": tipo, "elemento": e, "nombre": names.get(e, ""),
+                         "carga_max_pct": crit["carga_max_pct"][j],
+                         "horas_sobre_limite": int(crit["horas_sobre_limite"][j]),
+                         "exceso_pct_h": crit["exceso_pct_h"][j],
+                         "presupuesto_pct_h": crit["presupuesto_pct_h"],
+                         "exceso_mvah": crit["exceso_pct_h"][j] / 100 * s,
+                         "reduccion_max_mva": max(crit["carga_max_pct"][j] - lmax, 0) / 100 * s,
+                         "horas_sobre_tope": int(crit["horas_sobre_tope"][j]),
+                         "cumple": bool(crit["cumple"][j])})
+            for h in np.nonzero(crit["exceso"][:, j] > 0)[0]:
+                flex_h.append({"hora": int(piv.index[h]), "tipo": tipo, "elemento": e,
+                               "exceso_pct": crit["exceso"][h, j],
+                               "reduccion_mva": crit["exceso"][h, j] / 100 * s})
+    tables["flexibilidad"] = pd.DataFrame(flex)
+    tables["flexibilidad_horaria"] = pd.DataFrame(
+        flex_h, columns=["hora", "tipo", "elemento", "exceso_pct", "reduccion_mva"])
+
+
 def _summary(t: dict[str, pd.DataFrame]) -> pd.DataFrame:
     rows = (_events(t["lineas"], "sobrecarga", "linea", "carga_pct", "max", "línea", "sobrecarga", "%")
             + _events(t["trafos"], "sobrecarga", "trafo", "carga_pct", "max", "trafo", "sobrecarga", "%")
@@ -188,7 +235,8 @@ def _print_report(name: str, scenario: dict, t: dict[str, pd.DataFrame]) -> None
     lim = scenario["limits"]
     ok = h[h.convergido]
     print(f"Escenario {name}: {len(h)} h, {int((~h.convergido).sum())} sin converger. "
-          f"Límites: V {lim['v_min_pu']}-{lim['v_max_pu']} p.u. (MT), carga <= {lim['loading_max_percent']} %")
+          f"Límites: V {lim['v_min_pu']}-{lim['v_max_pu']} p.u. (MT), carga <= {lim['loading_max_percent']} % "
+          f"(presupuesto {lim.get('overload_budget_pct_h', 0.0)} %·h/año, tope {lim.get('loading_hard_max_percent', 100.0)} %)")
     if (~h.convergido).any():
         print(f"  Horas sin converger: {', '.join(str(x) for x in h.hora[~h.convergido])}")
     if ok.empty:

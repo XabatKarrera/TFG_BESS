@@ -81,9 +81,9 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         # Holgura que usa el PROPIO modelo lineal (% de carga · h): si es > 0, el límite no se
         # puede cumplir ni en el modelo lineal (tamaño máximo, nº de emplazamientos...), y
         # re-linealizar no lo arregla: es una violación estructural, no un error de linealización.
-        slack = float(sum(pyo.value(m.sl[r, t]) for r in m.R for t in m.T))
+        slack = float(sum(pyo.value(m.sx[r, t]) for r in m.R for t in m.T))
         # elemento·hora en que el modelo lineal admite sobrecarga (holgura > 0,01 %)
-        n_lin = int(sum(1 for r in m.R for t in m.T if pyo.value(m.sl[r, t]) > 0.01))
+        n_lin = int(sum(1 for r in m.R for t in m.T if pyo.value(m.sx[r, t]) > 0.01))
         design, op = extract(m, lin, profiles)
         op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
         bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"], workers=sc["linearization"].get("workers", 1))

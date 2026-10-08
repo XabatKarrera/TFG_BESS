@@ -23,6 +23,8 @@ limits:
   v_min_pu: 0.93              # ±7 % (criterio en España, acordado con el tutor)
   v_max_pu: 1.07              # ±7 %
   loading_max_percent: 80.0     # criterio del tutor: 20 % de margen de operación e incertidumbre
+  loading_hard_max_percent: 100.0  # tope físico: ninguna hora por encima
+  overload_budget_pct_h: 0.0       # B: Σ excesos sobre el límite admitida por elemento (%·h/año); 0 = estricto
 
 battery:
   max_sites: 1                 # presupuesto: número máximo de emplazamientos

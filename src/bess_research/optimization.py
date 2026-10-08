@@ -55,7 +55,11 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     # Holguras (penalizadas) para que el caso base sea factible aunque viole límites
     m.sv_lo = pyo.Var(m.B, m.T, domain=pyo.NonNegativeReals)
     m.sv_hi = pyo.Var(m.B, m.T, domain=pyo.NonNegativeReals)
-    m.sl = pyo.Var(m.R, m.T, domain=pyo.NonNegativeReals)
+    # Carga: holgura dentro del presupuesto anual B (sl: sin coste, acotada por el tope físico)
+    # y fuera de él (sx: muy penalizada; si se usa, cumplir el criterio no es factible)
+    hard = float(lim.get("loading_hard_max_percent", 100.0))
+    m.sl = pyo.Var(m.R, m.T, bounds=(0, max(hard - float(lim["loading_max_percent"]), 0.0)))
+    m.sx = pyo.Var(m.R, m.T, domain=pyo.NonNegativeReals)
 
     def p_net(m, c, t):  # inyección neta a la red (descarga positiva)
         return m.Pdis[c, t] - m.Pch[c, t]
@@ -107,10 +111,14 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
         def lp_expr(m, r, t):
             return lin.loading_p0[t, r] + sum(lin.dloading_p[t, r, c] * dp(m, c, t) for c in m.C)
 
-        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) <= cap[t, r] + m.sl[r, t])
-        m.loading_rev = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) >= -cap[t, r] - m.sl[r, t])
+        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) <= cap[t, r] + m.sl[r, t] + m.sx[r, t])
+        m.loading_rev = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: lp_expr(m, r, t) >= -cap[t, r] - m.sl[r, t] - m.sx[r, t])
     else:  # linealización antigua, sin parte activa con signo
-        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lmax + m.sl[r, t])
+        m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lmax + m.sl[r, t] + m.sx[r, t])
+
+    # Presupuesto anual de sobrecarga por elemento, escalado al horizonte simulado
+    budget = float(lim.get("overload_budget_pct_h", 0.0)) * T * dt / 8760.0
+    m.overload_budget = pyo.Constraint(m.R, rule=lambda m, r: sum(m.sl[r, t] * dt for t in m.T) <= budget)
 
     # Potencia importada de la red externa (incluye la variación linealizada de pérdidas)
     m.p_grid = pyo.Expression(m.T, rule=lambda m, t: lin.p_grid0[t] + sum(lin.dp_grid[t, c] * dp(m, c, t) for c in m.C))
@@ -120,7 +128,7 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
                         + cost["capex_fixed_eur_per_site"] * m.y[c] for c in m.C)
     degradation = cost["degradation_eur_per_mwh"] * sum(m.Pdis[c, t] * dt for c in m.C for t in m.T)
     penalty = (cost["penalty_voltage_eur_per_pu_h"] * sum((m.sv_lo[b, t] + m.sv_hi[b, t]) * dt for b in m.B for t in m.T)
-               + cost["penalty_loading_eur_per_percent_h"] * sum(m.sl[r, t] * dt for r in m.R for t in m.T))
+               + cost["penalty_loading_eur_per_percent_h"] * sum(m.sx[r, t] * dt for r in m.R for t in m.T))
 
     m.energy_cost = pyo.Expression(expr=energy_cost)
     m.capex_daily = pyo.Expression(expr=capex)
