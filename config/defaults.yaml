@@ -46,6 +46,9 @@ costs:                         # baterías: D13 y D14 de docs/hipotesis_escenari
   lifetime_years: 15
   discount_rate: 0.0658       # tasa de retribución financiera de la distribución 2026-2031 (CNMC, 22-12-2025)
   degradation_eur_per_mwh: 33  # ≈ 160 €/kWh / (6.000 ciclos × 0,8 DoD): coherente con la inversión (auditoría)
+  # O&M fijo anual de las baterías, fracción del capex (NREL ATB, utility-scale battery
+  # storage: 2,5 %). Solo se aplica en comparacion.py, no en el dimensionado.
+  om_pct_capex_year: 0.025
   penalty_voltage_eur_per_pu_h: 50000
   penalty_loading_eur_per_percent_h: 500
 

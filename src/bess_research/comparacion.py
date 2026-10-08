@@ -187,7 +187,8 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             detail = ", ".join(f"{r.nombre}: {r.antes} → {r.despues}" for r in acts.itertuples())
         elif key in BATTERIES:
             design, op = runs[key]["design"], runs[key]["op"]
-            capex, om, life = battery_capex(design, costs), 0.0, costs["lifetime_years"]
+            capex, life = battery_capex(design, costs), costs["lifetime_years"]
+            om = capex * costs["om_pct_capex_year"]   # O&M fijo: % del capex al año (NREL ATB)
             degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * per_year)
             detail = ", ".join(f"nudo {int(d.bus)}: {d.p_n_mw:.1f} MW / {d.e_n_mwh:.1f} MWh" for d in design.itertuples())
         else:
