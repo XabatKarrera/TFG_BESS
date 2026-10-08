@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from bess_research.config import PROJECT_ROOT, load_config
+from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network
 
 SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml"
@@ -12,7 +12,7 @@ SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml"
 
 @pytest.fixture
 def scenario():
-    return copy.deepcopy(load_config(SCENARIO))
+    return copy.deepcopy(load_scenario(SCENARIO))
 
 
 def test_demo_scenario_is_valid(scenario):

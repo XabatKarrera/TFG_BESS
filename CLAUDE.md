@@ -27,7 +27,7 @@ La meta son resultados cuantitativos, técnicos y económicos, para analizarlos 
 conda activate bess-research        # Python 3.13, pandapower 3.5, Pyomo, HiGHS, Gurobi
 python -m pytest -q                 # todas las pruebas
 python -m pytest -q -m "not slow"   # sin SimBench
-python -m bess_research.demo        # demo de referencia (~30 s)
+python -m bess_research.project_bess  # demo de referencia (~30 s)
 ```
 
 - No instales nada fuera de `environment.yml`.
@@ -40,6 +40,17 @@ python -m bess_research.demo        # demo de referencia (~30 s)
 - Una rama por fase o tarea: `fase2/red-desde-archivo`, `docs/...`, `fix/...`.
 - **No hagas push, no abras PR y no publiques nada sin permiso explícito** de la persona que trabaja en la sesión.
 - Commits pequeños y con mensaje en castellano. Antes de cada commit: `git status --short` y `git --no-pager diff --cached --stat`.
+
+### Varias ramas pendientes a la vez
+
+Cuando hay más de una rama sin fusionar, cada una funciona por separado, pero juntas pueden chocar: conflictos de Git o, peor, fallos sin conflicto (por ejemplo, una rama cambia el formato del escenario y otra trae pruebas escritas para el formato anterior). Por eso:
+
+- **Antes de abrir o actualizar una PR**, haz `git fetch` y mira qué ramas no están en `main` (`git rev-list --count origin/main..origin/<rama>`).
+- **Fija el orden de fusión** y compruébalo en una rama temporal: fusiona las ramas en ese orden sobre `origin/main`, y después de cada fusión ejecuta `pytest` y la demo de referencia. Borra la rama temporal al terminar.
+- **Corrige cada problema en la rama que se fusiona más tarde**, para que cada PR funcione sobre `main` más las PR anteriores:
+  - rama ya publicada: fusiona en ella la rama anterior (`git merge`) y resuelve ahí el conflicto. No reescribas su historia ni uses `push --force`;
+  - rama aún sin publicar: rebásala sobre la anterior (`git rebase`) y adapta su commit.
+- **Indica el orden** en la descripción de cada PR ("va después de #N") e informa al tutor.
 
 ## Cómo trabajar
 

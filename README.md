@@ -79,7 +79,7 @@ La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summa
 
 ### Qué hace el ejemplo y qué **no** demuestra
 
-1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Los parámetros están en `config/scenarios/demo_cigre_mv.yaml`; la demanda y el precio, en los CSV de `profiles/` que indica el escenario.
+1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Los parámetros propios del caso están en `config/scenarios/demo_cigre_mv.yaml`; la demanda y el precio, en los CSV de `profiles/` que indica el escenario; los comunes (batería, costes, límites, linealización), en `config/defaults.yaml` (ver §10).
 2. **Caso base.** Flujo AC hora a hora sin baterías.
 3. **Linealización.** Sensibilidades de tensiones, cargas, pérdidas e importación respecto a la potencia inyectada en cada nudo candidato. Se calculan con flujos AC completos (diferencias centradas de ±0,5 MW).
 4. **Optimización MILP** con Pyomo y HiGHS:
@@ -105,7 +105,8 @@ La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summa
 ```
 config/
   config.yaml                 parámetros generales
-  scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
+  defaults.yaml               parámetros comunes a todos los escenarios (§10)
+  scenarios/                  un YAML por escenario, solo con lo que cambia (demo_cigre_mv.yaml)
 data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
 networks/                     modelos de red editables (un CSV por tabla; ver §9)
   cigre_mv/                   red CIGRE MV de la demo
@@ -285,3 +286,15 @@ python -m bess_research.network_io export-cigre-mv networks/cigre_mv --overwrite
 
 **Crear una red nueva:** copia una carpeta existente (`cp -r networks/cigre_mv networks/mi_red`), edítala y apunta el escenario a ella con `network.folder`.
 
+## 10. Escenarios y valores por defecto
+
+Un escenario se carga en dos capas con `bess_research.config.load_scenario(ruta)`:
+
+1. `config/defaults.yaml`: parámetros comunes (batería, costes, límites, linealización, paso temporal).
+2. `config/scenarios/<nombre>.yaml`: solo lo propio del caso (qué red, qué perfiles, dónde está la FV y qué nudos son candidatos) y los valores comunes que quiera cambiar.
+
+La fusión es **profunda**: si un escenario escribe solo `battery: {p_max_mw: 2.0}`, conserva el resto de `battery`. Las listas se sustituyen enteras.
+
+Para que una errata no pase desapercibida, una clave del escenario que no exista en `defaults.yaml` ni sea propia de un escenario da error, con la ruta y una sugerencia (por ejemplo, `clave desconocida 'battery.p_max_mv'. ¿Quizá 'p_max_mw'?`). Un parámetro común nuevo se añade primero a `defaults.yaml`; las claves propias de un escenario están en `SCENARIO_ONLY_KEYS` (`src/bess_research/config.py`).
+
+**Crear un escenario nuevo:** copia `demo_cigre_mv.yaml`, cambia `scenario.name`, `network.folder`, los CSV de `profiles`, `pv.buses` y `battery.candidate_buses`, y añade solo los parámetros comunes que quieras cambiar.
