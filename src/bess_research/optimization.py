@@ -4,7 +4,7 @@ Decisiones:
 - Ubicación y tamaño (comunes a todas las horas): y[c] ∈ {0,1}, P_n[c] (MW), E_n[c] (MWh).
 - Operación horaria: P_ch[c,t], P_dis[c,t] >= 0, u[c,t] ∈ {0,1}, energía E[c,t].
 
-Información supuesta: previsión perfecta de demanda, PV y precios en las 24 h
+Información supuesta: previsión perfecta de demanda, PV y precios en todo el horizonte
 (un único escenario determinista). La red entra mediante la linealización de
 linearization.py; la solución es óptima para ESE modelo lineal, no para el AC.
 """
@@ -29,8 +29,9 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     B, R = lin.v0.shape[1], lin.loading0.shape[1]
     price = profiles["price_eur_mwh"].to_numpy()
 
-    # Coste de inversión prorrateado a un día
-    daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) / 365.0
+    # Coste de inversión prorrateado al horizonte simulado: anualidad × (T·Δt / 8760 h).
+    # Con 24 h es anualidad / 365 (como antes); con el año completo, la anualidad entera.
+    daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) * T * dt / 8760.0
 
     m = pyo.ConcreteModel("bess_siting_sizing")
     m.C, m.T, m.B, m.R = pyo.RangeSet(0, C - 1), pyo.RangeSet(0, T - 1), pyo.RangeSet(0, B - 1), pyo.RangeSet(0, R - 1)
@@ -46,7 +47,10 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     # Operación
     m.Pch = pyo.Var(m.C, m.T, bounds=(0, pmax))
     m.Pdis = pyo.Var(m.C, m.T, bounds=(0, pmax))
-    m.u = pyo.Var(m.C, m.T, domain=pyo.Binary)          # 1 = carga, 0 = descarga/reposo
+    # Binarias horarias de carga/descarga: opcionales (battery.relax_complementarity)
+    relax = bool(bat.get("relax_complementarity", False))
+    if not relax:
+        m.u = pyo.Var(m.C, m.T, domain=pyo.Binary)      # 1 = carga, 0 = descarga/reposo
     m.E = pyo.Var(m.C, m.TE, domain=pyo.NonNegativeReals)
     # Holguras (penalizadas) para que el caso base sea factible aunque viole límites
     m.sv_lo = pyo.Var(m.B, m.T, domain=pyo.NonNegativeReals)
@@ -66,8 +70,9 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     # Operación: límites de potencia y exclusión carga/descarga
     m.ch_rating = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pch[c, t] <= m.Pn[c])
     m.dis_rating = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pdis[c, t] <= m.Pn[c])
-    m.ch_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pch[c, t] <= pmax * m.u[c, t])
-    m.dis_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pdis[c, t] <= pmax * (1 - m.u[c, t]))
+    if not relax:  # sin binarias es exacta si cargar y descargar a la vez nunca compensa (η < 1, degradación > 0)
+        m.ch_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pch[c, t] <= pmax * m.u[c, t])
+        m.dis_mode = pyo.Constraint(m.C, m.T, rule=lambda m, c, t: m.Pdis[c, t] <= pmax * (1 - m.u[c, t]))
 
     # Balance de energía, límites de SOC, SOC inicial = final
     m.balance = pyo.Constraint(m.C, m.T, rule=lambda m, c, t:
@@ -192,7 +197,8 @@ def extract(m: pyo.ConcreteModel, lin: Linearization, profiles: pd.DataFrame) ->
                     "energy_start_mwh": pyo.value(m.E[c, t]),
                     "energy_end_mwh": pyo.value(m.E[c, t + 1]),
                     "soc_end": pyo.value(m.E[c, t + 1]) / en if en > 1e-9 else np.nan,
-                    "charging_mode": round(pyo.value(m.u[c, t])),
+                    "charging_mode": (round(pyo.value(m.u[c, t])) if hasattr(m, "u")
+                                      else int(pyo.value(m.Pch[c, t]) > 1e-9)),
                 }
             )
     return design, pd.DataFrame(rows)

@@ -35,8 +35,9 @@ explota un tercero. Se da también el total con arbitraje, como sensibilidad.
 - Pérdidas de red valoradas: Σ precio · pérdidas en líneas y trafos · Δt. El arbitraje es
   el resto de Δ energía: incluye la diferencia de precios y las pérdidas de conversión de
   las baterías (rendimiento de carga y descarga).
-- Las cantidades del día se pasan a año multiplicando por 365: el día simulado
-  representa todo el año (hipótesis fuerte; ver D10).
+- Las cantidades del horizonte simulado se pasan a año con 8760 / horizon_hours: con un
+  día (24 h) es × 365 y el día representa todo el año (hipótesis fuerte; ver D10); con el
+  año completo (8760 h) es × 1.
 
 Resultados en ``results/comparacion/``: ``costes.csv``, ``tecnico.csv``, las tablas del
 diagnóstico de cada escenario y las figuras (``figuras/``). Uso:
@@ -67,7 +68,19 @@ from .plotting import INK, INK2
 SC_DIR = PROJECT_ROOT / "config" / "scenarios"
 RESULTS = PROJECT_ROOT / "results"
 OUT = RESULTS / "comparacion"
-DAYS_PER_YEAR = 365
+HOURS_PER_YEAR = 8760
+
+
+def year_factor(runs: dict) -> float:
+    """Factor para pasar del horizonte simulado a un año: 8760 / horizon_hours.
+
+    Con un día (24 h) es 365 y con el año completo (8760 h) es 1. Todas las alternativas
+    de un mismo año deben simular el mismo horizonte, o la comparación no tiene sentido.
+    """
+    horizons = {k: float(r["sc"]["time"]["horizon_hours"]) for k, r in runs.items() if "sc" in r}
+    if len(set(horizons.values())) != 1:
+        raise ValueError(f"Las alternativas de un mismo año deben simular el mismo horizonte (h): {horizons}")
+    return HOURS_PER_YEAR / next(iter(horizons.values()))
 
 # (clave, etiqueta, fichero de escenario). Color fijo por escenario, nunca por orden:
 # azul/naranja = sin/con baterías como en plotting.py; aqua = refuerzo; base en gris discontinuo.
@@ -153,13 +166,14 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     sc = runs["sin_actuar"]["sc"]
     costs, reinf = sc["costs"], sc["reinforcement"]
     rate, dt = costs["discount_rate"], sc["time"]["timestep_hours"]
+    per_year = year_factor(runs)   # 365 con un día simulado, 1 con el año completo
     keys = [k for k in ("sin_actuar", "refuerzo", *BATTERIES) if k in runs]
     # La energía y las pérdidas se valoran SIEMPRE con el precio de "sin actuar" (el de mercado),
     # también en las baterías optimizadas con precio plano: el precio plano es una señal para la
     # optimización, no el precio al que la red compra la energía.
     price = runs["sin_actuar"]["profiles"].price_eur_mwh.to_numpy()
-    energy = {k: energy_cost_day(runs[k]["tables"]["horas"], price, dt) * DAYS_PER_YEAR for k in keys}
-    losses_eur = {k: float((price * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * DAYS_PER_YEAR
+    energy = {k: energy_cost_day(runs[k]["tables"]["horas"], price, dt) * per_year for k in keys}
+    losses_eur = {k: float((price * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * per_year
                   for k in keys}
 
     acts = pd.read_csv(RESULTS / f"sin_actuar_{year}" / "repotenciacion" / "acciones.csv")
@@ -172,7 +186,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
         elif key in BATTERIES:
             design, op = runs[key]["design"], runs[key]["op"]
             capex, om, life = battery_capex(design, costs), 0.0, costs["lifetime_years"]
-            degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * DAYS_PER_YEAR)
+            degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * per_year)
             detail = ", ".join(f"nudo {int(d.bus)}: {d.p_n_mw:.1f} MW / {d.e_n_mwh:.1f} MWh" for d in design.itertuples())
         else:
             capex, om, life, degr, detail = 0.0, 0.0, 1, 0.0, ""
@@ -188,7 +202,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             "delta_perdidas_eur_anio": d_losses, "arbitraje_eur_anio": d_energy - d_losses,
             "coste_anual_red_eur_anio": inv + om + degr + d_losses,
             "coste_anual_con_arbitraje_eur_anio": inv + om + degr + d_energy,
-            "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * DAYS_PER_YEAR),
+            "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * per_year),
             "carga_max_pct": float(max(t["lineas"].carga_pct.max(), t["trafos"].carga_pct.max())),
             "horas_elemento_con_violacion": n_viol, "resuelve": n_viol == 0,
             "tasa_descuento": rate, "detalle": detail,
@@ -493,7 +507,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
     rate = float(costs.tasa_descuento.iloc[0]) * 100
     _title(fig, "Coste anual equivalente: refuerzo frente a baterías",
            f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
-           + ": red 40 años, baterías 15 años; día × 365. Escalas distintas por año")
+           + ": red 40 años, baterías 15 años; horizonte simulado escalado a un año. Escalas distintas por año")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
         t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()

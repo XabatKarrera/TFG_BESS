@@ -333,6 +333,27 @@ def read_profile_table(path, n_steps: int, timestep_hours: float,
                          "(p. ej. 'residencial', 'comercial_industrial')")
     return {c: read_profile_csv(path, c, n_steps, timestep_hours, min_value) for c in columns}
 
+def read_irradiance_csv(path, index: pd.DatetimeIndex) -> np.ndarray:
+    """GHI medida (W/m2) en los pasos de ``index``.
+
+    CSV con ``timestamp_utc`` (inicio de cada hora, UTC) y ``ghi_wm2`` (media de esa hora),
+    p. ej. el generado por scripts/datos/euskalmet_descarga_irradiancia.py. Los huecos de
+    hasta 2 h se interpolan (en la práctica, la hora repetida del cambio de hora de octubre);
+    si el fichero no cubre el horizonte o hay huecos mayores, es un error.
+    """
+    full = PROJECT_ROOT / path
+    df = pd.read_csv(full, parse_dates=["timestamp_utc"], index_col="timestamp_utc")
+    if df.index.tz is None:
+        df.index = df.index.tz_localize("UTC")
+    steps = index.tz_convert("UTC")
+    if steps[0] < df.index[0] or steps[-1] > df.index[-1]:
+        raise ValueError(f"{full.name}: cubre {df.index[0]} – {df.index[-1]} (UTC), "
+                         f"pero el horizonte va de {steps[0]} a {steps[-1]}")
+    ghi = df["ghi_wm2"].reindex(steps).interpolate(limit=2, limit_area="inside")
+    if ghi.isna().any():
+        raise ValueError(f"{full.name}: {int(ghi.isna().sum())} horas sin dato en el horizonte "
+                         f"(primera: {ghi.index[ghi.isna()][0]})")
+    return ghi.clip(lower=0.0).to_numpy()
 
 def build_profiles(scenario: dict) -> pd.DataFrame:
     """Perfiles horarios del escenario. Columnas del resultado:
@@ -361,12 +382,18 @@ def build_profiles(scenario: dict) -> pd.DataFrame:
     price = read_profile_csv(files["price"], "price_eur_mwh", n, dt)
 
     site = scenario["site"]
-    location = pvlib.location.Location(site["latitude"], site["longitude"], tz=t["timezone"],
-                                       altitude=site["altitude_m"])
-    # Irradiancia a mitad de cada intervalo horario
-    clearsky = location.get_clearsky(index + pd.Timedelta(hours=dt / 2))
-    pv_factor = (clearsky["ghi"].to_numpy() / 1000.0) * scenario["pv"]["performance_ratio"]
-
+    pv = scenario["pv"]
+    if pv.get("irradiance_file"):
+        if dt != 1:
+            raise ValueError("pv.irradiance_file es horario: usa time.timestep_hours = 1")
+        ghi = read_irradiance_csv(pv["irradiance_file"], index)
+    else:
+        location = pvlib.location.Location(site["latitude"], site["longitude"], tz=t["timezone"],
+                                           altitude=site["altitude_m"])
+        # Irradiancia de cielo despejado a mitad de cada intervalo horario
+        ghi = location.get_clearsky(index + pd.Timedelta(hours=dt / 2))["ghi"].to_numpy()
+    pv_factor = (ghi / 1000.0) * pv["performance_ratio"]
+    
     data = {f"load_{c}": v for c, v in load.items()}
     data["pv_factor"] = np.clip(pv_factor, 0.0, 1.0)
     data.update({f"sgen_{k}": v for k, v in generation.items()})
@@ -374,7 +401,6 @@ def build_profiles(scenario: dict) -> pd.DataFrame:
     profiles = pd.DataFrame(data, index=index)
     profiles.index.name = "time"
     return profiles
-
 
 def sgen_column(sgen_type: str) -> str:
     """Columna de perfil que sigue un sgen según su ``type``."""

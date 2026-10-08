@@ -38,6 +38,7 @@ import pandapower as pp
 
 from .config import PROJECT_ROOT, load_scenario
 from .network import build_network, build_profiles, network_at, run_ac
+from .parallel import map_hours
 
 SUMMARY_COLUMNS = ["tipo", "elemento", "nombre", "problema", "valor_peor", "unidad",
                    "hora_peor", "n_horas", "horas"]
@@ -53,6 +54,61 @@ def mv_buses(net: pp.pandapowerNet) -> list[int]:
     return [int(b) for b in in_service if b not in excluded]
 
 
+def _diagnose_hour(args) -> tuple[dict, list, list, list]:
+    """Diagnóstico de una hora. Función de módulo para poder repartirla entre procesos."""
+    net, prof, t, ops_t, mv, is_ev, cats, v_min, v_max, l_max = args
+    n = network_at(net, prof, t)
+    bess = 0.0
+    for bus, p in ops_t:
+        if abs(p) > 1e-9:
+            pp.create_storage(n, bus=bus, p_mw=p, max_e_mwh=0.0, name=f"BESS_{bus}")
+            bess -= p
+    row = {"hora": t,
+           "demanda_mw": n.load.p_mw[~is_ev].sum(),
+           **{f"demanda_{c}_mw": n.load.p_mw[(cats == c) & ~is_ev].sum() for c in sorted(set(cats[~is_ev]))},
+           "ve_mw": n.load.p_mw[is_ev].sum(),
+           "fv_mw": n.sgen.p_mw.sum() if len(n.sgen) else 0.0,
+           "bess_mw": bess}
+    try:
+        run_ac(n)
+    except Exception:
+        return {**row, "convergido": False}, [], [], []
+
+    nudos, lineas, trafos = [], [], []
+    vm = n.res_bus.vm_pu.loc[mv]
+    for b, v in vm.items():
+        nudos.append({"hora": t, "nudo": b, "nombre": n.bus.at[b, "name"], "vm_pu": v,
+                      "subtension": v < v_min, "sobretension": v > v_max})
+
+    rl = n.res_line
+    for i in n.line.index:
+        lineas.append({"hora": t, "linea": i, "nombre": n.line.at[i, "name"],
+                       "carga_pct": rl.at[i, "loading_percent"], "i_a": rl.at[i, "i_ka"] * 1000,
+                       "p_from_mw": rl.at[i, "p_from_mw"], "q_from_mvar": rl.at[i, "q_from_mvar"],
+                       "perdidas_mw": rl.at[i, "pl_mw"],
+                       "sobrecarga": rl.at[i, "loading_percent"] > l_max})
+
+    rt, tr = n.res_trafo, n.trafo
+    for i in tr.index:
+        pos = tr.at[i, "tap_pos"]
+        at_limit = ("oltc" in tr.columns and bool(tr.at[i, "oltc"])
+                    and pos in (tr.at[i, "tap_min"], tr.at[i, "tap_max"]))
+        trafos.append({"hora": t, "trafo": i, "nombre": tr.at[i, "name"],
+                       "carga_pct": rt.at[i, "loading_percent"], "p_hv_mw": rt.at[i, "p_hv_mw"],
+                       "q_hv_mvar": rt.at[i, "q_hv_mvar"], "perdidas_mw": rt.at[i, "pl_mw"],
+                       "toma": pos, "toma_en_tope": at_limit,
+                       "sobrecarga": rt.at[i, "loading_percent"] > l_max,
+                       "flujo_inverso": rt.at[i, "p_hv_mw"] < -REVERSE_FLOW_MW})
+
+    row = {**row, "convergido": True,
+           "p_subestacion_mw": rt.p_hv_mw.sum(),
+           "perdidas_mw": rl.pl_mw.sum() + rt.pl_mw.sum(),
+           "v_min_mt_pu": vm.min(), "v_max_mt_pu": vm.max(),
+           "linea_max_pct": rl.loading_percent.max(),
+           "trafo_max_pct": rt.loading_percent.max()}
+    return row, nudos, lineas, trafos
+
+
 def diagnose(scenario: dict, out_dir: Path | None = None,
              net: pp.pandapowerNet | None = None,
              operation: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
@@ -60,9 +116,12 @@ def diagnose(scenario: dict, out_dir: Path | None = None,
 
     ``operation``: operación horaria de baterías (opcional). pandapower usa convención de
     carga para ``storage`` (p_mw > 0 = carga); en ``horas.bess_mw``, + = descarga.
+    Las horas son independientes y se reparten entre ``linearization.workers`` procesos
+    (0 = todos los núcleos, 1 = secuencial); el resultado no depende del reparto.
     """
     lim = scenario["limits"]
     v_min, v_max, l_max = lim["v_min_pu"], lim["v_max_pu"], lim["loading_max_percent"]
+    workers = scenario.get("linearization", {}).get("workers", 1)
     net = build_network(scenario) if net is None else net   # red ya construida (p. ej. reforzada)
     prof = build_profiles(scenario)
     mv = mv_buses(net)
@@ -71,59 +130,22 @@ def diagnose(scenario: dict, out_dir: Path | None = None,
     cats = (net.load.categoria.astype(str).str.strip() if "categoria" in net.load
             else pd.Series("carga", index=net.load.index))
 
-    nudos, lineas, trafos, horas = [], [], [], []
-    for t in range(len(prof)):
-        n = network_at(net, prof, t)
-        bess = 0.0
-        if operation is not None:
-            for _, r in operation[operation.time == prof.index[t]].iterrows():
-                p = r.p_charge_mw - r.p_discharge_mw
-                if abs(p) > 1e-9:
-                    pp.create_storage(n, bus=int(r.bus), p_mw=p, max_e_mwh=0.0, name=f"BESS_{int(r.bus)}")
-                    bess -= p
-        row = {"hora": t,
-               "demanda_mw": n.load.p_mw[~is_ev].sum(),
-               **{f"demanda_{c}_mw": n.load.p_mw[(cats == c) & ~is_ev].sum() for c in sorted(set(cats[~is_ev]))},
-               "ve_mw": n.load.p_mw[is_ev].sum(),
-               "fv_mw": n.sgen.p_mw.sum() if len(n.sgen) else 0.0,
-               "bess_mw": bess}
-        try:
-            run_ac(n)
-        except Exception:
-            horas.append({**row, "convergido": False})
-            continue
+    # Operación de baterías por hora: [(bus, p_mw en convención de carga), ...]
+    ops = [[] for _ in range(len(prof))]
+    if operation is not None:
+        pos = {ts: k for k, ts in enumerate(prof.index)}
+        for _, r in operation.iterrows():
+            k = pos.get(r.time)
+            if k is not None:
+                ops[k].append((int(r.bus), r.p_charge_mw - r.p_discharge_mw))
 
-        vm = n.res_bus.vm_pu.loc[mv]
-        for b, v in vm.items():
-            nudos.append({"hora": t, "nudo": b, "nombre": n.bus.at[b, "name"], "vm_pu": v,
-                          "subtension": v < v_min, "sobretension": v > v_max})
+    tasks = [(net, prof, t, ops[t], mv, is_ev, cats, v_min, v_max, l_max) for t in range(len(prof))]
+    results = map_hours(_diagnose_hour, tasks, workers)
 
-        rl = n.res_line
-        for i in n.line.index:
-            lineas.append({"hora": t, "linea": i, "nombre": n.line.at[i, "name"],
-                           "carga_pct": rl.at[i, "loading_percent"], "i_a": rl.at[i, "i_ka"] * 1000,
-                           "p_from_mw": rl.at[i, "p_from_mw"], "q_from_mvar": rl.at[i, "q_from_mvar"],
-                           "perdidas_mw": rl.at[i, "pl_mw"],
-                           "sobrecarga": rl.at[i, "loading_percent"] > l_max})
-
-        rt, tr = n.res_trafo, n.trafo
-        for i in tr.index:
-            pos = tr.at[i, "tap_pos"]
-            at_limit = ("oltc" in tr.columns and bool(tr.at[i, "oltc"])
-                        and pos in (tr.at[i, "tap_min"], tr.at[i, "tap_max"]))
-            trafos.append({"hora": t, "trafo": i, "nombre": tr.at[i, "name"],
-                           "carga_pct": rt.at[i, "loading_percent"], "p_hv_mw": rt.at[i, "p_hv_mw"],
-                           "q_hv_mvar": rt.at[i, "q_hv_mvar"], "perdidas_mw": rt.at[i, "pl_mw"],
-                           "toma": pos, "toma_en_tope": at_limit,
-                           "sobrecarga": rt.at[i, "loading_percent"] > l_max,
-                           "flujo_inverso": rt.at[i, "p_hv_mw"] < -REVERSE_FLOW_MW})
-
-        horas.append({**row, "convergido": True,
-                      "p_subestacion_mw": rt.p_hv_mw.sum(),
-                      "perdidas_mw": rl.pl_mw.sum() + rt.pl_mw.sum(),
-                      "v_min_mt_pu": vm.min(), "v_max_mt_pu": vm.max(),
-                      "linea_max_pct": rl.loading_percent.max(),
-                      "trafo_max_pct": rt.loading_percent.max()})
+    horas = [r[0] for r in results]
+    nudos = [x for r in results for x in r[1]]
+    lineas = [x for r in results for x in r[2]]
+    trafos = [x for r in results for x in r[3]]
 
     tables = {"horas": pd.DataFrame(horas), "nudos": pd.DataFrame(nudos),
               "lineas": pd.DataFrame(lineas), "trafos": pd.DataFrame(trafos)}
