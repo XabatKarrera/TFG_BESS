@@ -154,7 +154,12 @@ def available_solvers() -> dict[str, bool]:
 
 
 def solve(m: pyo.ConcreteModel, solver: str = "appsi_highs", mip_gap: float = 1e-4,
-          time_limit_s: float = 120) -> dict:
+          time_limit_s: float = 120, tee: bool = False) -> dict:
+    """Resuelve el modelo y carga la solución.
+
+    Si se agota el tiempo pero hay solución factible, la acepta con un aviso y el hueco
+    alcanzado (con el año completo, certificar el óptimo exacto puede llevar horas).
+    """
     opt = pyo.SolverFactory(solver)
     if solver == "appsi_highs":
         opt.config.mip_gap = mip_gap
@@ -162,11 +167,22 @@ def solve(m: pyo.ConcreteModel, solver: str = "appsi_highs", mip_gap: float = 1e
     elif solver == "gurobi_direct":
         opt.options["MIPGap"] = mip_gap
         opt.options["TimeLimit"] = time_limit_s
-    res = opt.solve(m, load_solutions=True)
+    res = opt.solve(m, load_solutions=False, tee=tee)
     tc = res.solver.termination_condition
+    has_sol = len(res.solution) > 0
+    if tc == pyo.TerminationCondition.optimal or (tc == pyo.TerminationCondition.maxTimeLimit and has_sol):
+        m.solutions.load_from(res)
+    else:
+        raise RuntimeError(f"{solver}: terminación {tc}" + ("" if has_sol else " (sin solución factible)"))
+    lb, ub = res.problem.lower_bound, res.problem.upper_bound
+    try:
+        gap = abs(ub - lb) / max(abs(ub), 1e-9)
+    except TypeError:
+        gap = float("nan")
     if tc != pyo.TerminationCondition.optimal:
-        raise RuntimeError(f"{solver}: terminación {tc}")
-    return {"solver": solver, "termination": str(tc), "objective_eur": pyo.value(m.obj)}
+        print(f"[solver] {solver}: límite de tiempo ({time_limit_s:.0f} s); se toma la mejor solución, "
+              f"hueco {gap:.3%}")
+    return {"solver": solver, "termination": str(tc), "objective_eur": pyo.value(m.obj), "gap": gap}
 
 
 def net_injections(m: pyo.ConcreteModel) -> np.ndarray:

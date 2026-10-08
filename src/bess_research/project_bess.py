@@ -77,11 +77,13 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         m = build_model(lin, profiles, sc)
         if fixed is not None:
             fix_sites(m, lin, fixed)
-        sol = solve(m, sc.get("solver", {}).get("name", "appsi_highs"), sc.get("solver", {}).get("mip_gap", 1e-4), sc.get("solver", {}).get("time_limit_s", 120))
+        sol = solve(m, sc.get("solver", {}).get("name", "appsi_highs"), sc.get("solver", {}).get("mip_gap", 1e-4), sc.get("solver", {}).get("time_limit_s", 120), sc.get("solver", {}).get("tee", False))
         # Holgura que usa el PROPIO modelo lineal (% de carga · h): si es > 0, el límite no se
         # puede cumplir ni en el modelo lineal (tamaño máximo, nº de emplazamientos...), y
         # re-linealizar no lo arregla: es una violación estructural, no un error de linealización.
         slack = float(sum(pyo.value(m.sl[r, t]) for r in m.R for t in m.T))
+        # elemento·hora en que el modelo lineal admite sobrecarga (holgura > 0,01 %)
+        n_lin = int(sum(1 for r in m.R for t in m.T if pyo.value(m.sl[r, t]) > 0.01))
         design, op = extract(m, lin, profiles)
         op_inst = op[op.bus.isin(design[design.installed == 1].bus)]
         bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"], workers=sc["linearization"].get("workers", 1))
@@ -94,18 +96,21 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
                            "sites": str(sites), "max_linear_error_pu": lin_err, "ac_v_min_pu": float(v_bess.min()),
                            "ac_max_loading_pct": float(max(bess_ac.max_line_loading_pct.max(),
                                                            bess_ac.max_trafo_loading_pct.max())),
-                           "ac_violations": n_viol, "linear_loading_slack_pct_h": slack})
+                           "ac_violations": n_viol, "linear_loading_slack_pct_h": slack,
+                           "linear_violated_element_hours": n_lin})
         print(f"[5] Iteración {it} ({phase}): {sites}, objetivo={sol['objective_eur']:.1f} EUR, "
               f"error lineal máx.={lin_err:.4f} pu, Vmin AC={v_bess.min():.4f} pu, "
               f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}, "
-              f"holgura lineal={slack:.1f} %·h")
+              f"holgura lineal={slack:.1f} %·h en {n_lin} elemento·h")
         if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
             best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
                     "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol,
                     "fixed": fixed, "slack": slack}
         if n_viol == 0:
             break
-        if slack > 1.0 and best["slack"] > 1.0:
+        # Estructural solo si el AC ve más o menos lo que admite el modelo lineal; si ve muchas
+        # más violaciones, es error de linealización y toca re-linealizar.
+        if slack > 1.0 and best["slack"] > 1.0 and n_viol <= 1.5 * max(n_lin, 1):
             print("[5] El modelo lineal no puede cumplir el límite de carga (holgura > 0): las violaciones son "
                   "estructurales (tamaño máximo o nº de emplazamientos), no de linealización; se detiene el bucle.")
             break
@@ -165,17 +170,19 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
 
     # Comparación con Gurobi (si hay licencia) sobre el mismo modelo final
     gurobi_obj = None
-    if solvers["gurobi_direct"]:
+    so = sc.get("solver", {})
+    so_args = (so.get("mip_gap", 1e-4), so.get("time_limit_s", 120), so.get("tee", False))
+    if solvers["gurobi_direct"] and so.get("name", "appsi_highs") != "gurobi_direct":
         mg = build_model(lin, profiles, sc)
         if best["fixed"] is not None:
             fix_sites(mg, lin, best["fixed"])
-        gurobi_obj = solve(mg, "gurobi_direct")["objective_eur"]
+        gurobi_obj = solve(mg, "gurobi_direct", *so_args)["objective_eur"]
         print(f"[4] Gurobi: objetivo={gurobi_obj:.1f} EUR (HiGHS: {sol['objective_eur']:.1f})")
 
     # Caso sin baterías con el mismo modelo lineal (referencia de coste)
     mb = build_model(lin0, profiles, sc)
     fix_no_battery(mb)
-    base_obj = solve(mb, "appsi_highs")["objective_eur"]
+    base_obj = solve(mb, so.get("name", "appsi_highs"), *so_args)["objective_eur"]
 
     # 6. Balance de energía independiente
     soc_diff = _energy_balance_check(op, design, sc)

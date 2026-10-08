@@ -55,3 +55,8 @@ battery:
 solver:
   name: "gurobi_direct"
   time_limit_s: 3600
+  mip_gap: 0.005
+  tee: true
+
+costs:
+  penalty_loading_eur_per_percent_h: 100000   # anual: con 500 era más barato violar el límite que invertir
