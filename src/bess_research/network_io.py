@@ -5,7 +5,8 @@ en un CSV con el mismo nombre. Además, ``network.yaml`` guarda los datos genera
 (nombre, frecuencia y potencia base). Así la red:
 
 - se puede editar a mano con LibreOffice Calc o con VS Code;
-- se versiona en Git con diferencias legibles línea a línea.
+- se versiona en Git con diferencias legibles línea a línea;
+- se valida al cargarla (``network_validation``), antes de cualquier cálculo.
 
 Uso desde la terminal (crea la red CIGRE MV de referencia en ``networks/cigre_mv``):
 
@@ -22,7 +23,11 @@ import pandapower as pp
 import pandapower.networks as pn
 import yaml
 
+from .network_validation import ERROR, Issue, NetworkValidationError, validate_network
+
 META_FILE = "network.yaml"
+_TRUE = {"true", "1", "1.0", "verdadero", "si", "sí"}
+_FALSE = {"false", "0", "0.0", "falso", "no"}
 
 
 def element_tables(net: pp.pandapowerNet) -> list[str]:
@@ -53,12 +58,17 @@ def save_network_csv(net: pp.pandapowerNet, folder: Path, overwrite: bool = Fals
     return written
 
 
-def load_network_csv(folder: Path) -> pp.pandapowerNet:
-    """Carga una red guardada con ``save_network_csv``.
+def load_network_csv(folder: Path, validate: bool = True) -> pp.pandapowerNet:
+    """Carga una red guardada con ``save_network_csv`` y la valida.
 
     Los tipos de cada columna se ajustan a los de una red vacía de pandapower, de modo
-    que una columna editada a mano (por ejemplo, ``in_service`` como True/False) se
-    interpreta correctamente.
+    que una columna editada a mano (por ejemplo, ``in_service`` como True/False o
+    VERDADERO/FALSO) se interpreta correctamente. Las celdas que no se pueden convertir
+    se informan todas juntas, con su fila.
+
+    Con ``validate=True`` la red pasa por ``validate_network`` antes de devolverse:
+    si tiene errores se lanza ``NetworkValidationError`` con la lista completa, antes
+    de que pandapower llegue a calcular nada.
     """
     folder = Path(folder)
     if not folder.is_dir():
@@ -68,19 +78,70 @@ def load_network_csv(folder: Path) -> pp.pandapowerNet:
 
     net = pp.create_empty_network(name=meta.get("name", folder.name),
                                   f_hz=meta.get("f_hz", 50.0), sn_mva=meta.get("sn_mva", 1.0))
+    issues: list[Issue] = []
     for path in sorted(folder.glob("*.csv")):
         table = path.stem
         if table not in net or not isinstance(net[table], pd.DataFrame):
             raise ValueError(f"{path.name}: '{table}' no es una tabla de pandapower")
-        df = pd.read_csv(path, index_col="index")
+        df = pd.read_csv(path)
+        if "index" not in df.columns:
+            raise ValueError(f"{path.name}: falta la columna 'index' (la primera, un número distinto por fila)")
+        df = df.set_index("index")
         reference = net[table]
         for col in df.columns.intersection(reference.columns):
-            try:
-                df[col] = df[col].astype(reference[col].dtype)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"{path.name}: columna '{col}' no convertible a {reference[col].dtype}") from exc
+            issues += _convert_column(df, table, col, reference[col].dtype)
         net[table] = df
+
+    if issues:
+        raise NetworkValidationError(issues, source=str(folder))
+    if validate:
+        validate_network(net, source=str(folder))
     return net
+
+
+def _convert_column(df: pd.DataFrame, table: str, col: str, dtype) -> list[Issue]:
+    """Convierte ``df[col]`` al tipo de pandapower. Devuelve las celdas que no encajan."""
+    s = df[col]
+    empty = s.isna()
+    nullable = isinstance(dtype, pd.api.extensions.ExtensionDtype)  # admite vacíos (p. ej. Int64)
+
+    def cells(mask, problem, fix):
+        return [Issue(ERROR, table, idx, col, s[idx], problem, fix) for idx in s.index[mask]]
+
+    if pd.api.types.is_bool_dtype(dtype):
+        text = s.astype(str).str.strip().str.lower()
+        bad = cells(~(text.isin(_TRUE | _FALSE) | (empty & nullable)),
+                    "valor no booleano", "escribe True o False (también vale VERDADERO/FALSO o 1/0)")
+        if not bad:
+            values = text.isin(_TRUE).astype(object)
+            values[empty] = pd.NA
+            df[col] = values.astype(dtype) if nullable else values.astype(bool)
+        return bad
+
+    if pd.api.types.is_integer_dtype(dtype):
+        num = pd.to_numeric(s, errors="coerce")
+        ok = num.notna() & (num == num.round())
+        if getattr(dtype, "kind", "") == "u":
+            ok &= ~(num < 0)
+        bad = cells(~(ok | (empty & nullable)), "vacío o no es un número entero válido",
+                    "escribe un entero >= 0 (p. ej. un índice de bus.csv)")
+        if not bad:
+            df[col] = num.astype(dtype)
+        return bad
+
+    if pd.api.types.is_float_dtype(dtype):
+        num = pd.to_numeric(s, errors="coerce")
+        bad = cells(~empty & num.isna(), "no es un número", "usa punto decimal (0.145), no coma (0,145)")
+        if not bad:
+            df[col] = num.astype(dtype)
+        return bad
+
+    try:
+        df[col] = s.astype(dtype)
+    except (TypeError, ValueError):
+        return [Issue(ERROR, table, None, col, None, f"la columna no se puede convertir a {dtype}",
+                      "revisa los valores de esa columna")]
+    return []
 
 
 def _main() -> None:

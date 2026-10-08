@@ -46,10 +46,19 @@ def test_all_problems_reported_together(scenario):
 
 
 def test_out_of_service_bus_is_rejected(scenario, tmp_path):
-    """Un nudo desactivado en bus.csv no puede ser candidato."""
+    """Un nudo desactivado en bus.csv no puede ser candidato.
+
+    Al desactivar el nudo 8 la red queda con islas, así que hay dos comprobaciones:
+    - validate_scenario_buses, por sí sola, rechaza el nudo 8 como candidato;
+    - build_network la rechaza antes, al cargar los CSV, por las islas.
+    """
     import shutil
 
     import pandas as pd
+
+    from bess_research.network import build_network, validate_scenario_buses
+    from bess_research.network_io import load_network_csv
+    from bess_research.network_validation import NetworkValidationError
 
     folder = tmp_path / "red"
     shutil.copytree(PROJECT_ROOT / scenario["network"]["folder"], folder)
@@ -57,6 +66,10 @@ def test_out_of_service_bus_is_rejected(scenario, tmp_path):
     bus.loc[8, "in_service"] = False
     bus.to_csv(folder / "bus.csv", index_label="index")
 
-    scenario["network"]["folder"] = str(folder)   # ruta absoluta: PROJECT_ROOT / abs = abs
+    net = load_network_csv(folder, validate=False)
     with pytest.raises(ValueError, match="el nudo 8 está fuera de servicio"):
+        validate_scenario_buses(scenario, net, folder)
+
+    scenario["network"]["folder"] = str(folder)   # ruta absoluta: PROJECT_ROOT / abs = abs
+    with pytest.raises(NetworkValidationError, match="isla"):
         build_network(scenario)
