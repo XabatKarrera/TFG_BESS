@@ -92,7 +92,7 @@ SCENARIOS = [
     ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
 ]
 BATTERIES = ("baterias", "baterias_plano")
-OPTIONAL = {"baterias_plano"}      # se omite si no hay resultados de project_bess
+OPTIONAL = {"baterias", "baterias_plano"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
          "baterias_plano": "#4a3aa7"}
@@ -124,6 +124,8 @@ def run_scenarios(year: str) -> dict[str, dict]:
     """Diagnóstico AC de los cuatro escenarios de ``year`` (tablas guardadas en OUT/<año>/<clave>)."""
     runs = {}
     for key, label, stem in SCENARIOS:
+        if key == "base" and year.endswith("_anual"):
+            stem = "base_2025"                # año base completo (8760 h)
         path = SC_DIR / f"{stem.format(y=year)}.yaml"
         if key in OPTIONAL and not (path.is_file() and (RESULTS / stem.format(y=year) / "design.csv").is_file()):
             print(f"  {label:<11} omitido: falta {path.name} o sus resultados de project_bess")
@@ -515,7 +517,13 @@ def fig_costes(costs: pd.DataFrame) -> Path:
 
 
 # ----------------------------------------------------------------------------- main
-def main(years=("2030", "2050")) -> dict:
+def main(years=("2030", "2050"), sufijo: str = "") -> dict:
+    """Compara las alternativas. sufijo "_anual": escenarios <nombre>_<año>_anual (año completo)
+    y resultados en una carpeta propia (<OUT>_anual), sin pisar la comparación de 24 h."""
+    global OUT
+    if sufijo:
+        OUT = OUT.with_name(OUT.name + sufijo)
+        years = tuple(f"{y}{sufijo}" for y in years)
     OUT.mkdir(parents=True, exist_ok=True)
     all_runs, costs, tech, figs = {}, [], [], []
     for y in years:
@@ -556,4 +564,7 @@ def main(years=("2030", "2050")) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--years", nargs="+", default=["2030", "2050"])
-    main(tuple(parser.parse_args().years))
+    parser.add_argument("--sufijo", default="",
+                        help="p. ej. _anual: escenarios <nombre>_<año>_anual y base_2025")
+    args = parser.parse_args()
+    main(tuple(args.years), args.sufijo)
