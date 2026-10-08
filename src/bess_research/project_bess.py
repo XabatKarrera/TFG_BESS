@@ -77,7 +77,7 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         m = build_model(lin, profiles, sc)
         if fixed is not None:
             fix_sites(m, lin, fixed)
-        sol = solve(m, "appsi_highs")
+        sol = solve(m, sc.get("solver", {}).get("name", "appsi_highs"), sc.get("solver", {}).get("mip_gap", 1e-4), sc.get("solver", {}).get("time_limit_s", 120))
         # Holgura que usa el PROPIO modelo lineal (% de carga · h): si es > 0, el límite no se
         # puede cumplir ni en el modelo lineal (tamaño máximo, nº de emplazamientos...), y
         # re-linealizar no lo arregla: es una violación estructural, no un error de linealización.
