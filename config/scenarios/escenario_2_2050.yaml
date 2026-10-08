@@ -1,0 +1,45 @@
+# Escenario 2 — 2050 (sensibilidad exploratoria): evolución sin actuaciones.
+#
+# Mismas bases que 2030 con las hipótesis de largo plazo de docs/hipotesis_escenarios.md:
+# - D1/D2 crecimiento: residencial +17,7 %; comercial/industrial +60 % (muy incierto).
+# - D3-D7 VE: energía diaria = 71 % de la residencial; 80 % en casa (30 % libre,
+#   70 % gestionada en 00-08 h) y 20 % en el trabajo.
+# - D8/D9 FV: +52,9 MW (total ≈ 53,9 MW), PROVISIONAL hasta tener el dato de TYNDP 2024.
+
+scenario:
+  name: "escenario_2_2050"
+  description: "2050 sin actuaciones (exploratorio): crecimiento, VE al 80 % y FV provisional"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.80
+
+time:
+  date: "2026-06-21"
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado.csv"
+  price: "profiles/precio_ejemplo_24h.csv"
+
+demand_growth:
+  residencial: 1.177
+  comercial_industrial: 1.60
+
+pv:
+  buses: {5: 0.5, 10: 0.5}
+  new_total_mw: 52.9           # PROVISIONAL (DNV), sustituir por TYNDP
+
+ev:
+  energy_share_residential: 0.71
+  split:
+    ve_hogar_libre: 0.24
+    ve_hogar_gestionada: 0.56    # recarga inteligente repartida en el valle (00-08 h)
+    ve_trabajo: 0.20
+
+battery:
+  candidate_buses: [5, 8, 10]

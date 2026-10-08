@@ -21,7 +21,7 @@ pv:
 limits:
   v_min_pu: 0.93              # ±7 % (criterio en España, acordado con el tutor)
   v_max_pu: 1.07              # ±7 %
-  loading_max_percent: 100.0
+  loading_max_percent: 80.0     # criterio del tutor: 20 % de margen de operación e incertidumbre
 
 battery:
   max_sites: 1                 # presupuesto: número máximo de emplazamientos
@@ -54,3 +54,12 @@ oltc:                          # cambiador de tomas en carga de la subestación 
   enabled: true
   vm_lower_pu: 1.01            # banda de tensión de la barra de MT (hipótesis habitual, acordada con el tutor)
   vm_upper_pu: 1.04            # la banda debe ser mayor que un escalón de toma, o la toma oscila
+
+reinforcement:                 # refuerzo de red (escenario 3); ver docs/hipotesis_escenarios.md D11-D15
+  cable_catalog: "data/catalogos/cables_mt.csv"
+  trafo_capex_eur_per_mva: 16139        # Orden IET/2660/2015, TI-163V (145-72,5 kV / 24-17,5 kV)
+  trafo_om_eur_per_mva_year: 434
+  position_hv_eur: 378163               # TI-92V, posición convencional intemperie 123-72,5 kV
+  position_mv_eur: 98014                # TI-102V, posición blindada 24-17,5 kV
+  lifetime_years: 40                    # Orden IET/2660/2015, anexo V
+  trafo_sizes_mva: [25, 31.5, 40, 50, 63]   # hipótesis: potencias normalizadas habituales de trafos AT/MT

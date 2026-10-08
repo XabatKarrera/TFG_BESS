@@ -32,3 +32,6 @@ battery:
 
 oltc:                          # el demo conserva su caso de referencia sin regulación de tomas
   enabled: false               # (tests fijados); los escenarios 1-4 sí regulan (config/defaults.yaml)
+
+limits:                        # la demo conserva su caso de referencia (tests fijados);
+  loading_max_percent: 100.0   # los escenarios 1-4 usan el 80 % de config/defaults.yaml
