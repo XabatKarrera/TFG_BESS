@@ -8,7 +8,7 @@ import pytest
 from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network
 
-BASE = PROJECT_ROOT / "config" / "scenarios" / "escenario_1_base.yaml"
+BASE = PROJECT_ROOT / "config" / "scenarios" / "base.yaml"
 GROWTH = {"residencial": 1.06, "comercial_industrial": 1.10}
 
 

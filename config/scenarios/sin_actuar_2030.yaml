@@ -8,7 +8,7 @@
 # - D8/D9 FV: +16,8 MW de autoconsumo repartidos en proporción a la carga (total 17,8 MW).
 
 scenario:
-  name: "escenario_2_2030"
+  name: "sin_actuar_2030"
   description: "2030 sin actuaciones: crecimiento, VE (PNIEC) y FV de autoconsumo (PNIEC)"
 
 network:
@@ -25,7 +25,7 @@ site:
 
 profiles:
   load: "profiles/perfil_cargado.csv"
-  price: "profiles/precio_ejemplo_24h.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
 
 demand_growth:
   residencial: 1.06

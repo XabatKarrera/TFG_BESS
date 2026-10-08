@@ -23,14 +23,16 @@ Una característica de la CIGRE condiciona todo el estudio: las cargas R1, CI1 (
 
 | Parámetro del escenario base | Valor | Tipo |
 | --- | --- | --- |
-| Factor de escala de la carga | 0,90 | \[Hipótesis\], elegido por barrido |
-| Punta de demanda de la red | ≈ 40,3 MW (20 h) | \[Resultado\] |
+| Factor de escala de la carga | 0,80 | \[Hipótesis\], elegido por barrido para no superar el 80 % |
+| Punta de demanda de la red | ≈ 35,9 MW (20 h) | \[Resultado\] |
 | FV existente | 1 MW (0,5 MW en nudos 5 y 10) | \[Hipótesis\] acordada con el tutor |
 | Regulación de tomas | ±9 × 1,5 %, banda 1,01–1,04 p.u. | \[Hipótesis\] |
-| Límites | V ±7 %, carga ≤ 100 % | Criterio acordado |
-| Trafo más cargado | 90,0 % (trafo 0-1, 20 h) | \[Resultado\] |
-| Línea más cargada | 82,0 % (línea 2-3, 20 h) | \[Resultado\] |
-| Tensión mínima | 0,955 p.u. | \[Resultado\] |
+| Límites | V ±7 %, carga ≤ 80 % | Criterio acordado con el tutor |
+| Trafo más cargado | 79,4 % (trafo 0-1, 20 h) | \[Resultado\] |
+| Línea más cargada | 71,7 % (20 h) | \[Resultado\] |
+| Tensión mínima | 0,968 p.u. | \[Resultado\] |
+
+**Criterio de carga.** Por indicación del tutor, el límite de carga de líneas y trafos es el **80 %** de su capacidad nominal (`max_i_ka` en líneas, `sn_mva` en trafos), no el 100 %. El 20 % restante se reserva como margen de operación e incertidumbre, porque los perfiles de demanda y generación son previsiones. Si un elemento supera el 80 %, se estudian la repotenciación o las baterías. Para que el escenario base quede en torno a ese límite, el factor de escala se ha reducido de 0,90 a 0,80 con el mismo barrido.
 
 El escenario base cumple todos los límites durante las 24 h y se toma como punto de partida.
 
@@ -65,17 +67,17 @@ Ese día no muestra bien los problemas de exceso de FV (sobretensión y flujo in
 
 - Penetración: **17,4 % del parque de turismos** (≈ 4,65 millones de turismos eléctricos), derivada del objetivo PNIEC de 5,5 millones de VE (D3).
 - Consumo: **12.500 km/año × 0,18 kWh/km ≈ 2.250 kWh/año por VE** (≈ 6,2 kWh/día) (D4).
-- En la red: energía de recarga diaria = **14,5 % de la energía residencial** del mismo día, ≈ 81 MWh/día con el perfil actual (≈ 13.000 VE equivalentes) (D5).
+- En la red: energía de recarga diaria = **14,5 % de la energía residencial** del mismo día, ≈ 72 MWh/día con el perfil actual (≈ 11.600 VE equivalentes) (D5).
 - Reparto: 80 % recarga en el hogar (nudos con carga residencial) y 20 % en el trabajo (nudos comercial/industrial). La carga rápida en corredores se excluye (D6).
 - Perfil: 60 % recarga libre al llegar a casa y 40 % desplazada al periodo valle de la tarifa 2.0TD (00–08 h) (D7).
 
 **Fotovoltaica**
 
-- FV total en la red: **20 MW** (+19 MW sobre el escenario base), proporcional al objetivo de 19 GW de autoconsumo del PNIEC y al peso de esta red en la punta nacional (D8).
+- FV total en la red: **17,8 MW** (+16,8 MW sobre el escenario base), proporcional al objetivo de 19 GW de autoconsumo del PNIEC y al peso de esta red en la punta nacional (D8).
 - Ubicación: en proporción a la carga de cada nudo, como autoconsumo en cubiertas (D9).
 - Perfil: pvlib con cielo despejado, igual que en el escenario base.
 
-Con estos valores, la punta de la tarde crecería en torno a un 20 %. Con el trafo 0-1 al 90 % en el escenario base, es esperable una sobrecarga del trafo; la simulación lo confirmará o no (sección 11).
+Con estos valores, la punta de la subestación pasa de 35,9 a 42,4 MW (+18 %). Con el trafo 0-1 al 79,4 % en el escenario base, el límite del 80 % se supera; los resultados están en la sección 11.
 
 ## 5. Escenario 2050 (sensibilidad de largo plazo)
 
@@ -91,13 +93,13 @@ Su valor para el TFG es mostrar hacia dónde evolucionan los problemas: si las a
 **Vehículo eléctrico**
 
 - Penetración: **80 % del parque de turismos** (D3). Combina la prohibición europea de venta de turismos de combustión desde 2035 con la renovación del parque, de algo menos del 4 % al año.
-- En la red: energía de recarga = **71 % de la energía residencial**, ≈ 440 MWh/día (≈ 71.000 VE equivalentes) (D5).
+- En la red: energía de recarga = **71 % de la energía residencial**, ≈ 389 MWh/día (≈ 63.000 VE equivalentes) (D5).
 - Perfil: 30 % recarga libre y 70 % gestionada en valle (D7), por la generalización esperada de la recarga inteligente.
 
 **Fotovoltaica**
 
-- FV total: **≈ 60 MW, provisional** (D8). Sale de una proyección de 230 GW solares en España para 2050 (DNV, fuente sectorial, no oficial), con el 25 % distribuido como en el PNIEC 2030. Debe sustituirse por el dato de TYNDP 2024 (escenario Distributed Energy) antes de presentar resultados.
-- 60 MW superan la capacidad de los dos trafos (2 × 25 MVA): en 2050 cabe esperar flujo inverso hacia 110 kV a mediodía.
+- FV total: **≈ 53,9 MW, provisional** (D8). Sale de una proyección de 230 GW solares en España para 2050 (DNV, fuente sectorial, no oficial), con el 25 % distribuido como en el PNIEC 2030. Debe sustituirse por el dato de TYNDP 2024 (escenario Distributed Energy) antes de presentar resultados.
+- 53,9 MW superan la capacidad de los dos trafos (2 × 25 MVA): en 2050 cabe esperar flujo inverso hacia 110 kV a mediodía.
 
 ## 6. Fuentes utilizadas
 
@@ -137,16 +139,16 @@ Los valores de la red marcados con ≈ se calculan con el perfil base actual y c
 | VE, % del parque de turismos | ≈ 1,3 % | 17,4 % | 80 % | D3 |
 | Energía por VE (kWh/año) | 2.250 | 2.250 | 2.250 | D4 |
 | Energía VE / energía residencial | ≈ 1 % | 14,5 % | 71 % | D5 |
-| Energía de recarga en la red (MWh/día) | — | ≈ 81 | ≈ 440 | D5 |
-| Nº de VE equivalentes en la red | — | ≈ 13.000 | ≈ 71.000 | D5 |
+| Energía de recarga en la red (MWh/día) | — | ≈ 72 | ≈ 389 | D5 |
+| Nº de VE equivalentes en la red | — | ≈ 11.600 | ≈ 63.000 | D5 |
 | Reparto hogar / trabajo | — | 80 / 20 % | 80 / 20 % | D6 |
-| Recarga libre / en valle | — | 60 / 40 % | 30 / 70 % | D7 |
+| Recarga libre / en valle | — | 60 / 40 % (temporizador) | 30 / 70 % (gestionada 00–08 h) | D7 |
 | FV existente (MW) | 1 | 1 | 1 | Base |
-| Nueva FV (MW) | — | 19 | ≈ 59 | D8 |
-| FV total (MW) | 1 | 20 | ≈ 60 | D8 |
-| FV total / punta base (40,3 MW) | 2 % | 50 % | ≈ 150 % | D8 |
+| Nueva FV (MW) | — | 16,8 | ≈ 52,9 | D8 |
+| FV total (MW) | 1 | 17,8 | ≈ 53,9 | D8 |
+| FV total / punta base (35,9 MW) | 3 % | 50 % | ≈ 150 % | D8 |
 | Día de simulación | verano (21 jun) | verano (21 jun) | verano (21 jun) | D10 |
-| Límites | V ±7 %, ≤ 100 % | igual | igual | Base |
+| Límites | V ±7 %, carga ≤ 80 % | igual | igual | Tutor |
 
 El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); los híbridos enchufables no se cuentan.
 
@@ -212,7 +214,7 @@ El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); l
 
 ### D7. Perfil horario de recarga
 
-- **DECISIÓN:** 2030: 60 % libre y 40 % en valle. 2050: 30 % libre y 70 % en valle.
+- **DECISIÓN:** 2030: 60 % libre y 40 % en valle. 2050: 30 % libre y 70 % gestionada, repartida en todo el valle (00–08 h).
 - **FUENTE:** CLNR (punta de recarga doméstica hacia las 20 h); JRC82307 (perfiles a partir de encuestas de movilidad que incluyen España); tarifa 2.0TD (valle de 00 a 08 h en días laborables).
 - **INTERPRETACIÓN:** quien recarga sin control empieza al llegar a casa; quien responde a la tarifa espera al valle.
 - **HIPÓTESIS PARA EL MODELO:** el perfil se genera con un script reproducible (semilla fija). La llegada a casa sigue una normal de media 19 h y desviación 2 h, a 7,4 kW. La recarga en valle empieza a las 00 h, y la del trabajo hacia las 9 h.
@@ -221,12 +223,12 @@ El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); l
 
 ### D8. Potencia fotovoltaica
 
-- **DECISIÓN:** 20 MW en 2030; unos 60 MW en 2050 (provisional).
+- **DECISIÓN:** 17,8 MW en 2030; unos 53,9 MW en 2050 (provisional).
 - **FUENTE:** PNIEC (19 GW de autoconsumo en 2030); UNEF (8.137 MW a finales de 2024); REE (punta de 38.272 MW); DNV (230 GW solares en 2050).
-- **INTERPRETACIÓN:** la punta de la red (40,3 MW) es el 0,105 % de la punta nacional. 19 GW × 0,105 % = 20 MW. En 2050: 230 GW × 25 % distribuido × 0,105 % ≈ 60 MW.
+- **INTERPRETACIÓN:** la punta de la red (35,9 MW, con load\_scaling 0,80) es el 0,094 % de la punta nacional. 19 GW × 0,094 % ≈ 17,8 MW. En 2050: 230 GW × 25 % distribuido × 0,094 % ≈ 53,9 MW.
 - **HIPÓTESIS PARA EL MODELO:** la FV distribuida de la red es proporcional a su peso en la demanda nacional. Solo cuenta el autoconsumo; la FV en suelo se conecta en otros niveles.
 - **JUSTIFICACIÓN:** escala el objetivo oficial a la red sin elegir un número arbitrario.
-- **LIMITACIONES:** con el mismo criterio, la red tendría hoy 8,6 MW de FV, no el 1 MW del escenario base. La cifra de 2050 debe sustituirse por la de TYNDP.
+- **LIMITACIONES:** con el mismo criterio, la red tendría hoy 7,6 MW de FV, no el 1 MW del escenario base. La cifra de 2050 debe sustituirse por la de TYNDP.
 
 ### D9. Ubicación de la nueva FV
 
@@ -246,13 +248,96 @@ El 1,3 % actual es la cuota de turismos 100 % eléctricos de 2025 (ANFAC/DGT); l
 - **JUSTIFICACIÓN:** el dimensionado se apoya en el horizonte con datos; 2050 indica si las soluciones son robustas.
 - **LIMITACIONES:** un solo día no recoge los problemas de exceso de FV. Hace falta el segundo día (sección 3).
 
+### D11. Coste de las líneas de MT (repotenciación)
+
+- **DECISIÓN:** valores unitarios de referencia (VUR) de inversión de la Orden IET/2660/2015 para el nivel 24 kV ≥ U > 17,5 kV, que corresponde a la red de 20 kV.
+- **FUENTE:** [Orden IET/2660/2015](https://www.boe.es/eli/es/o/2015/12/11/iet2660/con), anexo I (territorio peninsular).
+- **DATO ORIGINAL:** líneas subterráneas de simple circuito: 118.212 €/km (sección ≤ 200 mm², TI-18VX), 131.347 €/km (200–300 mm², TI-18VY) y 144.482 €/km (> 300 mm², TI-18VZ). Operación y mantenimiento: 1.227, 1.363 y 1.499 €/km·año. Líneas aéreas de simple circuito: 58.518, 65.020 y 71.522 €/km (TI-9VX, VY y VZ: ≤ 56, 56–110 y > 110 mm²).
+- **INTERPRETACIÓN:** las líneas de la CIGRE son cables (`type = cs`), es decir, subterráneas. Repotenciar es sustituir el cable por otro de mayor sección en la misma traza.
+- **HIPÓTESIS PARA EL MODELO:** coste de cada línea repotenciada = VUR de la sección elegida × `length_km`. No se suma O&M adicional, porque la línea nueva sustituye a la existente.
+- **JUSTIFICACIÓN:** son los valores oficiales con los que el regulador retribuye las inversiones de las distribuidoras en España.
+- **LIMITACIONES:** son precios de 2015, fijados para el periodo 2016–2019 y prorrogados en 2020–2025. La CNMC está revisando los valores para 2026–2031. Valorar la sustitución como una línea nueva es conservador, porque parte de la obra civil podría reutilizarse. La sección concreta y su intensidad admisible se tomarán en la fase 8 del catálogo de una distribuidora.
+
+### D12. Coste del transformador AT/MT
+
+- **DECISIÓN:** VUR de la Orden IET/2660/2015 para trafos en subestación de 110/20 kV y sus posiciones.
+- **FUENTE:** Orden IET/2660/2015, anexo I.
+- **DATO ORIGINAL:** trafo en subestación con primario de 145–72,5 kV y secundario 24 ≥ U > 17,5 kV (TI-163V): 16.139 €/MVA de inversión y 434 €/MVA·año de O&M. Posición convencional de intemperie 123 ≥ U > 72,5 kV (TI-92V): 378.163 €. Posición blindada de MT de 24 kV (TI-102V): 98.014 €.
+- **INTERPRETACIÓN:** sustituir un trafo de 25 MVA por uno de 40 MVA costaría 40 × 16.139 = 645.560 €. Añadir un trafo nuevo exige además una posición de AT y otra de MT.
+- **HIPÓTESIS PARA EL MODELO:** sustitución en la misma posición = solo la máquina nueva. Trafo adicional = máquina + 1 posición AT + 1 posición MT.
+- **LIMITACIONES:** las mismas que D11, por ser precios de 2015.
+
+### D13. Coste de las baterías
+
+- **DECISIÓN:** 128 €/kWh para la energía, 75 €/kW para la potencia, y un coste fijo por emplazamiento (posición de MT más ingeniería y obra).
+- **FUENTE:** BloombergNEF, *Energy Storage Systems Cost Survey 2025*, según [Energy-Storage.news](https://www.energy-storage.news/?p=92133).
+- **DATO ORIGINAL:** precio medio de un sistema llave en mano en 2025: 117 $/kWh en el mundo y 177 $/kWh en Europa; a escala global, 124 $/kWh para 2 h y 110 $/kWh para 4 h. No incluye ingeniería y construcción (EPC) ni conexión a red. Previsión para Europa en 2035 (4 h): 101 $/kWh.
+- **INTERPRETACIÓN:** los dos precios por duración permiten separar la parte de energía de la de potencia: c\_E + c\_P/2 = 124 y c\_E + c\_P/4 = 110, de donde c\_P = 56 $/kW y c\_E = 96 $/kWh. Escalando a Europa (177/117 = 1,51) salen ≈ 145 $/kWh y ≈ 85 $/kW. Con 1 € = 1,13 $ quedan ≈ 128 €/kWh y ≈ 75 €/kW.
+- **HIPÓTESIS PARA EL MODELO:** `capex_energy_eur_per_mwh` = 128.000, `capex_power_eur_per_mw` = 75.000 y `capex_fixed_eur_per_site` = 98.014 € (posición de MT, D12), con un +25 % sobre el precio llave en mano por EPC. Sustituyen a los valores de ejemplo que hay hoy en `defaults.yaml` (250.000 €/MWh, 120.000 €/MW y 50.000 € por emplazamiento).
+- **JUSTIFICACIÓN:** es la referencia sectorial más reciente y separa energía y potencia, igual que el modelo de optimización.
+- **LIMITACIONES:** BNEF es una fuente privada (aquí, citada por un medio especializado). Escalar a Europa supone la misma proporción energía/potencia que la media global. El tipo de cambio y el +25 % de EPC son hipótesis: estudiar como sensibilidad 0–50 % y comprobar el cambio con el BCE. La vida útil de 15 años de `defaults.yaml` sigue siendo una hipótesis.
+
+### D14. Comparación económica
+
+- **DECISIÓN:** comparar el coste anualizado de cada solución con el factor de recuperación del capital, FRC = r / (1 − (1 + r)^−n), usando la tasa de descuento de `defaults.yaml` (r = 5 %) y la vida útil de cada activo.
+- **FUENTE:** Orden IET/2660/2015, anexo V (vida útil regulatoria): líneas aéreas y subterráneas, 40 años; subestaciones (posiciones y máquinas), 40 años; equipos relacionados con las *smart grids*, 12 años. Las baterías no figuran en el anexo.
+- **DATO ORIGINAL:** con r = 5 %, FRC(40 años) = 0,0583 y FRC(15 años) = 0,0963.
+- **INTERPRETACIÓN:** sustituir un trafo por otro de 40 MVA (645.560 €) cuesta ≈ 37.600 €/año. Una batería con la misma inversión costaría ≈ 62.200 €/año, porque se amortiza en 15 años y no en 40.
+- **HIPÓTESIS PARA EL MODELO:** 40 años para líneas, trafos y posiciones (dato regulatorio); 15 años para baterías (hipótesis de `defaults.yaml`, a contrastar con la garantía de ciclos del fabricante). A cada coste anualizado se suma la O&M anual de D11 y D12.
+- **JUSTIFICACIÓN:** anualizar permite comparar inversiones con vidas útiles distintas en la misma unidad (€/año).
+- **LIMITACIONES:** la tasa del 5 % es un valor de ejemplo de `defaults.yaml`; podría usarse la tasa de retribución financiera de la distribución que fija la CNMC. El coste de degradación por MWh descargado (`defaults.yaml`) también es un valor de ejemplo y debe revisarse.
+
+### D15. Cables candidatos para la repotenciación
+
+- **DECISIÓN:** repotenciar con cable HEPRZ1 12/20 kV de aluminio de 150, 240 o 400 mm², las secciones normalizadas por Iberdrola (i-DE es la distribuidora de la zona de Bilbao).
+- **FUENTE:** ficha técnica Prysmian *VULPREN Class HEPRZ1 AL 12/20 kV* ([PDF](https://es.prysmian.com/sites/es.prysmian.com/files/media/products/Vulpren-Class-HEPRZ1-AL-Fca-MAY26.pdf)), construida según la norma Iberdrola NI 56.43.01. Las intensidades admisibles se han comprobado en la propia norma UNE 211435-2:2021, tabla A.2 (cables HEPR con conductor de aluminio; consultada en AENORmás a través de la UPV/EHU), y coinciden con la ficha. La ITC-LAT 06 del RLAT (RD 223/2008) remite a esa tabla. Proyectos de i-DE en Bizkaia (Mungia, Plentzia) usan HEPRZ1 12/20 kV de 240 mm².
+- **DATO ORIGINAL:** intensidad máxima admisible (directamente enterrado y bajo tubo) para 150, 240 y 400 mm² según UNE 211435-2:2021, tabla A.2, en sus condiciones tipo de instalación (anexo A.1); resistencia, reactancia y capacidad de secuencia directa según la ficha técnica citada. Los valores concretos se consultan en esas fuentes y se cargan en el modelo; no se reproducen aquí.
+
+* **INTERPRETACIÓN:** las líneas de la CIGRE (0,501 Ω/km, 145 A) equivalen aproximadamente al cable de 50 mm² de la misma ficha (145 A enterrado). Pasar a 240 mm² multiplica la intensidad admisible por unas 2,4.
+* **HIPÓTESIS PARA EL MODELO:** `max_i_ka` = intensidad **bajo tubo enterrado**, porque la red urbana de i-DE va entubada. `r_ohm_per_km` = resistencia en alterna a **105 ºC**, el peor caso para la caída de tensión y las pérdidas cerca del límite térmico. `x_ohm_per_km` = reactancia a 50 Hz. `c_nf_per_km` = capacidad × 1000. Coste según D11: 150 mm² → TI-18VX (118.212 €/km), 240 mm² → TI-18VY (131.347 €/km), 400 mm² → TI-18VZ (144.482 €/km).
+* **JUSTIFICACIÓN:** son cables normalizados por la distribuidora de la zona, con intensidades del reglamento y parámetros de un fabricante que cumple su norma.
+* **LIMITACIONES:** las intensidades corresponden a unas condiciones de instalación tipo; agrupar varios circuitos en zanja o un terreno más resistivo las reduciría (coeficientes de corrección de la ITC-LAT 06). La resistencia a 105 ºC sobrestima ligeramente las pérdidas con carga baja. La resistencia, la reactancia y la capacidad son de un fabricante concreto, porque la norma NI de i-DE no es pública. Sensibilidades posibles con los factores de corrección de la UNE 211435-2: resistividad térmica del terreno distinta de la tipo, por ejemplo terreno húmedo como en Bizkaia (tabla A.4), y agrupamiento de varios circuitos, como a la salida de una subestación (tabla A.6).
+
+### D16. Método de repotenciación (escenario 3)
+
+- **DECISIÓN:** refuerzo iterativo hasta que ninguna línea ni trafo supere el 80 %. Cada línea por encima del límite se sustituye por el cable más pequeño del catálogo (D15) que la deja por debajo; cada trafo, por la potencia normalizada más pequeña que lo deja por debajo. Tras cada cambio se repite el diagnóstico, porque se redistribuyen corrientes y pérdidas.
+- **FUENTE:** catálogo de cables (D15); costes y vida útil (D11, D12, D14); potencias de trafo: \[Hipótesis\] serie habitual de trafos AT/MT de 25, 31,5, 40, 50 y 63 MVA.
+- **INTERPRETACIÓN:** es el refuerzo mínimo que cumple el criterio del tutor en el horizonte analizado.
+- **HIPÓTESIS PARA EL MODELO:** sustitución en la misma traza (líneas) o en la misma posición (trafos), sin trafos adicionales ni cambios de topología; el trafo nuevo conserva la tensión de cortocircuito en %. Implementado en `repotenciacion.py`; la red reforzada se guarda como una red más (`networks/cigre_mv_refuerzo_<año>`).
+- **JUSTIFICACIÓN:** método reproducible y de mínimo coste, con elementos normalizados.
+- **LIMITACIONES:** dimensiona para un solo horizonte, sin considerar que lo instalado en 2030 pueda quedarse corto en 2050; actúa solo por carga, no por tensión; un único día; no evalúa la seguridad N-1.
+
+### D17. Método de baterías (escenario 4)
+
+- **DECISIÓN:** optimización MILP (Pyomo + HiGHS) de ubicación, tamaño y operación horaria de las baterías sobre una red linealizada, con validación en flujo AC y re-linealización hasta cumplir el límite de carga del 80 %.
+- **FUENTE:** costes de D13 y D14; límites acordados con el tutor (V ±7 %, carga ≤ 80 %); el método es propio.
+- **INTERPRETACIÓN:** el MILP no admite el flujo AC; se aproxima la red por sensibilidades (dV/dP, carga/dP) calculadas con flujos AC por diferencias centradas, hora a hora.
+- **HIPÓTESIS PARA EL MODELO:**
+  1. **Tomas congeladas.** El punto de operación de cada hora se resuelve con regulación de tomas; las perturbaciones ±0,5 MW, con la toma fija en ese valor. Si no, un escalón de toma (1,5 %) se colaría en la sensibilidad.
+  2. **Carga con signo.** Se linealiza la parte activa de la carga, L\_P = L · P/S, y se limita |L\_P| ≤ √(80² − L\_Q²). El % de carga de pandapower (|I|) no sirve cuando la batería invierte el flujo: llegaba a errar 160 puntos.
+  3. **Márgenes** frente al error de linealización: 0,003 p.u. en tensión y 1 punto de carga (el modelo apunta al 79 %).
+  4. **Dos fases.** A: emplazamientos libres, re-linealizando alrededor de la operación obtenida. B: si los emplazamientos oscilan, se fijan los de la mejor iteración y solo se ajustan tamaño y operación.
+  5. **Violaciones estructurales.** Si el propio modelo lineal necesita holgura en el límite de carga, el problema no es de linealización sino de tamaño o número de emplazamientos, y el bucle se detiene.
+  6. **Candidatos y límites.** Nudos 1, 3, 5, 8, 10, 12 y 14. 2030: 2 emplazamientos, 5 MW / 20 MWh cada uno. 2050: 3 emplazamientos, 30 MW / 120 MWh, para medir la batería necesaria. Duración E/P de 1 a 4 h, rendimiento 0,95 en carga y descarga, SOC 10–90 % e igual al empezar y al acabar el día.
+- **JUSTIFICACIÓN:** es la formulación habitual para ubicar baterías con decisiones binarias; la validación AC comprueba que la solución cumple en la red real.
+- **LIMITACIONES:** la solución es óptima para el modelo lineal, no para el AC. Un solo día. La operación se optimiza con previsión perfecta y con el precio de ejemplo (`precio_ejemplo_24h.csv`), por lo que la batería también hace arbitraje: queda pendiente repetirlo con precio plano (D18).
+
+### D18. Coste para el operador de red y arbitraje
+
+- **DECISIÓN:** las alternativas se comparan por su coste anual equivalente para el operador de la red: inversión anualizada (D14) + O&M + degradación + Δ pérdidas de red. El arbitraje de las baterías se calcula aparte y no entra en ese total.
+- **FUENTE:** [Directiva (UE) 2019/944](https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX:32019L0944), art. 36: los gestores de redes de distribución no deben poseer, desarrollar, gestionar ni explotar instalaciones de almacenamiento. Excepción: componentes de red plenamente integrados, no usados para balance ni congestiones, con aprobación del regulador. Pendiente: leer las demás excepciones del apartado 2.
+- **INTERPRETACIÓN:** una distribuidora no puede ingresar por comprar barato y vender caro con la batería. Ese ingreso solo existiría si la batería la explota un tercero.
+- **HIPÓTESIS PARA EL MODELO:** Δ energía = coste de la energía comprada a la red de AT menos el del escenario sin actuar = Δ pérdidas de red + arbitraje. Las pérdidas de red se valoran al precio de cada hora; el arbitraje es el resto e incluye las pérdidas de conversión de la batería. Las cantidades del día se multiplican por 365. Implementado en `comparacion.py`.
+- **JUSTIFICACIÓN:** la pregunta del TFG es qué le cuesta a la red evitar el refuerzo; mezclar el arbitraje daría a las baterías un ingreso que la distribuidora no puede tener.
+- **LIMITACIONES:** el precio es de ejemplo y un día × 365 exagera el arbitraje (en 2030, 825 k€/año). El total con arbitraje se da solo como sensibilidad. La operación de la batería todavía se optimiza con ese precio (D17).
+
 ## 9. Limitaciones e incertidumbres
 
 La mayor incertidumbre no está en las fuentes, sino en trasladar cifras nacionales a una red concreta y, además, de prueba.
 
 1. **Red de prueba.** La CIGRE concentra cerca del 90 % de la carga en las barras de la subestación. Los resultados mostrarán sobre todo problemas en los trafos. Con la red real, el reparto entre trafos y líneas cambiará.
 2. **Perfiles sin fuente.** El perfil base actual está escrito a mano. Hasta sustituirlo por perfiles de REE, las formas horarias no tienen respaldo.
-3. **Incoherencia en la FV de partida.** El escenario base tiene 1 MW, pero con el criterio de D8 le corresponderían unos 8,6 MW. Conviene decidir con el tutor si se mantiene.
+3. **Incoherencia en la FV de partida.** El escenario base tiene 1 MW, pero con el criterio de D8 le corresponderían unos 7,6 MW. Conviene decidir con el tutor si se mantiene.
 4. **Objetivos frente a tendencia.** Las cifras del PNIEC son objetivos de política; el ritmo actual de VE y de autoconsumo va por detrás. Por eso hay que estudiar al menos una sensibilidad de tendencia.
 5. **2050 es exploratorio.** La demanda comercial/industrial (+60 %) y la FV (≈ 60 MW, fuente no oficial) pueden variar mucho. Los datos de TYNDP 2024 y JRC POTEnCIA para España quedan pendientes de descarga.
 6. **Modelo cuasi-estático.** Cada hora es un flujo de cargas independiente: no se modelan la dinámica de las tomas, los desequilibrios entre fases ni la red de baja tensión.
@@ -268,12 +353,12 @@ Cada hipótesis se traslada al modelo como un parámetro visible en el YAML del 
 | VE (D5, D6) | Cargas nuevas con `categoria` `ve_hogar` o `ve_trabajo`, en los nudos residenciales o comercial/industrial, en proporción a su carga. `p_ref_mw` = energía diaria / suma del perfil normalizado. cos φ = 1. |
 | Perfil VE (D7) | Columnas `ve_hogar` y `ve_trabajo` de `perfil_cargado.csv`, generadas por `scripts/perfil_ve.py` con semilla fija. |
 | FV (D8, D9) | sgen `type=PV` por nudo, repartiendo el total en proporción a la carga. Sigue `pv_factor` de pvlib. |
-| Escenarios | `escenario_2_2030.yaml` y `escenario_2_2050.yaml`, ambos con `perfil_cargado.csv`. Los valores calculados quedan escritos en el YAML para poder revisarlos. |
+| Escenarios | `sin_actuar_2030.yaml` y `sin_actuar_2050.yaml`, ambos con `perfil_cargado.csv`. Los valores calculados quedan escritos en el YAML para poder revisarlos. |
 | Simulación | Flujo de cargas AC hora a hora con regulación de tomas (`run_control`). No hace falta OPF: el escenario 2 diagnostica la red sin actuar sobre ella. |
 
 **Problemas que se buscarán**, en las 24 horas y en especial en la hora de punta de demanda y en la de máxima FV:
 
-- sobrecarga de trafos (> 100 %) y de líneas (> 100 % de `max_i_ka`);
+- sobrecarga de trafos (> 80 %) y de líneas (> 80 % de `max_i_ka`);
 - tensiones fuera de 0,93–1,07 p.u., solo en nudos de MT (el de 110 kV tiene la tensión fija);
 - **flujo inverso** en los trafos (P negativa en el lado de AT) y en cada línea;
 - toma del regulador en su tope (−9 o +9), señal de que la regulación ya no basta;
@@ -302,9 +387,81 @@ día de simulación y tabla resumen. Las fichas D1–D10 pueden ir a un anexo de
 
 ## 11. Resultados obtenidos
 
-Pendiente: el escenario 2 todavía no se ha simulado. Aquí se registrarán los \[Resultado\] de 2030 y 2050, con la fecha y la versión del código de cada simulación.
+&#91;Resultado\] Diagnóstico del 5 de octubre de 2026 (rama `feature/escenario-2`, día de verano, flujo AC con regulación de tomas), con el **límite de carga del 80 %** y `load_scaling` = 0,80. Sustituye a los resultados anteriores, calculados con el 100 % y 0,90.
 
-Para que el escenario 2 justifique planificar la red, debe mostrar al menos una violación de límites (carga o tensión) con las hipótesis centrales, y explicarse por su causa (punta con VE o exceso de FV). Si no aparece ninguna, se indicará así y se valorarán alternativas: el segundo día, la sensibilidad de recarga 100 % libre o el horizonte 2050.
+| Indicador | Base | 2030 | 2050 |
+| --- | --: | --: | --: |
+| Trafo 0-1, carga máxima | 79,4 % (20 h) | **94,2 %** (20 h) | **130,4 %** (6 h) |
+| Trafo 0-1, horas > 80 % | 0 | 3 | 15 |
+| Trafo 0-12, carga máxima | < 80 % | < 80 % | **107,6 %** (6 h; 12 h > 80 %) |
+| Líneas 1-2 y 2-3, carga máxima | 71,7 % | **85,6 % y 86,1 %** (20 h; 2 h > 80 %) | **123,0 % y 123,2 %** (6 h; 14 h > 80 %) |
+| Tensión mínima MT | 0,968 p.u. | 0,954 p.u. | 0,937 p.u. |
+| Tensión máxima MT | 1,026 p.u. | 1,025 p.u. | 1,026 p.u. |
+| Punta en la subestación | 35,9 MW (20 h) | 42,4 MW (20 h) | 59,3 MW (6 h) |
+| Flujo inverso en la subestación | no | no | 4 h (máx. 6,7 MW, 14 h) |
+| Toma en su tope | no | no | no |
+| Energía demandada (de ella VE) | 619,6 MWh (0) | 734,4 MWh (71,5) | 1.183,2 MWh (388,5) |
+| Energía FV | 6,7 MWh | 119,6 MWh | 362,0 MWh |
+| Pérdidas | 1,92 MWh (0,31 %) | 2,17 MWh (0,30 %) | 5,48 MWh (0,46 %) |
+
+- **2030 justifica planificar la red.** Con el límite del 80 %, en la punta de la tarde (19–21 h) se superan el trafo 0-1 (3 h, hasta 94,2 %) y las dos líneas de cabecera del alimentador 1 (2 h, hasta 86 %). Las tensiones quedan dentro de la banda y no hay flujo inverso.
+- **Consecuencia para el escenario 3:** con el criterio del 80 %, en 2030 ya hay líneas por encima del límite, así que la repotenciación de líneas tiene objeto en ese horizonte. El trafo 0-1 también lo supera y hay que resolverlo (refuerzo del trafo o baterías).
+- **2050 muestra un problema estructural.** Los dos trafos y las líneas de cabecera superan el 80 % durante buena parte del día; la hora peor es las 6 h, porque la recarga gestionada llena el valle sin tener en cuenta la red. Con la carga base reducida ya no aparecen subtensiones (mínimo 0,937 p.u.). A mediodía hay un flujo inverso moderado hacia AT.
+- **Ningún escenario muestra sobretensiones:** la nueva FV se concentra en las barras de la subestación (limitación de D9).
+
+**Escenario 3: red repotenciada (fase 8, método D16)**
+
+| Indicador | 2030 | 2050 |
+| --- | --: | --: |
+| Líneas 1-2 y 2-3 (2,82 y 4,42 km) | 145 A → HEPRZ1 1×150 Al | 145 A → HEPRZ1 1×150 Al |
+| Trafo 0-1 | 25 → 31,5 MVA | 25 → 50 MVA |
+| Trafo 0-12 | sin cambio | 25 → 40 MVA |
+| Inversión en líneas | 855.855 € | 855.855 € |
+| Inversión en trafos | 508.378 € | 1.452.510 € |
+| **Inversión total** | **1.364.233 €** | **2.308.365 €** |
+| Coste anual equivalente (40 años, 5 %, con O&M) | 102.059 €/año | 182.471 €/año |
+| Carga máxima tras el refuerzo (línea / trafo) | 46,9 % / 79,1 % | 67,0 % / 66,6 % |
+| Tensión MT | 0,988–1,025 p.u. | 0,973–1,025 p.u. |
+| Pérdidas del día | 1,39 MWh (0,19 %) | 3,03 MWh (0,26 %) |
+| Flujo inverso en la subestación | no | 4 h (máx. 6,8 MW), dentro de la capacidad |
+
+- **El refuerzo cumple el criterio del 80 %** en ambos horizontes, y además mejora las tensiones y reduce las pérdidas.
+- **Reparto del coste en 2030:** 63 % líneas y 37 % trafo. Si el escenario 3 se limitara a repotenciar líneas, el trafo 0-1 seguiría por encima del 80 % (94,2 %).
+- **Planificación por etapas:** los cables de 150 mm² de 2030 siguen bastando en 2050 (67 %), pero el trafo de 31,5 MVA no: habría que sustituirlo de nuevo por uno de 50 MVA. Instalar 50 MVA ya en 2030 costaría 806.950 € en lugar de 508.378 € (+298.572 €) y evitaría la segunda sustitución. Es una decisión de planificación para comentar con el tutor.
+- El flujo inverso de 2050 no es una violación: el trafo lo soporta. Se mantiene como dato para el escenario 4.
+
+**Escenario 4: baterías (fase 9, método D17)**
+
+&#91;Resultado\] Ejecución del 5 de octubre de 2026 (rama `feature/baterias`). En 2030 las baterías cumplen el 80 % en todas las horas; en 2050 no, ni con tres emplazamientos de hasta 30 MW / 120 MWh.
+
+| Horizonte | Baterías instaladas | Línea máx. | Trafo máx. | Horas con sobrecarga | Iteraciones |
+| --- | --- | --: | --: | --: | --- |
+| 2030 | Nudo 1: 5,0 MW / 13,9 MWh; nudo 5: 4,3 MW / 13,2 MWh | 79,5 % | 79,1 % | 0 | 4 de fase A + 1 de fase B |
+| 2050 | Nudo 1: 30,0 MW / 120,0 MWh; nudo 3: 16,3 MW / 65,3 MWh; nudo 12: 25,3 MW / 101,2 MWh | 87,5 % | 105,4 % | 14 | 1 (violación estructural) |
+
+- **Papel de cada batería en 2030:** la del nudo 1 (barra de MT) alivia el trafo 0-1; la del nudo 5, aguas abajo de las líneas 1-2 y 2-3, alivia esas líneas. La del nudo 1 queda en el límite de 5 MW.
+- **Por qué 2050 no se resuelve:** el trafo 0-1 supera el 80 % durante 15 h. La batería solo puede recargar en las otras 9 h y, al recargar, vuelve a acercar el trafo al límite. La del nudo 1 queda en sus dos límites (30 MW y 120 MWh).
+- **Efectos secundarios:** las baterías suben las pérdidas de 2030 de 2,17 a 2,81 MWh/día; en 2050 eliminan las 4 h de flujo inverso, porque absorben la FV del mediodía.
+- **Validación:** error lineal de tensión 0,007 p.u. (2030) tras la fase B; el balance de energía con `simulate_bess` cuadra (1e-16) y HiGHS y Gurobi dan el mismo objetivo.
+
+**Comparación: refuerzo frente a baterías (fase 10, D18)**
+
+&#91;Resultado\] En 2030 las dos alternativas cumplen el límite del 80 %, pero las baterías cuestan a la red unas 9 veces más que el refuerzo (656 frente a 73 k€/año). En 2050 el refuerzo cumple y las baterías no, con un coste 56 veces mayor. Datos de `results/comparacion/costes.csv` y `tecnico.csv`.
+
+| Alternativa | Inversión | Coste para la red | Con arbitraje (sensibilidad) | Línea / trafo máx. | Pérdidas | ¿Cumple el 80 %? |
+| --- | --: | --: | --: | --: | --: | --- |
+| Refuerzo 2030 | 1,36 M€ | 73 k€/año | 73 k€/año | 46,9 % / 79,1 % | 1,39 MWh/día | Sí |
+| Baterías 2030 | 5,40 M€ | 656 k€/año | −169 k€/año | 79,5 % / 79,1 % | 2,81 MWh/día | Sí |
+| Refuerzo 2050 | 2,31 M€ | 104 k€/año | 104 k€/año | 67,0 % / 66,6 % | 3,03 MWh/día | Sí |
+| Baterías 2050 | 52,84 M€ | 5.793 k€/año | 1.901 k€/año | 87,5 % / 105,4 % | 4,80 MWh/día | No (14 h) |
+
+Sin actuar: 2,17 MWh/día de pérdidas en 2030 y 5,48 en 2050.
+
+- **Desglose de las baterías de 2030:** 521 k€/año de inversión anualizada (15 años) y 136 k€/año de degradación; las pérdidas de red apenas cambian su coste (−1 k€/año), porque las pérdidas extra caen en horas baratas.
+- **Umbral de competitividad:** solo la degradación (136 k€/año) ya supera todo el coste del refuerzo (73 k€/año). Para igualarlo, las baterías de 2030 tendrían que costar unos 0,76 M€ en vez de 5,4 M€, unos 28 €/kWh.
+- **Arbitraje:** con el precio de ejemplo, el arbitraje haría las baterías de 2030 "rentables" (−169 k€/año). No es un ingreso al que pueda acceder la distribuidora (D18) y depende de un precio inventado × 365.
+- **Pendiente:** repetir el escenario 4 con precio plano, para que la batería actúe solo contra la congestión (menos ciclos y degradación); sensibilidades del coste de baterías (D13) y del día de invierno.
+- **Figuras:** `results/comparacion/figuras/` (01 curva del día · 02 carga máxima · 03 tensiones · 04 mapa de calor · 05 potencia en trafos · 06 tomas · 07 pérdidas · 08 costes).
 
 ## 12. Cambios realizados respecto a hipótesis anteriores
 
@@ -315,3 +472,13 @@ Para que el escenario 2 justifique planificar la red, debe mostrar al menos una 
 | 2026-10-02 | Perfil de demanda separado por categoría (residencial, comercial\_industrial) | Sustituye al factor único para todas las cargas |
 
 2026-10-02: se aplaza el día laborable de invierno; el escenario 2 se simula de momento con el día de verano del escenario base (21 de junio).
+
+2026-10-02: en 2050 la recarga en valle pasa de temporizadores que arrancan a las 00 h a recarga gestionada repartida en 00–08 h (perfil `ve_hogar_gestionada`). Con temporizadores, la recarga sumaba 142 MW a las 00 h y el flujo de cargas no convergía; además, no reflejaba la hipótesis D7 de recarga gestionada.
+
+2026-10-05: criterio del tutor — límite de carga del 80 % (antes 100 %) para líneas y trafos, con un 20 % de margen de operación e incertidumbre. Para que el caso base quede en torno al 80 %, `load_scaling` pasa de 0,90 a 0,80 (trafo 0-1 al 79,4 %). Con ese factor se recalculan la FV del escenario 2 (D8: 17,8 y ≈ 53,9 MW), la energía de recarga y los resultados de la sección 11. La demo del código conserva el 100 % como caso de referencia.
+
+2026-10-05: fase 8 — método de repotenciación (D16) y resultados del escenario 3 para 2030 y 2050 (sección 11).
+
+2026-10-05: fase 9 — método de baterías (D17): tomas congeladas en la linealización, carga de ramas con signo, margen de carga de 1 punto y bucle en dos fases. Costes de baterías de D13 en `defaults.yaml` (la demo conserva los de ejemplo). Resultados del escenario 4 para 2030 y 2050 (sección 11).
+
+2026-10-05: fase 10 — comparación de escenarios con coste para el operador de red y el arbitraje por separado (D18); tablas y figuras en `results/comparacion/` (sección 11).

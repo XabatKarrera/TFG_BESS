@@ -35,13 +35,13 @@ battery:
   soc_max: 0.90
   soc_initial: 0.50            # también se impone como SOC final
 
-costs:                         # costes de inversión anualizados y prorrateados a 1 día (ejemplo)
-  capex_energy_eur_per_mwh: 250000
-  capex_power_eur_per_mw: 120000
-  capex_fixed_eur_per_site: 50000
+costs:                         # baterías: D13 y D14 de docs/hipotesis_escenarios.md
+  capex_energy_eur_per_mwh: 160000   # D13: 128 €/kWh (BNEF 2025, Europa) + 25 % EPC
+  capex_power_eur_per_mw: 93750      # D13: 75 €/kW + 25 % EPC
+  capex_fixed_eur_per_site: 98014    # D13: posición MT blindada 24 kV (TI-102V, D12)
   lifetime_years: 15
-  discount_rate: 0.05
-  degradation_eur_per_mwh: 10  # coste por MWh descargado
+  discount_rate: 0.0658       # tasa de retribución financiera de la distribución 2026-2031 (CNMC, 22-12-2025)
+  degradation_eur_per_mwh: 33  # ≈ 160 €/kWh / (6.000 ciclos × 0,8 DoD): coherente con la inversión (auditoría)
   penalty_voltage_eur_per_pu_h: 50000
   penalty_loading_eur_per_percent_h: 500
 
@@ -49,6 +49,8 @@ linearization:
   perturbation_mw: 0.5         # diferencias centradas ±ΔP
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
   voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado
+  loading_margin_percent: 1.0   # puntos de carga: el modelo lineal apunta al 79 % para que el AC quede <= 80 %
+  workers: 0                   # procesos para linealizar y validar en AC: 0 = todos los núcleos, 1 = secuencial
 
 oltc:                          # cambiador de tomas en carga de la subestación (trafos con oltc=True en trafo.csv)
   enabled: true

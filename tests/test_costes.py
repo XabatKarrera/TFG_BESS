@@ -7,7 +7,7 @@ from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.costes import (annualized_cost, apply_cable, crf, line_reinforcement_cost,
                                   load_cable_catalog, trafo_cost)
 
-SC = load_scenario(PROJECT_ROOT / "config" / "scenarios" / "escenario_1_base.yaml")
+SC = load_scenario(PROJECT_ROOT / "config" / "scenarios" / "base.yaml")
 REINF = SC["reinforcement"]
 
 

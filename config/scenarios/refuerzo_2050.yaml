@@ -1,12 +1,12 @@
 # Escenario 3 — 2050: el escenario 2 con la red repotenciada (fase 8).
 #
-# Misma demanda, VE, FV y día que escenario_2_2050.yaml; solo cambia la red, generada con:
-#   python -m bess_research.repotenciacion --scenario config/scenarios/escenario_2_2050.yaml \
+# Misma demanda, VE, FV y día que sin_actuar_2050.yaml; solo cambia la red, generada con:
+#   python -m bess_research.repotenciacion --scenario config/scenarios/sin_actuar_2050.yaml \
 #       --out-network networks/cigre_mv_refuerzo_2050
-# Actuaciones y costes: results/escenario_2_2050/repotenciacion/acciones.csv
+# Actuaciones y costes: results/sin_actuar_2050/repotenciacion/acciones.csv
 
 scenario:
-  name: "escenario_3_2050"
+  name: "refuerzo_2050"
   description: "2050 con la red repotenciada (líneas y trafos <= 80 %)"
 
 network:
@@ -23,7 +23,7 @@ site:
 
 profiles:
   load: "profiles/perfil_cargado.csv"
-  price: "profiles/precio_ejemplo_24h.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
 
 demand_growth:
   residencial: 1.177

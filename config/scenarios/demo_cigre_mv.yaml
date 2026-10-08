@@ -35,3 +35,10 @@ oltc:                          # el demo conserva su caso de referencia sin regu
 
 limits:                        # la demo conserva su caso de referencia (tests fijados);
   loading_max_percent: 100.0   # los escenarios 1-4 usan el 80 % de config/defaults.yaml
+
+costs:                         # la demo conserva los costes de ejemplo (tests fijados);
+  capex_energy_eur_per_mwh: 250000   # los escenarios 1-4 usan D13 (config/defaults.yaml)
+  capex_power_eur_per_mw: 120000
+  capex_fixed_eur_per_site: 50000
+  discount_rate: 0.05
+  degradation_eur_per_mwh: 10
