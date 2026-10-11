@@ -32,3 +32,4 @@ results/figures/*
 data/euskalmet/raw/
 data/omie/raw/
 data/euskalmet/estaciones.json
+data/dft/*.csv
