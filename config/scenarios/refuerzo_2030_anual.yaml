@@ -2,7 +2,7 @@
 #
 # Mismas hipótesis que sin_actuar_2030.yaml (D1-D9: crecimiento, VE y FV de autoconsumo),
 # con los datos de base_2025.yaml:
-# - Demanda: perfiles REE 2025 + formas diarias de VE repetidas cada día (perfil_cargado_2025_anual.csv).
+# - Demanda: perfiles REE 2025 + recarga de VE de 8760 h (scripts/datos/ve_perfiles_anual.py) (perfil_cargado_2025_anual.csv).
 # - Precio OMIE 2025 como referencia (sin proyección a 2030).
 # - FV con irradiancia medida en Euskalmet Zorrotza.
 # - load_scaling 0,86, el calibrado del caso base anual.
