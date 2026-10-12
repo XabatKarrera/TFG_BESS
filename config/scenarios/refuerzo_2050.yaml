@@ -31,7 +31,7 @@ demand_growth:
 
 pv:
   buses: {5: 0.5, 10: 0.5}
-  new_total_mw: 52.9           # PROVISIONAL (DNV), sustituir por TYNDP
+  new_total_mw: 21.2           # D8: TYNDP 2024 DE 2050 (94,4 GW FV ES) x 25 % distribuida x 0,094 % - 1 MW existente
 
 ev:
   energy_share_residential: 0.71
