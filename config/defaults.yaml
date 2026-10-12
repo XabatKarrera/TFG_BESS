@@ -57,6 +57,7 @@ linearization:
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
   voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado
   loading_margin_percent: 1.0   # puntos de carga: el modelo lineal apunta al 79 % para que el AC quede <= 80 %
+  margin_only_where_needed: false   # true: el margen no obliga a bajar a un elemento que ya cumple (pendiente del tutor)
   workers: 0                   # procesos para linealizar y validar en AC: 0 = todos los núcleos, 1 = secuencial
 
 oltc:                          # cambiador de tomas en carga de la subestación (trafos con oltc=True en trafo.csv)

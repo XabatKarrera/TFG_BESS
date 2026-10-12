@@ -107,6 +107,12 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
         # Margen frente al error de linealización (como voltage_margin_pu), en puntos de carga
         lm = lmax - sc["linearization"].get("loading_margin_percent", 0.0)
         cap = np.sqrt(np.maximum(lm ** 2 - lin.loading_q0 ** 2, 0.0))
+        if sc["linearization"].get("margin_only_where_needed", False):
+            # El error de linealización es nulo en el punto de linealización: un elemento que ya cumple
+            # el límite no se obliga a bajar de su carga actual (sí se limita lo que suba).
+            cap_lim = np.sqrt(np.maximum(lmax ** 2 - lin.loading_q0 ** 2, 0.0))
+            l0 = np.abs(np.asarray(lin.loading_p0))
+            cap = np.where(l0 > cap_lim, cap, np.maximum(cap, np.minimum(l0, cap_lim)))
 
         def lp_expr(m, r, t):
             return lin.loading_p0[t, r] + sum(lin.dloading_p[t, r, c] * dp(m, c, t) for c in m.C)
