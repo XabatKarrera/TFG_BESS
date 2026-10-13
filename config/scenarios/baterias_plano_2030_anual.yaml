@@ -40,8 +40,8 @@ pv:
 ev:
   energy_share_residential: 0.145   # D5
   split:                            # D6/D7
-    ve_hogar_libre: 0.48
-    ve_hogar_valle: 0.32
+    ve_hogar_libre: 0.27
+    ve_hogar_valle: 0.53
     ve_trabajo: 0.20
 
 

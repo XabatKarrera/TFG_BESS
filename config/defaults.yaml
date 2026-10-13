@@ -47,7 +47,7 @@ costs:                         # baterías: D13 y D14 de docs/hipotesis_escenari
   discount_rate: 0.0658       # tasa de retribución financiera de la distribución 2026-2031 (CNMC, 22-12-2025)
   degradation_eur_per_mwh: 33  # ≈ 160 €/kWh / (6.000 ciclos × 0,8 DoD): coherente con la inversión (auditoría)
   # O&M fijo anual de las baterías, fracción del capex (NREL ATB, utility-scale battery
-  # storage: 2,5 %). Solo se aplica en comparacion.py, no en el dimensionado.
+  # storage: 2,5 %). Se aplica en la función objetivo (optimization.py) y en comparacion.py.
   om_pct_capex_year: 0.025
   penalty_voltage_eur_per_pu_h: 50000
   penalty_loading_eur_per_percent_h: 500
@@ -57,7 +57,8 @@ linearization:
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
   voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado
   loading_margin_percent: 1.0   # puntos de carga: el modelo lineal apunta al 79 % para que el AC quede <= 80 %
-  margin_only_where_needed: false   # true: el margen no obliga a bajar a un elemento que ya cumple (pendiente del tutor)
+  margin_only_where_needed: true    # el margen (error LinDistFlow) solo en elementos que lo necesitan;
+                                    # la solución final se valida en AC al 80 % como el refuerzo
   workers: 0                   # procesos para linealizar y validar en AC: 0 = todos los núcleos, 1 = secuencial
 
 oltc:                          # cambiador de tomas en carga de la subestación (trafos con oltc=True en trafo.csv)

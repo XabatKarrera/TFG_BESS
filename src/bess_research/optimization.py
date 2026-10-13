@@ -31,7 +31,10 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
 
     # Coste de inversión prorrateado al horizonte simulado: anualidad × (T·Δt / 8760 h).
     # Con 24 h es anualidad / 365 (como antes); con el año completo, la anualidad entera.
-    daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) * T * dt / 8760.0
+    # O&M fijo (fracción del capex al año, NREL ATB) sumado a la anualidad, igual que en
+    # comparacion.py: coste anual equivalente = capex × (anualidad + O&M).
+    om = float(cost.get("om_pct_capex_year", 0.0))
+    daily = (annuity_factor(cost["discount_rate"], cost["lifetime_years"]) + om) * T * dt / 8760.0
 
     m = pyo.ConcreteModel("bess_siting_sizing")
     m.C, m.T, m.B, m.R = pyo.RangeSet(0, C - 1), pyo.RangeSet(0, T - 1), pyo.RangeSet(0, B - 1), pyo.RangeSet(0, R - 1)

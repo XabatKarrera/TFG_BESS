@@ -27,7 +27,7 @@ profiles:
 
 demand_growth:
   residencial: 1.177
-  comercial_industrial: 1.60
+  comercial_industrial: 1.25
 
 pv:
   buses: {5: 0.5, 10: 0.5}
