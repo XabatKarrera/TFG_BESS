@@ -31,10 +31,11 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
 
     # Coste de inversión prorrateado al horizonte simulado: anualidad × (T·Δt / 8760 h).
     # Con 24 h es anualidad / 365 (como antes); con el año completo, la anualidad entera.
-    # O&M fijo (fracción del capex al año, NREL ATB) sumado a la anualidad, igual que en
-    # comparacion.py: coste anual equivalente = capex × (anualidad + O&M).
-    om = float(cost.get("om_pct_capex_year", 0.0))
-    daily = (annuity_factor(cost["discount_rate"], cost["lifetime_years"]) + om) * T * dt / 8760.0
+    horizon = T * dt / 8760.0
+    daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) * horizon
+    # O&M fijo (fracción del capex al año, NREL ATB), igual que en comparacion.py;
+    # va en una expresión aparte para no mezclarlo con la anualidad de la inversión.
+    om_daily = float(cost.get("om_pct_capex_year", 0.0)) * horizon
 
     m = pyo.ConcreteModel("bess_siting_sizing")
     m.C, m.T, m.B, m.R = pyo.RangeSet(0, C - 1), pyo.RangeSet(0, T - 1), pyo.RangeSet(0, B - 1), pyo.RangeSet(0, R - 1)
@@ -133,17 +134,20 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     m.p_grid = pyo.Expression(m.T, rule=lambda m, t: lin.p_grid0[t] + sum(lin.dp_grid[t, c] * dp(m, c, t) for c in m.C))
 
     energy_cost = sum(price[t] * m.p_grid[t] * dt for t in m.T)
-    capex = daily * sum(cost["capex_energy_eur_per_mwh"] * m.En[c] + cost["capex_power_eur_per_mw"] * m.Pn[c]
+    inversion = sum(cost["capex_energy_eur_per_mwh"] * m.En[c] + cost["capex_power_eur_per_mw"] * m.Pn[c]
                         + cost["capex_fixed_eur_per_site"] * m.y[c] for c in m.C)
+    capex = daily * inversion
+    om_cost = om_daily * inversion
     degradation = cost["degradation_eur_per_mwh"] * sum(m.Pdis[c, t] * dt for c in m.C for t in m.T)
     penalty = (cost["penalty_voltage_eur_per_pu_h"] * sum((m.sv_lo[b, t] + m.sv_hi[b, t]) * dt for b in m.B for t in m.T)
                + cost["penalty_loading_eur_per_percent_h"] * sum(m.sx[r, t] * dt for r in m.R for t in m.T))
 
     m.energy_cost = pyo.Expression(expr=energy_cost)
     m.capex_daily = pyo.Expression(expr=capex)
+    m.om_daily = pyo.Expression(expr=om_cost)
     m.degradation = pyo.Expression(expr=degradation)
     m.penalty = pyo.Expression(expr=penalty)
-    m.obj = pyo.Objective(expr=energy_cost + capex + degradation + penalty, sense=pyo.minimize)
+    m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty, sense=pyo.minimize)
     return m
 
 
