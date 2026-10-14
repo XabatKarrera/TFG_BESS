@@ -56,7 +56,7 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     flex = sc.get("flexibility") or {}
     flex_on = bool(flex.get("enabled", False))
     if flex_on:
-        flex_buses = {int(b) for b in flex.get("buses", lin.candidates)}
+        flex_buses = {int(b) for b in (flex.get("buses") or lin.candidates)}
         fuera = flex_buses - {int(b) for b in lin.candidates}
         if fuera:
             raise ValueError(f"flexibility.buses debe estar entre battery.candidate_buses; sobran {sorted(fuera)}")
