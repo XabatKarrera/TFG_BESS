@@ -90,16 +90,18 @@ SCENARIOS = [
     ("refuerzo", "Refuerzo", "refuerzo_{y}"),
     ("baterias", "Baterías (con arbitraje)", "baterias_{y}"),
     ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
+    ("baterias_hibrido", "Híbrido (trafos + baterías)", "baterias_hibrido_{y}"),
 ]
-BATTERIES = ("baterias", "baterias_plano")
-OPTIONAL = {"baterias", "baterias_plano"}   # se omiten si no hay resultados de project_bess
+BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido")
+HYBRIDS = ("baterias_hibrido",)   # red con los trafos de la repotenciación + baterías para las líneas
+OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
-         "baterias_plano": "#4a3aa7"}
-STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-"}
+         "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70"}
+STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-"}
 # "Sin actuar" se dibuja más ancha y por debajo: cuando otra línea coincide con ella
 # (p. ej. el refuerzo no cambia los flujos), sigue viéndose como un halo azul.
-WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2}
+WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2}
 CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima del límite
 
 
@@ -185,6 +187,18 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
         if key == "refuerzo":
             capex, om, life, degr = float(acts.capex_eur.sum()), float(acts.om_eur_year.sum()), reinf["lifetime_years"], 0.0
             detail = ", ".join(f"{r.nombre}: {r.antes} → {r.despues}" for r in acts.itertuples())
+        elif key in HYBRIDS:
+            design, op = runs[key]["design"], runs[key]["op"]
+            cb = battery_capex(design, costs)
+            tr = acts[acts["tipo"].astype(str).str.startswith("trafo")]
+            ct = float(tr.capex_eur.sum())
+            capex, life = cb + ct, f'{costs["lifetime_years"]}/{reinf["lifetime_years"]}'
+            inv_h = (annualized_cost(cb, 0.0, rate, costs["lifetime_years"])
+                     + annualized_cost(ct, 0.0, rate, reinf["lifetime_years"]))
+            om = cb * costs["om_pct_capex_year"] + float(tr.om_eur_year.sum())
+            degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * per_year)
+            detail = ", ".join([f"{r.nombre}: {r.antes} → {r.despues}" for r in tr.itertuples()]
+                               + [f"nudo {int(d.bus)}: {d.p_n_mw:.2f} MW / {d.e_n_mwh:.2f} MWh" for d in design.itertuples()])
         elif key in BATTERIES:
             design, op = runs[key]["design"], runs[key]["op"]
             capex, life = battery_capex(design, costs), costs["lifetime_years"]
@@ -193,7 +207,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             detail = ", ".join(f"nudo {int(d.bus)}: {d.p_n_mw:.1f} MW / {d.e_n_mwh:.1f} MWh" for d in design.itertuples())
         else:
             capex, om, life, degr, detail = 0.0, 0.0, 1, 0.0, ""
-        inv = annualized_cost(capex, 0.0, rate, life) if capex else 0.0
+        inv = inv_h if key in HYBRIDS else (annualized_cost(capex, 0.0, rate, life) if capex else 0.0)
         d_energy = energy[key] - energy["sin_actuar"]
         d_losses = losses_eur[key] - losses_eur["sin_actuar"]
         n_viol = violation_hours(t)
