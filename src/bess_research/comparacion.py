@@ -285,7 +285,7 @@ def _limit(ax, y, label, axis="y"):
 
 def _scenario_legend(ax, keys, loc="best"):
     handles = [Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k], label=LABEL[k]) for k in keys]
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.12), ncols=len(keys))
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.12), ncols=min(len(keys), 4))
 
 
 def _dia_punta(run: dict) -> int | None:
@@ -397,7 +397,7 @@ def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
     ax.set_xlabel("Nudo de MT")
     ax.set_ylabel("Tensión (p.u.)")
     ax.grid(axis="x", visible=False)
-    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=len(keys))
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=min(len(keys), 4))
     _title(fig, f"{year}: rango de tensión por nudo en el {periodo(runs)}",
            f"Cada barra va de la tensión mínima a la máxima {'del año' if periodo(runs) == 'año' else 'de las 24 h'}; banda gris = límites ±7 %")
     fig.tight_layout()
