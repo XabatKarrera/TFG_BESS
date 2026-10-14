@@ -91,17 +91,18 @@ SCENARIOS = [
     ("baterias", "Baterías (con arbitraje)", "baterias_{y}"),
     ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
     ("baterias_hibrido", "Híbrido (trafos + baterías)", "baterias_hibrido_{y}"),
+    ("baterias_hibrido_arbitraje", "Híbrido con arbitraje", "baterias_hibrido_arbitraje_{y}"),
 ]
-BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido")
-HYBRIDS = ("baterias_hibrido",)   # red con los trafos de la repotenciación + baterías para las líneas
-OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido"}   # se omiten si no hay resultados de project_bess
+BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje")
+HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje")   # red con los trafos de la repotenciación + baterías para las líneas
+OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
-         "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70"}
-STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-"}
+         "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70", "baterias_hibrido_arbitraje": "#7fbf3f"}
+STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-", "baterias_hibrido_arbitraje": "--"}
 # "Sin actuar" se dibuja más ancha y por debajo: cuando otra línea coincide con ella
 # (p. ej. el refuerzo no cambia los flujos), sigue viéndose como un halo azul.
-WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2}
+WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2, "baterias_hibrido_arbitraje": 2}
 CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima del límite
 
 
