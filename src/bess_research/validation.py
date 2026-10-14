@@ -20,7 +20,7 @@ def _ac_hour(args) -> tuple[dict, np.ndarray, np.ndarray]:
     n = network_at(net, profiles, t)
     if op_t is not None:
         for _, r in op_t.iterrows():
-            p = r.p_charge_mw - r.p_discharge_mw
+            p = r.p_charge_mw - r.p_discharge_mw - getattr(r, "p_flex_mw", 0.0)
             if abs(p) > 1e-9:
                 pp.create_storage(n, bus=int(r.bus), p_mw=p, max_e_mwh=0.0, name=f"BESS_{int(r.bus)}")
     run_ac(n)

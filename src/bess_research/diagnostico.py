@@ -137,7 +137,7 @@ def diagnose(scenario: dict, out_dir: Path | None = None,
         for _, r in operation.iterrows():
             k = pos.get(r.time)
             if k is not None:
-                ops[k].append((int(r.bus), r.p_charge_mw - r.p_discharge_mw))
+                ops[k].append((int(r.bus), r.p_charge_mw - r.p_discharge_mw - getattr(r, "p_flex_mw", 0.0)))
 
     tasks = [(net, prof, t, ops[t], mv, is_ev, cats, v_min, v_max, l_max) for t in range(len(prof))]
     results = map_hours(_diagnose_hour, tasks, workers)

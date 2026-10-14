@@ -52,6 +52,12 @@ costs:                         # baterías: D13 y D14 de docs/hipotesis_escenari
   penalty_voltage_eur_per_pu_h: 50000
   penalty_loading_eur_per_percent_h: 500
 
+flexibility:                   # flexibilidad de demanda: reducción de carga con coste (mercados de flexibilidad)
+  enabled: false               # true en los escenarios que la usan; con false no se crea la variable
+  price_eur_mwh: 200           # coste por MWh reducido (barrido en sensibilidad)
+  max_mw: 0.0                  # tope de reducción por nudo y hora
+  # buses: [5, 8, 10]          # nudos donde se ofrece (por defecto, todos los candidatos de battery)
+
 linearization:
   perturbation_mw: 0.5         # diferencias centradas ±ΔP
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones

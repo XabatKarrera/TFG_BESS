@@ -51,6 +51,17 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     # Operación
     m.Pch = pyo.Var(m.C, m.T, bounds=(0, pmax))
     m.Pdis = pyo.Var(m.C, m.T, bounds=(0, pmax))
+    # Flexibilidad de demanda (opcional): reducción de carga en nudos candidatos, con coste por MWh.
+    # Para la red equivale a una inyección en el nudo; no pasa por la batería.
+    flex = sc.get("flexibility") or {}
+    flex_on = bool(flex.get("enabled", False))
+    if flex_on:
+        flex_buses = {int(b) for b in flex.get("buses", lin.candidates)}
+        fuera = flex_buses - {int(b) for b in lin.candidates}
+        if fuera:
+            raise ValueError(f"flexibility.buses debe estar entre battery.candidate_buses; sobran {sorted(fuera)}")
+        flex_max = float(flex["max_mw"])
+        m.Pflex = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, flex_max if int(lin.candidates[c]) in flex_buses else 0.0))
     # Binarias horarias de carga/descarga: opcionales (battery.relax_complementarity)
     relax = bool(bat.get("relax_complementarity", False))
     if not relax:
@@ -66,7 +77,7 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     m.sx = pyo.Var(m.R, m.T, domain=pyo.NonNegativeReals)
 
     def p_net(m, c, t):  # inyección neta a la red (descarga positiva)
-        return m.Pdis[c, t] - m.Pch[c, t]
+        return m.Pdis[c, t] - m.Pch[c, t] + (m.Pflex[c, t] if flex_on else 0)
 
     # Inversión
     m.max_sites = pyo.Constraint(expr=sum(m.y[c] for c in m.C) <= bat["max_sites"])
@@ -147,7 +158,12 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
     m.om_daily = pyo.Expression(expr=om_cost)
     m.degradation = pyo.Expression(expr=degradation)
     m.penalty = pyo.Expression(expr=penalty)
-    m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty, sense=pyo.minimize)
+    # Coste para la red: el precio de la flexibilidad. La energía no consumida la habría comprado el
+    # cliente, no la red, así que se neutraliza su "ahorro" en energy_cost sumando el precio horario.
+    flex_cost = (sum((float(flex["price_eur_mwh"]) + price[t]) * m.Pflex[c, t] * dt
+                     for c in m.C for t in m.T)) if flex_on else 0.0
+    m.flex_cost = pyo.Expression(expr=flex_cost)
+    m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty + flex_cost, sense=pyo.minimize)
     return m
 
 
@@ -206,9 +222,15 @@ def solve(m: pyo.ConcreteModel, solver: str = "appsi_highs", mip_gap: float = 1e
     return {"solver": solver, "termination": str(tc), "objective_eur": pyo.value(m.obj), "gap": gap}
 
 
+def _pnet_value(m: pyo.ConcreteModel, c, t) -> float:
+    """Inyección neta de un candidato en una hora: descarga − carga + reducción de demanda."""
+    v = pyo.value(m.Pdis[c, t] - m.Pch[c, t])
+    return v + pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else v
+
+
 def net_injections(m: pyo.ConcreteModel) -> np.ndarray:
     """Inyección neta [T, C] de la solución (descarga positiva)."""
-    return np.array([[pyo.value(m.Pdis[c, t] - m.Pch[c, t]) for c in m.C] for t in m.T])
+    return np.array([[_pnet_value(m, c, t) for c in m.C] for t in m.T])
 
 
 def extract(m: pyo.ConcreteModel, lin: Linearization, profiles: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -231,6 +253,7 @@ def extract(m: pyo.ConcreteModel, lin: Linearization, profiles: pd.DataFrame) ->
                     "bus": lin.candidates[c],
                     "p_charge_mw": pyo.value(m.Pch[c, t]),
                     "p_discharge_mw": pyo.value(m.Pdis[c, t]),
+                    "p_flex_mw": pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else 0.0,
                     "energy_start_mwh": pyo.value(m.E[c, t]),
                     "energy_end_mwh": pyo.value(m.E[c, t + 1]),
                     "soc_end": pyo.value(m.E[c, t + 1]) / en if en > 1e-9 else np.nan,
@@ -246,7 +269,7 @@ def linear_voltages(m: pyo.ConcreteModel, lin: Linearization) -> np.ndarray:
     T, B = lin.v0.shape
     out = lin.v0.copy()
     for t in range(T):
-        pnet = np.array([pyo.value(m.Pdis[c, t] - m.Pch[c, t]) for c in m.C])
+        pnet = np.array([_pnet_value(m, c, t) for c in m.C])
         out[t] += lin.dv[t] @ (pnet - lin.p_ref[t])
     return out
 
