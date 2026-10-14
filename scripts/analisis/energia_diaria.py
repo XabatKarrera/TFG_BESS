@@ -17,6 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("carpeta", type=Path)
 ap.add_argument("--lim", type=float, default=80.0)
 ap.add_argument("--eta", type=float, default=0.9)
+ap.add_argument("--elemento", default=None, help="elemento de la figura (por defecto, el de más días imposibles)")
 a = ap.parse_args()
 
 df = pd.concat([
@@ -41,7 +42,7 @@ print(res.to_string())
 out = a.carpeta / "energia_diaria.csv"
 d.to_csv(out, index=False)
 
-peor = res.index[0]
+peor = a.elemento or res.index[0]
 x = d[d["nombre"] == peor]
 fig, ax = plt.subplots(figsize=(10, 4))
 ax.plot(x["dia"], x["exceso"], label="Exceso a desplazar S (%·h)")
@@ -50,5 +51,6 @@ ax.fill_between(x["dia"], x["hueco"], x["exceso"], where=x["imposible"], color="
                 label="Días imposibles para cualquier batería")
 ax.set_xlabel("Día del año"); ax.set_ylabel("%·h"); ax.set_title(f"{peor}: energía diaria frente al límite del {a.lim:.0f} %")
 ax.legend(); fig.tight_layout()
-fig.savefig(a.carpeta / "energia_diaria.png", dpi=150)
-print(f"\nDetalle diario: {out}\nFigura: {a.carpeta / 'energia_diaria.png'}")
+nombre_fig = "energia_diaria" + (f"_{peor.replace(' ', '_')}" if a.elemento else "") + ".png"
+fig.savefig(a.carpeta / nombre_fig, dpi=150)
+print(f"\nDetalle diario: {out}\nFigura: {a.carpeta / nombre_fig}")
