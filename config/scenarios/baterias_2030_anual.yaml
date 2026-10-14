@@ -62,5 +62,4 @@ costs:
   penalty_loading_eur_per_percent_h: 100000   # anual: con 500 era más barato violar el límite que invertir
 
 linearization:
-  margin_only_where_needed: false   # con margen solo donde hace falta oscilaba entre los nudos 1 y 5
-                                    # sin cumplir el 80 % en AC; mismo criterio final que el resto
+  loading_margin_percent: 2.5   # igual que baterias_plano: error de linealización anual observado ~2 puntos
