@@ -12,7 +12,7 @@ scenario:
   description: "2030 híbrido: trafo 0-1 a 31,5 MVA + BESS para las líneas 1-2 y 2-3 (límite 80 %)"
 
 network:
-  folder: "networks/cigre_mv_trafos_2030_anual"
+  folder: "networks/cigre_mv_2030_solo_trafo"
   load_scaling: 0.86
 
 time:

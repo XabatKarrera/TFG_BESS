@@ -9,7 +9,7 @@ scenario:
   description: "2050 con la red repotenciada (líneas y trafos <= 80 %), año completo"
 
 network:
-  folder: "networks/cigre_mv_refuerzo_2050_anual"
+  folder: "networks/cigre_mv_2050_refuerzo"
   load_scaling: 0.86
 
 time:

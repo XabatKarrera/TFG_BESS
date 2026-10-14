@@ -2,7 +2,7 @@
 #
 # Misma demanda, VE, FV y día que sin_actuar_2050.yaml; solo cambia la red, generada con:
 #   python -m bess_research.repotenciacion --scenario config/scenarios/sin_actuar_2050.yaml \
-#       --out-network networks/cigre_mv_refuerzo_2050
+#       --out-network networks/cigre_mv_2050_refuerzo_dia
 # Actuaciones y costes: results/sin_actuar_2050/repotenciacion/acciones.csv
 
 scenario:
@@ -10,7 +10,7 @@ scenario:
   description: "2050 con la red repotenciada (líneas y trafos <= 80 %)"
 
 network:
-  folder: "networks/cigre_mv_refuerzo_2050"
+  folder: "networks/cigre_mv_2050_refuerzo_dia"
   load_scaling: 0.80
 
 time:

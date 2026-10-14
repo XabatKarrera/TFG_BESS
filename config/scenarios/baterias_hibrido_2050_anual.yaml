@@ -9,7 +9,7 @@ scenario:
   description: "2050 híbrido: trafos 0-1 y 0-12 a 50 MVA + BESS para las líneas (límite 80 %)"
 
 network:
-  folder: "networks/cigre_mv_trafos_2050_anual"
+  folder: "networks/cigre_mv_2050_solo_trafos"
   load_scaling: 0.86
 
 time:
