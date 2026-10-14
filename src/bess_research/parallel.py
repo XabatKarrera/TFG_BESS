@@ -60,4 +60,7 @@ def map_hours(func, tasks: list, workers=1) -> list:
     n = min(resolve_workers(workers), len(tasks))
     if n <= 1:
         return [func(t) for t in tasks]
-    return list(_pool(n).map(func, tasks))
+    # En lotes: pickle guarda una sola vez por lote los objetos que comparten las tareas (la red,
+    # los perfiles), en lugar de serializarlos en cada hora (8760 veces con el año completo).
+    chunk = max(1, len(tasks) // (4 * n))
+    return list(_pool(n).map(func, tasks, chunksize=chunk))
