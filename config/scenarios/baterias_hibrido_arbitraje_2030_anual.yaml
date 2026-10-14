@@ -62,4 +62,5 @@ costs:
   penalty_loading_eur_per_percent_h: 100000   # anual: con 500 era más barato violar el límite que invertir
 
 linearization:
+  workers: 8                   # limita la memoria (con todos los núcleos se colgó el equipo)
   loading_margin_percent: 2.5   # igual que baterias_plano: error de linealización anual observado ~2 puntos
