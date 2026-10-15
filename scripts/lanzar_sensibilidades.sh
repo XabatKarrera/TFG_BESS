@@ -8,8 +8,11 @@ for B in 10 25 50; do rep sin_actuar_2030_anual_B$B cigre_mv_2030_refuerzo_B$B; 
 rep sin_actuar_2030_anual_ve_libre cigre_mv_2030_refuerzo_ve_libre
 rep sin_actuar_2050_anual_ci160 cigre_mv_2050_refuerzo_ci160
 for B in 10 25 50; do bat baterias_plano_2030_anual_B$B; bat baterias_hibrido_2030_anual_B$B; done
-bat baterias_plano_2030_anual_ve_libre
+# bat baterias_plano_2030_anual_ve_libre   # cortada: no cabe en 2 x 5 MW / 20 MWh
 bat baterias_plano_2030_anual_margen_total
 # Flexibilidad de demanda 2050 (híbrido con trafos a 50 MVA): barrido de precio y combinada con baterías
 for p in 50 100 200; do bat flex_hibrido_2050_anual_p$p; done
 bat flex_bat_hibrido_2050_anual_p100
+# B en 2050: refuerzo y flexibilidad
+for B in 10 25 50; do rep sin_actuar_2050_anual_B$B cigre_mv_2050_refuerzo_B$B; done
+bat flex_hibrido_2050_anual_p25_B50
