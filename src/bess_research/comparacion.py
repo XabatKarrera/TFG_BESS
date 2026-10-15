@@ -647,11 +647,17 @@ def fig_costes(costs: pd.DataFrame) -> Path:
              ("degradacion_eur_anio", "Degradación", "#9ec5f4"),
              ("delta_perdidas_eur_anio", "Δ pérdidas de red", "#c3c2b7")]
     years = list(dict.fromkeys(d.anio))
-    fig, axes = plt.subplots(1, len(years), figsize=(5.4 * len(years), 4.6), squeeze=False)
+    nmax = max(int((d.anio == y).sum()) for y in years)   # ancho según el nº de alternativas
+    fig, axes = plt.subplots(1, len(years), figsize=(max(5.4, 1.3 * nmax) * len(years), 4.6), squeeze=False)
     for ax, y in zip(axes[0], years):
         dy = d[d.anio == y].reset_index(drop=True)
         x = np.arange(len(dy))
         for i, r in dy.iterrows():
+            if not r.resuelve:   # no cumple el 80 %: su coste no es comparable y aplastaría la escala
+                ax.annotate("No factible\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
+                            + " k€/año)", (x[i], 0), xytext=(0, 6), textcoords="offset points",
+                            ha="center", va="bottom", fontsize=8, color=INK2, style="italic")
+                continue
             up = down = 0.0
             for col, _, color in comps:
                 v = r[col] / 1e3
