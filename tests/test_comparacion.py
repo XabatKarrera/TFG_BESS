@@ -57,3 +57,35 @@ def test_diagnose_con_baterias_resta_la_descarga_en_la_subestacion(monkeypatch):
     assert h.bess_mw.tolist() == pytest.approx([0.0, 3.0])
     assert h.p_subestacion_mw[0] - h.p_subestacion_mw[1] == pytest.approx(3.0, abs=0.05)
     assert h.demanda_residencial_mw.tolist() == pytest.approx([8.0, 8.0])
+
+
+def test_flexibilidad_por_hora_suma_nudos_y_alinea_con_el_horizonte():
+    from bess_research.comparacion import flex_mw_per_hour
+    idx = pd.date_range("2025-01-01", periods=3, freq="1h", tz="UTC")
+    op = pd.DataFrame({"time": [idx[1], idx[1], idx[2]], "bus": [5, 8, 5], "p_flex_mw": [0.5, 0.25, 1.0]})
+    assert flex_mw_per_hour(op, idx).tolist() == pytest.approx([0.0, 0.75, 1.0])
+    assert flex_mw_per_hour(None, idx).tolist() == [0.0, 0.0, 0.0]
+    assert flex_mw_per_hour(op.drop(columns="p_flex_mw"), idx).tolist() == [0.0, 0.0, 0.0]
+
+
+def test_flexibilidad_fuera_del_horizonte_da_error():
+    from bess_research.comparacion import flex_mw_per_hour
+    idx = pd.date_range("2025-01-01", periods=2, freq="1h", tz="UTC")
+    op = pd.DataFrame({"time": [idx[0] + pd.Timedelta(hours=5)], "bus": [5], "p_flex_mw": [1.0]})
+    with pytest.raises(ValueError, match="fuera del horizonte"):
+        flex_mw_per_hour(op, idx)
+
+
+def test_resultados_sin_baterias_conservan_los_nudos_con_flexibilidad(tmp_path, monkeypatch):
+    """Sin baterías instaladas, la operación de los nudos con flexibilidad no debe perderse."""
+    from bess_research import comparacion
+    d = tmp_path / "flex_x_2050"
+    d.mkdir()
+    pd.DataFrame({"bus": [5, 8], "installed": [0, 0], "p_n_mw": [0.0, 0.0],
+                  "e_n_mwh": [0.0, 0.0]}).to_csv(d / "design.csv", index=False)
+    pd.DataFrame({"time": [0, 0, 0], "bus": [5, 8, 10], "p_charge_mw": [0.0] * 3,
+                  "p_discharge_mw": [0.0] * 3, "p_flex_mw": [0.3, 0.0, 0.0]}).to_parquet(d / "bess_operation.parquet")
+    monkeypatch.setattr(comparacion, "RESULTS", tmp_path)
+    design, op = comparacion.load_battery_results("2050", "flex_x_{y}")
+    assert design.empty
+    assert op.bus.tolist() == [5]

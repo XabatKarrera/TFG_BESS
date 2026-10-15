@@ -12,6 +12,10 @@ los cuatro escenarios con el mismo código (``diagnostico.diagnose``):
 - **Baterías sin arbitraje** (``baterias_plano_<año>``): igual, pero optimizadas con un precio
   constante, de modo que la batería solo actúa contra la congestión. Es el caso de la
   distribuidora (D18). Si no se ha ejecutado, se omite con un aviso.
+- **Híbrido con flexibilidad** (``flex_hibrido_<año>_p25``): trafos de la repotenciación y
+  reducción de demanda contratada aguas abajo (D30). Coste para la red = trafos + pago por
+  flexibilidad (precio del escenario × MWh reducidos). La energía que el cliente deja de
+  consumir no es ahorro de la red: se neutraliza en Δ energía.
 
 Coste anual equivalente de cada alternativa (D14 de docs/hipotesis_escenarios.md), desde
 el punto de vista del operador de la red de distribución:
@@ -92,17 +96,21 @@ SCENARIOS = [
     ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
     ("baterias_hibrido", "Híbrido (trafos + baterías)", "baterias_hibrido_{y}"),
     ("baterias_hibrido_arbitraje", "Híbrido con arbitraje", "baterias_hibrido_arbitraje_{y}"),
+    ("flex_hibrido", "Híbrido con flexibilidad", "flex_hibrido_{y}_p25"),
 ]
-BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje")
-HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje")   # red con los trafos de la repotenciación + baterías para las líneas
-OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje"}   # se omiten si no hay resultados de project_bess
+BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido")
+HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido")   # trafos de la repotenciación + baterías o flexibilidad para las líneas
+OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
-         "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70", "baterias_hibrido_arbitraje": "#7fbf3f"}
-STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-", "baterias_hibrido_arbitraje": "--"}
+         "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70", "baterias_hibrido_arbitraje": "#7fbf3f",
+         "flex_hibrido": "#b8860b"}
+STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-", "baterias_hibrido_arbitraje": "--",
+         "flex_hibrido": "-."}
 # "Sin actuar" se dibuja más ancha y por debajo: cuando otra línea coincide con ella
 # (p. ej. el refuerzo no cambia los flujos), sigue viéndose como un halo azul.
-WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2, "baterias_hibrido_arbitraje": 2}
+WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2, "baterias_hibrido_arbitraje": 2,
+         "flex_hibrido": 2}
 CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima del límite
 
 
@@ -120,7 +128,9 @@ def load_battery_results(year: str, stem: str = "baterias_{y}") -> tuple[pd.Data
     design = pd.read_csv(files[0])
     design = design[design.installed == 1].reset_index(drop=True)
     op = pd.read_parquet(files[1])
-    return design, op[op.bus.isin(design.bus)]
+    # Nudos con batería instalada + nudos con flexibilidad de demanda (aunque no tengan batería)
+    flex = op.loc[op["p_flex_mw"] > 1e-9, "bus"].unique() if "p_flex_mw" in op else []
+    return design, op[op.bus.isin(design.bus) | op.bus.isin(flex)]
 
 
 def run_scenarios(year: str) -> dict[str, dict]:
@@ -162,6 +172,22 @@ def violation_hours(tables: dict) -> int:
                + tables["nudos"].subtension.sum() + tables["nudos"].sobretension.sum())
 
 
+def flex_mw_per_hour(op: pd.DataFrame | None, index) -> np.ndarray:
+    """Reducción de demanda por flexibilidad en cada hora (MW, suma de nudos), alineada con ``index``."""
+    out = np.zeros(len(index))
+    if op is None or "p_flex_mw" not in op or not len(op):
+        return out
+    pos = {ts: k for k, ts in enumerate(index)}
+    for ts, v in op.groupby("time").p_flex_mw.sum().items():
+        k = pos.get(ts)
+        if k is None:
+            if abs(v) > 1e-9:
+                raise ValueError(f"Flexibilidad en una hora fuera del horizonte simulado: {ts}")
+            continue
+        out[k] += v
+    return out
+
+
 def cost_table(year: str, runs: dict) -> pd.DataFrame:
     """Coste anual equivalente de "sin actuar", refuerzo y cada variante de baterías (€/año).
 
@@ -177,7 +203,16 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     # también en las baterías optimizadas con precio plano: el precio plano es una señal para la
     # optimización, no el precio al que la red compra la energía.
     price = runs["sin_actuar"]["profiles"].price_eur_mwh.to_numpy()
-    energy = {k: energy_cost_day(runs[k]["tables"]["horas"], price, dt) * per_year for k in keys}
+    # Flexibilidad de demanda (D30): la energía que el cliente deja de consumir NO es ahorro de la
+    # red (la habría pagado él): se suma de vuelta a la energía para que no aparezca como arbitraje.
+    # Las pérdidas se miden aparte (perdidas_mw) y no se ven afectadas. El pago al proveedor
+    # (precio del escenario × MWh reducidos) es un coste de la red: flexibilidad_eur_anio.
+    flex_mw = {k: flex_mw_per_hour(runs[k].get("op"), runs[k]["profiles"].index) for k in keys}
+    flex_mwh = {k: float(flex_mw[k].sum() * dt * per_year) for k in keys}
+    flex_pay = {k: float((runs[k]["sc"].get("flexibility") or {}).get("price_eur_mwh", 0.0)) * flex_mwh[k]
+                for k in keys}
+    energy = {k: (energy_cost_day(runs[k]["tables"]["horas"], price, dt)
+                  + float((price * flex_mw[k] * dt).sum())) * per_year for k in keys}
     losses_eur = {k: float((price * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * per_year
                   for k in keys}
 
@@ -199,7 +234,9 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             om = cb * costs["om_pct_capex_year"] + float(tr.om_eur_year.sum())
             degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * per_year)
             detail = ", ".join([f"{r.nombre}: {r.antes} → {r.despues}" for r in tr.itertuples()]
-                               + [f"nudo {int(d.bus)}: {d.p_n_mw:.2f} MW / {d.e_n_mwh:.2f} MWh" for d in design.itertuples()])
+                               + [f"nudo {int(d.bus)}: {d.p_n_mw:.2f} MW / {d.e_n_mwh:.2f} MWh" for d in design.itertuples()]
+                               + ([f"flexibilidad: {flex_mwh[key]:.0f} MWh/año, pico {flex_mw[key].max():.2f} MW"]
+                                  if flex_mwh[key] > 0 else []))
         elif key in BATTERIES:
             design, op = runs[key]["design"], runs[key]["op"]
             capex, life = battery_capex(design, costs), costs["lifetime_years"]
@@ -218,8 +255,9 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             "inversion_anualizada_eur_anio": inv, "om_eur_anio": om, "degradacion_eur_anio": degr,
             "energia_eur_anio": energy[key], "delta_energia_eur_anio": d_energy,
             "delta_perdidas_eur_anio": d_losses, "arbitraje_eur_anio": d_energy - d_losses,
-            "coste_anual_red_eur_anio": inv + om + degr + d_losses,
-            "coste_anual_con_arbitraje_eur_anio": inv + om + degr + d_energy,
+            "flexibilidad_mwh_anio": flex_mwh[key], "flexibilidad_eur_anio": flex_pay[key],
+            "coste_anual_red_eur_anio": inv + om + degr + d_losses + flex_pay[key],
+            "coste_anual_con_arbitraje_eur_anio": inv + om + degr + d_energy + flex_pay[key],
             "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * per_year),
             "carga_max_pct": float(max(t["lineas"].carga_pct.max(), t["trafos"].carga_pct.max())),
             "horas_elemento_con_violacion": n_viol, "resuelve": n_viol == 0,
@@ -645,6 +683,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
     comps = [("inversion_anualizada_eur_anio", "Inversión anualizada", "#104281"),
              ("om_eur_anio", "O&M", "#3987e5"),
              ("degradacion_eur_anio", "Degradación", "#9ec5f4"),
+             ("flexibilidad_eur_anio", "Pago por flexibilidad", "#eda100"),
              ("delta_perdidas_eur_anio", "Δ pérdidas de red", "#c3c2b7")]
     years = list(dict.fromkeys(d.anio))
     nmax = max(int((d.anio == y).sum()) for y in years)   # ancho según el nº de alternativas
@@ -690,7 +729,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.01, 1.0), bbox_transform=_header(fig, -2),
                ncols=3)
     rate = float(costs.tasa_descuento.iloc[0]) * 100
-    _title(fig, "Coste anual equivalente: refuerzo frente a baterías",
+    _title(fig, "Coste anual equivalente: refuerzo, baterías y flexibilidad",
            f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
            + ": red 40 años, baterías 15 años; horizonte simulado escalado a un año. Escalas distintas por año")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
@@ -729,9 +768,9 @@ def main(years=("2030", "2050"), sufijo: str = "") -> dict:
     print(tech.drop(columns="clave").round(3).to_string(index=False))
     print("\nCoste anual equivalente (€/año):")
     show = costs[["anio", "alternativa", "inversion_eur", "inversion_anualizada_eur_anio", "om_eur_anio",
-                  "degradacion_eur_anio", "delta_perdidas_eur_anio", "coste_anual_red_eur_anio",
+                  "degradacion_eur_anio", "flexibilidad_eur_anio", "delta_perdidas_eur_anio", "coste_anual_red_eur_anio",
                   "arbitraje_eur_anio", "coste_anual_con_arbitraje_eur_anio", "horas_elemento_con_violacion"]].copy()
-    show.columns = ["año", "alternativa", "inversión", "inv. anualiz.", "O&M", "degradación", "Δ pérdidas",
+    show.columns = ["año", "alternativa", "inversión", "inv. anualiz.", "O&M", "degradación", "flexibilidad", "Δ pérdidas",
                     "COSTE RED", "arbitraje", "con arbitraje", "violaciones"]
     print(show.round(0).to_string(index=False))
     for r in costs[costs.detalle != ""].itertuples():
