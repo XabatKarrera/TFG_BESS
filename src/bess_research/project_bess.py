@@ -74,7 +74,7 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
     it = 0
     while True:
         it += 1
-        m = build_model(lin, profiles, sc)
+        m = build_model(lin, profiles, sc, net=net)
         if fixed is not None:
             fix_sites(m, lin, fixed)
         sol = solve(m, sc.get("solver", {}).get("name", "appsi_highs"), sc.get("solver", {}).get("mip_gap", 1e-4), sc.get("solver", {}).get("time_limit_s", 120), sc.get("solver", {}).get("tee", False))
@@ -175,14 +175,14 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     so = sc.get("solver", {})
     so_args = (so.get("mip_gap", 1e-4), so.get("time_limit_s", 120), so.get("tee", False))
     if solvers["gurobi_direct"] and so.get("name", "appsi_highs") != "gurobi_direct":
-        mg = build_model(lin, profiles, sc)
+        mg = build_model(lin, profiles, sc, net=net)
         if best["fixed"] is not None:
             fix_sites(mg, lin, best["fixed"])
         gurobi_obj = solve(mg, "gurobi_direct", *so_args)["objective_eur"]
         print(f"[4] Gurobi: objetivo={gurobi_obj:.1f} EUR (HiGHS: {sol['objective_eur']:.1f})")
 
     # Caso sin baterías con el mismo modelo lineal (referencia de coste)
-    mb = build_model(lin0, profiles, sc)
+    mb = build_model(lin0, profiles, sc, net=net)
     fix_no_battery(mb)
     base_obj = solve(mb, so.get("name", "appsi_highs"), *so_args)["objective_eur"]
 

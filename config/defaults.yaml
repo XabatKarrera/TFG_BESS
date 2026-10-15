@@ -57,6 +57,8 @@ flexibility:                   # flexibilidad de demanda: reducción de carga co
   price_eur_mwh: 200           # coste por MWh reducido (barrido en sensibilidad)
   max_mw: 0.0                  # tope de reducción por nudo y hora
   buses: []                    # nudos donde se ofrece; vacío = todos los candidatos de battery
+  max_share_of_load: 1.0       # tope físico: reducción <= f · demanda del nudo en cada hora (1 = toda)
+  load_categories: []          # categorías que cuentan para el tope; vacío = todas (solo VE: ve_hogar_libre, ve_hogar_gestionada, ve_trabajo)
 
 linearization:
   perturbation_mw: 0.5         # diferencias centradas ±ΔP

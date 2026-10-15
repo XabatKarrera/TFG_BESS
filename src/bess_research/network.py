@@ -469,6 +469,30 @@ def network_at(net: pp.pandapowerNet, profiles: pd.DataFrame, t: int) -> pp.pand
     return net_t
 
 
+def bus_demand_mw(net: pp.pandapowerNet, profiles: pd.DataFrame, buses: list[int],
+                  categories: list[str] | None = None) -> np.ndarray:
+    """Demanda activa de cada nudo en cada hora (MW), matriz horas × nudos.
+
+    Igual que ``network_at``: cada carga es p_ref_mw × perfil de su categoría (``load_<categoria>``).
+    Con ``categories`` solo cuentan las cargas de esas categorías (p. ej. solo el VE).
+    """
+    cats = net.load.categoria.astype(str).str.strip()
+    if categories:
+        unknown = set(categories) - set(cats)
+        if unknown:
+            raise ValueError(f"flexibility.load_categories: categorías sin cargas en la red: {sorted(unknown)}")
+    out = np.zeros((len(profiles), len(buses)))
+    for j, b in enumerate(buses):
+        for i in net.load.index[net.load.bus == b]:
+            if categories and cats[i] not in categories:
+                continue
+            col = f"load_{cats[i]}"
+            if col not in profiles.columns:
+                raise ValueError(f"Falta el perfil '{col}' para la carga {i} del nudo {b}")
+            out[:, j] += float(net.load.at[i, "p_ref_mw"]) * profiles[col].to_numpy()
+    return out
+
+
 def run_ac(net: pp.pandapowerNet, control: bool = True, init: str = "auto") -> None:
     """Flujo de potencia AC (Newton-Raphson). Lanza una excepción si no converge.
 

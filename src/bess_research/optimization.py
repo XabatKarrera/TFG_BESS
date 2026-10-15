@@ -16,13 +16,14 @@ import pandas as pd
 import pyomo.environ as pyo
 
 from .linearization import Linearization
+from .network import bus_demand_mw
 
 
 def annuity_factor(rate: float, years: int) -> float:
     return rate / (1 - (1 + rate) ** -years)
 
 
-def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.ConcreteModel:
+def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) -> pyo.ConcreteModel:
     bat, cost, lim = sc["battery"], sc["costs"], sc["limits"]
     dt = float(sc["time"]["timestep_hours"])
     T, C = len(profiles), len(lin.candidates)
@@ -61,7 +62,18 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict) -> pyo.Con
         if fuera:
             raise ValueError(f"flexibility.buses debe estar entre battery.candidate_buses; sobran {sorted(fuera)}")
         flex_max = float(flex["max_mw"])
-        m.Pflex = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, flex_max if int(lin.candidates[c]) in flex_buses else 0.0))
+        # Tope físico: la reducción no puede superar la demanda del nudo en esa hora (por la fracción
+        # f = flexibility.max_share_of_load; con load_categories, solo la demanda de esas categorías).
+        # Sin él, el modelo "reduce" más de lo que el nudo consume: una inyección imposible.
+        if net is None:
+            raise ValueError("flexibility.enabled: build_model necesita la red (net) para acotar la "
+                             "reducción a la demanda del nudo")
+        share = float(flex.get("max_share_of_load", 1.0))
+        if not 0.0 <= share <= 1.0:
+            raise ValueError(f"flexibility.max_share_of_load debe estar entre 0 y 1; es {share}")
+        dem = bus_demand_mw(net, profiles, [int(b) for b in lin.candidates], flex.get("load_categories") or None)
+        ub = np.where([int(b) in flex_buses for b in lin.candidates], np.minimum(flex_max, share * dem), 0.0)
+        m.Pflex = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, float(ub[t, c])))
     # Binarias horarias de carga/descarga: opcionales (battery.relax_complementarity)
     relax = bool(bat.get("relax_complementarity", False))
     if not relax:
