@@ -31,3 +31,4 @@ data/euskalmet/estaciones.json
 data/dft/*.csv
 data/tyndp/
 data/tyndp/
+logs/
