@@ -86,8 +86,8 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
         n_lin = int(sum(1 for r in m.R for t in m.T if pyo.value(m.sx[r, t]) > 0.01))
         design, op = extract(m, lin, profiles)
         # Baterías instaladas + nudos con flexibilidad de demanda (aunque no tengan batería)
-        flex_rows = op["p_flex_mw"] > 1e-9 if "p_flex_mw" in op else False
-        op_inst = op[op.bus.isin(design[design.installed == 1].bus) | flex_rows]
+        flex_buses = op.loc[op["p_flex_mw"] > 1e-9, "bus"].unique() if "p_flex_mw" in op else []
+        op_inst = op[op.bus.isin(design[design.installed == 1].bus) | op.bus.isin(flex_buses)]
         bess_ac, v_bess = ac_timeseries(net, profiles, op_inst, sc["limits"], workers=sc["linearization"].get("workers", 1))
         v_lin = linear_voltages(m, lin)
         lin_err = float(np.abs(v_lin - v_bess).max())
