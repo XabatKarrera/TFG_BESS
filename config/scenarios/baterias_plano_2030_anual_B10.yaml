@@ -1,0 +1,69 @@
+# Escenario 4 — 2030: baterías en lugar de repotenciación (fase 9).
+#
+# Misma red e hipótesis que sin_actuar_2030.yaml (copiado de él); solo cambian el
+# nombre y la sección battery. Límite de carga: 80 % (config/defaults.yaml).
+# Candidatos: barras de MT de la subestación (1, 12), alimentador 1 aguas abajo de
+# las líneas 1-2 y 2-3 (3, 5, 8, 10) y alimentador 2 (14). Dos emplazamientos como
+# máximo, uno por trafo.
+
+
+scenario:
+  name: "baterias_plano_2030_anual_B10"
+  description: "2030 con baterías: escenario 2 + BESS optimizadas (límite 80 %)"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.86
+
+time:
+  date: "2025-01-01"
+  horizon_hours: 8760
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado_2025_anual.csv"
+  price: "profiles/precio_plano_anual.csv"   # sin señal de arbitraje (D18)
+
+demand_growth:
+  residencial: 1.06
+  comercial_industrial: 1.10
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # FV existente (escenario base)
+  new_total_mw: 16.8           # D8: nueva FV de autoconsumo
+  irradiance_file: "data/euskalmet/ghi_C03A_2025_horaria_utc.csv"
+
+ev:
+  energy_share_residential: 0.145   # D5
+  split:                            # D6/D7
+    ve_hogar_libre: 0.27
+    ve_hogar_valle: 0.53
+    ve_trabajo: 0.20
+
+
+battery:
+  relax_complementarity: true
+  candidate_buses: [1, 3, 5, 8, 10, 12, 14]
+  max_sites: 2
+  p_max_mw: 5.0
+  e_max_mwh: 20.0
+
+solver:
+  name: "gurobi_direct"
+  time_limit_s: 3600
+  mip_gap: 0.00002            # hueco ~300 € sobre ~15 M€: decide bien ubicaciones de coste parecido
+  tee: true
+
+costs:
+  penalty_loading_eur_per_percent_h: 100000   # anual: con 500 era más barato violar el límite que invertir
+
+linearization:
+  workers: 8
+  loading_margin_percent: 2.5   # error de linealización anual observado ~2 puntos
+
+limits:
+  overload_budget_pct_h: 10   # sensibilidad: %·h por elemento y año sobre el 80 %

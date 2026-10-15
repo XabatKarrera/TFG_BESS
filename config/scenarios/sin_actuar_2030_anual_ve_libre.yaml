@@ -1,0 +1,48 @@
+# Escenario 2 — 2030 sin actuaciones, AÑO COMPLETO (8760 h) con datos reales de 2025.
+#
+# Mismas hipótesis que sin_actuar_2030.yaml (D1-D9: crecimiento, VE y FV de autoconsumo),
+# con los datos de base_2025.yaml:
+# - Demanda: perfiles REE 2025 + recarga de VE de 8760 h (scripts/datos/ve_perfiles_anual.py) (perfil_cargado_2025_anual.csv).
+# - Precio OMIE 2025 como referencia (sin proyección a 2030).
+# - FV con irradiancia medida en Euskalmet Zorrotza.
+# - load_scaling 0,86, el calibrado del caso base anual.
+
+scenario:
+  name: "sin_actuar_2030_anual_ve_libre"
+  description: "2030 sin actuaciones, año completo: crecimiento, VE y FV de autoconsumo sobre datos de 2025"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.86
+
+time:
+  date: "2025-01-01"
+  horizon_hours: 8760
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado_2025_anual.csv"
+  price: "data/omie/precio_es_2025_perfil.csv"
+
+demand_growth:
+  residencial: 1.06
+  comercial_industrial: 1.10
+
+pv:
+  buses: {5: 0.5, 10: 0.5}
+  new_total_mw: 16.8
+  irradiance_file: "data/euskalmet/ghi_C03A_2025_horaria_utc.csv"
+
+ev:
+  energy_share_residential: 0.145
+  split:
+    ve_hogar_libre: 0.80
+    ve_hogar_valle: 0.0
+    ve_trabajo: 0.20
+
+battery:
+  candidate_buses: [5, 8, 10]
