@@ -60,6 +60,14 @@ flexibility:                   # flexibilidad de demanda: reducción de carga co
   max_share_of_load: 1.0       # tope físico: reducción <= f · demanda del nudo en cada hora (1 = toda)
   load_categories: []          # categorías que cuentan para el tope; vacío = todas (solo VE: ve_hogar_libre, ve_hogar_gestionada, ve_trabajo)
 
+ev_shift:                      # desplazamiento de la recarga del VE dentro de la noche, misma energía cada noche (D32)
+  enabled: false
+  categories: [ve_hogar_gestionada]   # categorías desplazables
+  window: [0, 8]               # horas locales [inicio, fin); inicio > fin cruza medianoche (sensibilidad [20, 8])
+  k: 1.5                       # supuesto: recarga máx. = k · punta anual de recarga de VE del nudo (cargadores)
+  price_eur_mwh: 0.0           # pago al agregador por MWh desplazado
+  buses: []                    # nudos donde se ofrece; vacío = todos los candidatos de battery
+
 linearization:
   perturbation_mw: 0.5         # diferencias centradas ±ΔP
   max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones

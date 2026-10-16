@@ -23,6 +23,24 @@ def annuity_factor(rate: float, years: int) -> float:
     return rate / (1 - (1 + rate) ** -years)
 
 
+def shift_windows(index, window) -> np.ndarray:
+    """Noche a la que pertenece cada hora para el desplazamiento del VE (-1 = fuera de la ventana).
+
+    ``window = [inicio, fin)`` en horas locales (Europe/Madrid). Si inicio > fin, la ventana cruza
+    medianoche (p. ej. [20, 8]: de 20:00 a 07:59 del día siguiente). Las horas de una misma ventana
+    comparten número: la energía desplazada se compensa dentro de esa noche.
+    """
+    a, b = (int(x) for x in window)
+    if not (0 <= a <= 23 and 1 <= b <= 24 and a != b):
+        raise ValueError(f"ev_shift.window debe ser [inicio, fin] en horas (0-24) distintas; es {window}")
+    idx = pd.DatetimeIndex(index)
+    loc = idx.tz_convert("Europe/Madrid") if idx.tz is not None else idx
+    h = loc.hour.to_numpy()
+    inside = ((h >= a) & (h < b)) if a < b else ((h >= a) | (h < b))
+    night = pd.factorize((loc - pd.Timedelta(hours=a)).normalize())[0]
+    return np.where(inside, night, -1)
+
+
 def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) -> pyo.ConcreteModel:
     bat, cost, lim = sc["battery"], sc["costs"], sc["limits"]
     dt = float(sc["time"]["timestep_hours"])
@@ -74,6 +92,36 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
         dem = bus_demand_mw(net, profiles, [int(b) for b in lin.candidates], flex.get("load_categories") or None)
         ub = np.where([int(b) in flex_buses for b in lin.candidates], np.minimum(flex_max, share * dem), 0.0)
         m.Pflex = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, float(ub[t, c])))
+    # Desplazamiento de la recarga del VE (opcional, D32): la recarga de las categorías de ev_shift
+    # se retrasa (Pdn) o se recoloca (Pup) dentro de la ventana nocturna, con la misma energía cada
+    # noche. Como una batería sin inversión ni pérdidas, acotada por la propia recarga del nudo.
+    shift = sc.get("ev_shift") or {}
+    shift_on = bool(shift.get("enabled", False))
+    if shift_on:
+        if net is None:
+            raise ValueError("ev_shift.enabled: build_model necesita la red (net) para conocer la recarga del VE")
+        s_buses = {int(b) for b in (shift.get("buses") or lin.candidates)}
+        fuera = s_buses - {int(b) for b in lin.candidates}
+        if fuera:
+            raise ValueError(f"ev_shift.buses debe estar entre battery.candidate_buses; sobran {sorted(fuera)}")
+        k = float(shift.get("k", 1.5))
+        if k < 1.0:
+            raise ValueError(f"ev_shift.k debe ser >= 1; es {k}")
+        night = shift_windows(profiles.index, shift.get("window", [0, 8]))
+        ev = bus_demand_mw(net, profiles, [int(b) for b in lin.candidates],
+                           list(shift.get("categories") or ["ve_hogar_gestionada"]))
+        on = np.array([int(b) in s_buses for b in lin.candidates])[None, :] & (night >= 0)[:, None]
+        dn_ub = np.where(on, ev, 0.0)                                          # no se retrasa más de lo que carga
+        up_ub = np.where(on, np.maximum(k * ev.max(axis=0)[None, :] - ev, 0.0), 0.0)   # tope de los cargadores
+        m.Pdn = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, float(dn_ub[t, c])))
+        m.Pup = pyo.Var(m.C, m.T, bounds=lambda m, c, t: (0, float(up_ub[t, c])))
+        groups: dict[int, list[int]] = {}
+        for t, g in enumerate(night):
+            if g >= 0:
+                groups.setdefault(int(g), []).append(t)
+        m.N = pyo.Set(initialize=sorted(groups))
+        m.shift_balance = pyo.Constraint(m.C, m.N, rule=lambda m, c, g:
+                                         sum(m.Pup[c, t] - m.Pdn[c, t] for t in groups[g]) == 0)
     # Binarias horarias de carga/descarga: opcionales (battery.relax_complementarity)
     relax = bool(bat.get("relax_complementarity", False))
     if not relax:
@@ -89,7 +137,8 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
     m.sx = pyo.Var(m.R, m.T, domain=pyo.NonNegativeReals)
 
     def p_net(m, c, t):  # inyección neta a la red (descarga positiva)
-        return m.Pdis[c, t] - m.Pch[c, t] + (m.Pflex[c, t] if flex_on else 0)
+        return (m.Pdis[c, t] - m.Pch[c, t] + (m.Pflex[c, t] if flex_on else 0)
+                + (m.Pdn[c, t] - m.Pup[c, t] if shift_on else 0))
 
     # Inversión
     m.max_sites = pyo.Constraint(expr=sum(m.y[c] for c in m.C) <= bat["max_sites"])
@@ -175,7 +224,13 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
     flex_cost = (sum((float(flex["price_eur_mwh"]) + price[t]) * m.Pflex[c, t] * dt
                      for c in m.C for t in m.T)) if flex_on else 0.0
     m.flex_cost = pyo.Expression(expr=flex_cost)
-    m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty + flex_cost, sense=pyo.minimize)
+    # Desplazamiento del VE: pago al agregador por MWh retrasado (Pdn). La recarga es energía del
+    # cliente: se neutraliza en energy_cost como en la flexibilidad (+precio·Pdn − precio·Pup).
+    shift_cost = (sum((float(shift.get("price_eur_mwh", 0.0)) + price[t]) * m.Pdn[c, t] * dt
+                      - price[t] * m.Pup[c, t] * dt for c in m.C for t in m.T)) if shift_on else 0.0
+    m.shift_cost = pyo.Expression(expr=shift_cost)
+    m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty + flex_cost + shift_cost,
+                          sense=pyo.minimize)
     return m
 
 
@@ -237,7 +292,8 @@ def solve(m: pyo.ConcreteModel, solver: str = "appsi_highs", mip_gap: float = 1e
 def _pnet_value(m: pyo.ConcreteModel, c, t) -> float:
     """Inyección neta de un candidato en una hora: descarga − carga + reducción de demanda."""
     v = pyo.value(m.Pdis[c, t] - m.Pch[c, t])
-    return v + pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else v
+    v += pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else 0.0
+    return v + pyo.value(m.Pdn[c, t] - m.Pup[c, t]) if hasattr(m, "Pdn") else v
 
 
 def net_injections(m: pyo.ConcreteModel) -> np.ndarray:
@@ -265,7 +321,14 @@ def extract(m: pyo.ConcreteModel, lin: Linearization, profiles: pd.DataFrame) ->
                     "bus": lin.candidates[c],
                     "p_charge_mw": pyo.value(m.Pch[c, t]),
                     "p_discharge_mw": pyo.value(m.Pdis[c, t]),
-                    "p_flex_mw": pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else 0.0,
+                    # p_flex_mw: reducción NETA de demanda que ve la red (corte + desplazamiento; negativa
+                    # si se recoloca recarga). La usan la validación AC y el diagnóstico.
+                    "p_flex_mw": ((pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else 0.0)
+                                  + (pyo.value(m.Pdn[c, t] - m.Pup[c, t]) if hasattr(m, "Pdn") else 0.0)),
+                    # Componentes, para los costes: corte puro y desplazamiento del VE
+                    "p_curtail_mw": pyo.value(m.Pflex[c, t]) if hasattr(m, "Pflex") else 0.0,
+                    "p_shift_dn_mw": pyo.value(m.Pdn[c, t]) if hasattr(m, "Pdn") else 0.0,
+                    "p_shift_up_mw": pyo.value(m.Pup[c, t]) if hasattr(m, "Pup") else 0.0,
                     "energy_start_mwh": pyo.value(m.E[c, t]),
                     "energy_end_mwh": pyo.value(m.E[c, t + 1]),
                     "soc_end": pyo.value(m.E[c, t + 1]) / en if en > 1e-9 else np.nan,
