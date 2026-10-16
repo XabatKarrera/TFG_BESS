@@ -95,7 +95,19 @@ if not fx.empty:
     mwh = valor(cst, "2050_anual", "flex_hibrido", "flexibilidad_mwh_anio")
     red_sin_pago = valor(cst, "2050_anual", "flex_hibrido") - valor(cst, "2050_anual", "flex_hibrido", "flexibilidad_eur_anio")
     evit = (valor(cst, "2050_anual", "refuerzo") - red_sin_pago) / 1e3
-    casos.append((0, "con Δ pérdidas", evit, mwh, lineas_k("sin_actuar_2050_anual")[1]))
+    casos.append((0, "con Δ pérdidas", evit, mwh, lineas_k("sin_actuar_2050_anual")[1], "reducción de demanda"))
+# Desplazamiento de la recarga del VE (D32): corte por MWh desplazado, con Δ pérdidas
+if not cst[(cst.anio == "2050_anual") & (cst.clave == "flex_ve_hibrido")].empty:
+    mwh = valor(cst, "2050_anual", "flex_ve_hibrido", "desplazamiento_ve_mwh_anio")
+    corte_mwh = valor(cst, "2050_anual", "flex_ve_hibrido", "flexibilidad_mwh_anio")
+    if corte_mwh > 1:
+        print(f"AVISO: el desplazamiento del VE no basta: {corte_mwh:.0f} MWh/año de corte a precio de VoLL; "
+              "el corte por MWh desplazado no es comparable")
+    red_sin_pago = (valor(cst, "2050_anual", "flex_ve_hibrido")
+                    - valor(cst, "2050_anual", "flex_ve_hibrido", "flexibilidad_eur_anio"))
+    evit = (valor(cst, "2050_anual", "refuerzo") - red_sin_pago) / 1e3
+    casos.append((0, "con Δ pérdidas", evit, mwh, lineas_k("sin_actuar_2050_anual")[1],
+                  "desplazamiento de la recarga del VE"))
 for B, s in ((0, ""), (50, "_B50")):
     evit, obras = lineas_k(f"sin_actuar_2050_anual{s}")
     d = R / f"flex_hibrido_2050_anual_p25{s}"
@@ -103,11 +115,12 @@ for B, s in ((0, ""), (50, "_B50")):
         filas.append({"año": 2050, "criterio": "sin Δ pérdidas", "proveedor": f"reducción de demanda (B = {B} %·h)",
                       "obra evitada": "sin resultados"})
         continue
-    casos.append((B, "sin Δ pérdidas", evit, float(pd.read_parquet(d / "bess_operation.parquet").p_flex_mw.sum()), obras))
-for B, crit, evit, mwh, obras in casos:
+    casos.append((B, "sin Δ pérdidas", evit, float(pd.read_parquet(d / "bess_operation.parquet").p_flex_mw.sum()), obras,
+                  "reducción de demanda"))
+for B, crit, evit, mwh, obras, prov in casos:
     corte = evit * 1e3 / mwh
     for m in M:
-        filas.append({"año": 2050, "criterio": crit, "proveedor": f"reducción de demanda (B = {B} %·h)",
+        filas.append({"año": 2050, "criterio": crit, "proveedor": f"{prov} (B = {B} %·h)",
                       "obra evitada": obras, "corte (k€/año)": round(evit, 1), "margen m": f"{m:.0%}",
                       "margen máximo": "sin dato (coste de oportunidad)",
                       "pago de la distribuidora": f"{corte * (1 - m):.1f} €/MWh × {mwh:.0f} MWh/año",

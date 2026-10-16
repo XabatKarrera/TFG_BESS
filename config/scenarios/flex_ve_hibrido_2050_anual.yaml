@@ -1,0 +1,76 @@
+# Escenario 4 — 2050 (exploratorio): baterías sin arbitraje (precio plano), AÑO COMPLETO (8760 h).
+#
+# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
+# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
+# Precio OMIE 2025 como referencia (sin proyección a 2050).
+
+scenario:
+  name: "flex_ve_hibrido_2050_anual"
+  description: "2050 híbrido (trafos a 50 MVA) + desplazamiento de la recarga del VE gestionada (D32); corte a VoLL como reserva"
+
+network:
+  folder: "networks/cigre_mv_2050_solo_trafos"
+  load_scaling: 0.86
+
+time:
+  date: "2025-01-01"
+  horizon_hours: 8760
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado_2025_anual.csv"
+  price: "profiles/precio_plano_anual.csv"   # sin señal de arbitraje (D18)
+
+demand_growth:
+  residencial: 1.177
+  comercial_industrial: 1.25
+
+pv:
+  buses: {5: 0.5, 10: 0.5}
+  new_total_mw: 21.2           # D8: TYNDP 2024 DE 2050 (94,4 GW FV ES) x 25 % distribuida x 0,094 % - 1 MW existente
+  irradiance_file: "data/euskalmet/ghi_C03A_2025_horaria_utc.csv"
+
+ev:
+  energy_share_residential: 0.71
+  split:
+    ve_hogar_libre: 0.24
+    ve_hogar_gestionada: 0.56    # recarga inteligente repartida en el valle (00-08 h)
+    ve_trabajo: 0.20
+
+battery:
+  relax_complementarity: true
+  candidate_buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]   # sin baterías (max_sites 0): solo nudos con flexibilidad
+  max_sites: 0   # solo flexibilidad, sin baterías
+  p_max_mw: 30.0
+  e_max_mwh: 120.0
+
+solver:
+  name: "gurobi_direct"
+  time_limit_s: 3600
+  mip_gap: 0.00002
+  tee: true
+
+costs:
+  penalty_loading_eur_per_percent_h: 100000   # anual: con 500 era más barato violar el límite que invertir
+
+linearization:
+  workers: 8
+  loading_margin_percent: 2.5   # error de linealización anual observado ~2 puntos
+
+flexibility:
+  enabled: true
+  price_eur_mwh: 8700           # corte puro a VoLL hogares España (Shivakumar et al. 2017, tabla 2): solo si no basta el desplazamiento
+  max_mw: 2.0                  # tope por nudo y hora (hipótesis, pendiente del tutor)
+  buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]   # todos los nudos aguas abajo de la línea 2-3            # aguas abajo de las líneas 1-2 y 2-3
+
+ev_shift:
+  enabled: true
+  categories: [ve_hogar_gestionada]
+  window: [0, 8]               # valle 2.0TD (caso base); sensibilidad [20, 8]
+  k: 1.5                       # supuesto: tope de los cargadores (sensibilidad 1,0)
+  price_eur_mwh: 25            # pago al agregador; se valora después con el precio de corte
+  buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]

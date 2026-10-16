@@ -97,20 +97,21 @@ SCENARIOS = [
     ("baterias_hibrido", "Híbrido (trafos + baterías)", "baterias_hibrido_{y}"),
     ("baterias_hibrido_arbitraje", "Híbrido con arbitraje", "baterias_hibrido_arbitraje_{y}"),
     ("flex_hibrido", "Híbrido con flexibilidad", "flex_hibrido_{y}_p25"),
+    ("flex_ve_hibrido", "Híbrido con desplazamiento del VE", "flex_ve_hibrido_{y}"),
 ]
-BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido")
-HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido")   # trafos de la repotenciación + baterías o flexibilidad para las líneas
-OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido"}   # se omiten si no hay resultados de project_bess
+BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")
+HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")   # trafos de la repotenciación + baterías o flexibilidad para las líneas
+OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
          "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70", "baterias_hibrido_arbitraje": "#7fbf3f",
-         "flex_hibrido": "#b8860b"}
+         "flex_hibrido": "#b8860b", "flex_ve_hibrido": "#c2185b"}
 STYLE = {"base": "--", "sin_actuar": "-", "refuerzo": "-", "baterias": "-", "baterias_plano": "-", "baterias_hibrido": "-", "baterias_hibrido_arbitraje": "--",
-         "flex_hibrido": "-."}
+         "flex_hibrido": "-.", "flex_ve_hibrido": ":"}
 # "Sin actuar" se dibuja más ancha y por debajo: cuando otra línea coincide con ella
 # (p. ej. el refuerzo no cambia los flujos), sigue viéndose como un halo azul.
 WIDTH = {"base": 2, "sin_actuar": 4.5, "refuerzo": 2, "baterias": 2, "baterias_plano": 2, "baterias_hibrido": 2, "baterias_hibrido_arbitraje": 2,
-         "flex_hibrido": 2}
+         "flex_hibrido": 2, "flex_ve_hibrido": 2}
 CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima del límite
 
 
@@ -129,7 +130,7 @@ def load_battery_results(year: str, stem: str = "baterias_{y}") -> tuple[pd.Data
     design = design[design.installed == 1].reset_index(drop=True)
     op = pd.read_parquet(files[1])
     # Nudos con batería instalada + nudos con flexibilidad de demanda (aunque no tengan batería)
-    flex = op.loc[op["p_flex_mw"] > 1e-9, "bus"].unique() if "p_flex_mw" in op else []
+    flex = op.loc[op["p_flex_mw"].abs() > 1e-9, "bus"].unique() if "p_flex_mw" in op else []   # neta: puede ser < 0
     return design, op[op.bus.isin(design.bus) | op.bus.isin(flex)]
 
 
@@ -172,13 +173,13 @@ def violation_hours(tables: dict) -> int:
                + tables["nudos"].subtension.sum() + tables["nudos"].sobretension.sum())
 
 
-def flex_mw_per_hour(op: pd.DataFrame | None, index) -> np.ndarray:
+def flex_mw_per_hour(op: pd.DataFrame | None, index, col: str = "p_flex_mw") -> np.ndarray:
     """Reducción de demanda por flexibilidad en cada hora (MW, suma de nudos), alineada con ``index``."""
     out = np.zeros(len(index))
-    if op is None or "p_flex_mw" not in op or not len(op):
+    if op is None or col not in op or not len(op):
         return out
     pos = {ts: k for k, ts in enumerate(index)}
-    for ts, v in op.groupby("time").p_flex_mw.sum().items():
+    for ts, v in op.groupby("time")[col].sum().items():
         k = pos.get(ts)
         if k is None:
             if abs(v) > 1e-9:
@@ -208,8 +209,17 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     # Las pérdidas se miden aparte (perdidas_mw) y no se ven afectadas. El pago al proveedor
     # (precio del escenario × MWh reducidos) es un coste de la red: flexibilidad_eur_anio.
     flex_mw = {k: flex_mw_per_hour(runs[k].get("op"), runs[k]["profiles"].index) for k in keys}
-    flex_mwh = {k: float(flex_mw[k].sum() * dt * per_year) for k in keys}
+    # Pago (D32): corte puro al precio de flexibility y desplazamiento del VE al de ev_shift. Los
+    # resultados anteriores a D32 no tienen p_curtail_mw: ahí toda la reducción neta es corte.
+    def _col(k, col):
+        op = runs[k].get("op")
+        return flex_mw_per_hour(op, runs[k]["profiles"].index, col) if op is not None and col in op else None
+    curt_mw = {k: (lambda c: flex_mw[k] if c is None else c)(_col(k, "p_curtail_mw")) for k in keys}
+    shift_mw = {k: (lambda c: np.zeros(len(flex_mw[k])) if c is None else c)(_col(k, "p_shift_dn_mw")) for k in keys}
+    flex_mwh = {k: float(curt_mw[k].sum() * dt * per_year) for k in keys}
+    shift_mwh = {k: float(shift_mw[k].sum() * dt * per_year) for k in keys}
     flex_pay = {k: float((runs[k]["sc"].get("flexibility") or {}).get("price_eur_mwh", 0.0)) * flex_mwh[k]
+                   + float((runs[k]["sc"].get("ev_shift") or {}).get("price_eur_mwh", 0.0)) * shift_mwh[k]
                 for k in keys}
     energy = {k: (energy_cost_day(runs[k]["tables"]["horas"], price, dt)
                   + float((price * flex_mw[k] * dt).sum())) * per_year for k in keys}
@@ -235,8 +245,10 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             degr = float(op.p_discharge_mw.sum() * dt * costs["degradation_eur_per_mwh"] * per_year)
             detail = ", ".join([f"{r.nombre}: {r.antes} → {r.despues}" for r in tr.itertuples()]
                                + [f"nudo {int(d.bus)}: {d.p_n_mw:.2f} MW / {d.e_n_mwh:.2f} MWh" for d in design.itertuples()]
-                               + ([f"flexibilidad: {flex_mwh[key]:.0f} MWh/año, pico {flex_mw[key].max():.2f} MW"]
-                                  if flex_mwh[key] > 0 else []))
+                               + ([f"flexibilidad (corte): {flex_mwh[key]:.0f} MWh/año, pico {curt_mw[key].max():.2f} MW"]
+                                  if flex_mwh[key] > 1e-6 else [])
+                               + ([f"VE desplazado: {shift_mwh[key]:.0f} MWh/año, pico {shift_mw[key].max():.2f} MW"]
+                                  if shift_mwh[key] > 1e-6 else []))
         elif key in BATTERIES:
             design, op = runs[key]["design"], runs[key]["op"]
             capex, life = battery_capex(design, costs), costs["lifetime_years"]
@@ -255,7 +267,8 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
             "inversion_anualizada_eur_anio": inv, "om_eur_anio": om, "degradacion_eur_anio": degr,
             "energia_eur_anio": energy[key], "delta_energia_eur_anio": d_energy,
             "delta_perdidas_eur_anio": d_losses, "arbitraje_eur_anio": d_energy - d_losses,
-            "flexibilidad_mwh_anio": flex_mwh[key], "flexibilidad_eur_anio": flex_pay[key],
+            "flexibilidad_mwh_anio": flex_mwh[key], "desplazamiento_ve_mwh_anio": shift_mwh[key],
+            "flexibilidad_eur_anio": flex_pay[key],
             "coste_anual_red_eur_anio": inv + om + degr + d_losses + flex_pay[key],
             "coste_anual_con_arbitraje_eur_anio": inv + om + degr + d_energy + flex_pay[key],
             "perdidas_mwh_anio": float(t["horas"].perdidas_mw.sum() * dt * per_year),

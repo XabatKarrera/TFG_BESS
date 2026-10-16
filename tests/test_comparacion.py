@@ -89,3 +89,13 @@ def test_resultados_sin_baterias_conservan_los_nudos_con_flexibilidad(tmp_path, 
     design, op = comparacion.load_battery_results("2050", "flex_x_{y}")
     assert design.empty
     assert op.bus.tolist() == [5]
+
+
+def test_flexibilidad_por_hora_lee_la_columna_indicada():
+    from bess_research.comparacion import flex_mw_per_hour
+    idx = pd.date_range("2025-01-01", periods=2, freq="1h", tz="UTC")
+    op = pd.DataFrame({"time": [idx[0], idx[1]], "bus": [5, 5], "p_flex_mw": [0.5, -0.5],
+                       "p_shift_dn_mw": [0.5, 0.0]})
+    assert flex_mw_per_hour(op, idx).tolist() == pytest.approx([0.5, -0.5])
+    assert flex_mw_per_hour(op, idx, "p_shift_dn_mw").tolist() == pytest.approx([0.5, 0.0])
+    assert flex_mw_per_hour(op, idx, "p_curtail_mw").tolist() == [0.0, 0.0]
