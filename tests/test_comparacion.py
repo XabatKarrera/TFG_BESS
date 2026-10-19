@@ -85,7 +85,7 @@ def test_resultados_sin_baterias_conservan_los_nudos_con_flexibilidad(tmp_path, 
                   "e_n_mwh": [0.0, 0.0]}).to_csv(d / "design.csv", index=False)
     pd.DataFrame({"time": [0, 0, 0], "bus": [5, 8, 10], "p_charge_mw": [0.0] * 3,
                   "p_discharge_mw": [0.0] * 3, "p_flex_mw": [0.3, 0.0, 0.0]}).to_parquet(d / "bess_operation.parquet")
-    monkeypatch.setattr(comparacion, "RESULTS", tmp_path)
+    monkeypatch.setattr(comparacion.datos, "RESULTS", tmp_path)
     design, op = comparacion.load_battery_results("2050", "flex_x_{y}")
     assert design.empty
     assert op.bus.tolist() == [5]
