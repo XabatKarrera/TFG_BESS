@@ -704,8 +704,8 @@ def fig_perdidas(year: str, runs: dict) -> Path:
 def fig_costes(costs: pd.DataFrame) -> Path:
     """8. Coste anual equivalente para el operador de red, por componentes; arbitraje aparte.
 
-    Un panel por horizonte, cada uno con su escala: en 2050 las baterías cuestan un orden
-    de magnitud más y aplastarían las barras de 2030 en un eje común.
+    Un panel por horizonte con eje y común. Las alternativas no factibles no se dibujan
+    (su coste aplastaría la escala): se anotan como texto.
     """
     d = costs[costs.clave != "sin_actuar"]
     comps = [("inversion_anualizada_eur_anio", "Inversión anualizada", "#104281"),
@@ -715,7 +715,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
              ("delta_perdidas_eur_anio", "Δ pérdidas de red (negativo = ahorro)", "#c3c2b7")]
     years = list(dict.fromkeys(d.anio))
     nmax = max(int((d.anio == y).sum()) for y in years)   # ancho según el nº de alternativas
-    fig, axes = plt.subplots(1, len(years), figsize=(max(5.4, 1.3 * nmax) * len(years), 4.6), squeeze=False)
+    fig, axes = plt.subplots(1, len(years), figsize=(max(5.4, 1.3 * nmax) * len(years), 4.6), squeeze=False, sharey=True)
     for ax, y in zip(axes[0], years):
         dy = d[d.anio == y].reset_index(drop=True)
         x = np.arange(len(dy))
@@ -746,11 +746,15 @@ def fig_costes(costs: pd.DataFrame) -> Path:
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_xticks(x, [XLABEL.get(r.clave, r.alternativa) for r in dy.itertuples()])
         ax.set_xlim(-0.6, len(dy) - 0.05)
-        ax.margins(y=0.18)
         ax.set_title(y.split("_")[0], loc="left")
         ax.yaxis.set_major_formatter(plt.matplotlib.ticker.FuncFormatter(
             lambda v, _: f"{v:,.0f}".replace(",", ".")))
         ax.grid(axis="x", visible=False)
+    ok = d[d.resuelve.astype(bool)]        # límites según las alternativas dibujadas
+    cols = [c for c, _, _ in comps]
+    alto = ok[cols].clip(lower=0).sum(axis=1).max() / 1e3
+    bajo = min(ok[cols].clip(upper=0).sum(axis=1).min() / 1e3, 0.0)
+    axes[0][0].set_ylim(bajo * 1.25, alto * 1.15)
     axes[0][0].set_ylabel("k€/año")
     handles = [Patch(color=c, label=lab) for _, lab, c in comps]
     handles += [Line2D([], [], marker="D", color=INK, ls="", label="Coste para la red (total)"),
@@ -760,7 +764,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
     rate = float(costs.tasa_descuento.iloc[0]) * 100
     _title(fig, "Coste anual equivalente: refuerzo, baterías y flexibilidad",
            f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
-           + ": red 40 años, baterías 15 años; año completo simulado. Rombo negro = suma de las barras (el ahorro de pérdidas resta). Escalas distintas por año")
+           + ": red 40 años, baterías 15 años; año completo simulado. Rombo negro = suma de las barras (el ahorro de pérdidas resta). Mismo eje en los dos años")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
         t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()
