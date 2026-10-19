@@ -64,6 +64,7 @@ linearization:
 flexibility:
   enabled: true
   price_eur_mwh: 8700           # corte puro a VoLL hogares España (Shivakumar et al. 2017, tabla 2): solo si no basta el desplazamiento
+  payment_price_eur_mwh: 25    # pago en la comparación; 8700 solo es la señal de la optimización
   max_mw: 2.0                  # tope por nudo y hora (hipótesis, pendiente del tutor)
   buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]   # todos los nudos aguas abajo de la línea 2-3            # aguas abajo de las líneas 1-2 y 2-3
 
