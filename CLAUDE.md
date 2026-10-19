@@ -62,7 +62,7 @@ Cuando hay más de una rama sin fusionar, cada una funciona por separado, pero j
   No empieces la siguiente fase sin confirmación.
 - **Antes de dar por terminado un cambio:**
   - `pytest` pasa;
-  - la demo de referencia sigue dando el mismo resultado (nudo 10, 2,42 MW / 9,57 MWh; Vmin 0,9510 pu), salvo que el cambio busque modificarlo.
+  - la demo de referencia sigue dando el mismo resultado (nudo 10, 0,22 MW / 0,53 MWh; Vmin 0,9330 pu), salvo que el cambio busque modificarlo.
   - Añade pruebas para lo nuevo.
 - **Aprovecha el código existente.** No reescribas módulos enteros ni reorganices carpetas sin justificarlo antes.
 - **Explica las decisiones técnicas.** Es un TFG: prioriza métodos comprensibles y defendibles. No introduzcas un algoritmo más complejo sin explicar antes por qué hace falta.
