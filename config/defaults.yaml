@@ -55,6 +55,7 @@ costs:                         # baterías: D13 y D14 de docs/hipotesis_escenari
 flexibility:                   # flexibilidad de demanda: reducción de carga con coste (mercados de flexibilidad)
   enabled: false               # true en los escenarios que la usan; con false no se crea la variable
   price_eur_mwh: 200           # coste por MWh reducido (barrido en sensibilidad)
+  payment_price_eur_mwh: null  # precio pagado al oferente (solo comparación); null = price_eur_mwh
   max_mw: 0.0                  # tope de reducción por nudo y hora
   buses: []                    # nudos donde se ofrece; vacío = todos los candidatos de battery
   max_share_of_load: 1.0       # tope físico: reducción <= f · demanda del nudo en cada hora (1 = toda)

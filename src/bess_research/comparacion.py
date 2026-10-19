@@ -162,6 +162,15 @@ def battery_capex(design: pd.DataFrame, costs: dict) -> float:
                   + costs["capex_fixed_eur_per_site"]).sum())
 
 
+def precio_pago_flex(cfg) -> float:
+    """Precio pagado por MWh de flexibilidad: payment_price_eur_mwh si se indica; si no,
+    el de la optimización (price_eur_mwh). Permite optimizar con una señal (p. ej. VoLL)
+    y valorar con el precio del mercado de flexibilidad."""
+    cfg = cfg or {}
+    pago = cfg.get("payment_price_eur_mwh")
+    return float(cfg.get("price_eur_mwh", 0.0) if pago is None else pago)
+
+
 def energy_cost_day(horas: pd.DataFrame, price: np.ndarray, dt: float) -> float:
     """Coste de la energía comprada a la red de AT en el día (€)."""
     return float((np.asarray(price) * horas.p_subestacion_mw.to_numpy() * dt).sum())
@@ -218,7 +227,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     shift_mw = {k: (lambda c: np.zeros(len(flex_mw[k])) if c is None else c)(_col(k, "p_shift_dn_mw")) for k in keys}
     flex_mwh = {k: float(curt_mw[k].sum() * dt * per_year) for k in keys}
     shift_mwh = {k: float(shift_mw[k].sum() * dt * per_year) for k in keys}
-    flex_pay = {k: float((runs[k]["sc"].get("flexibility") or {}).get("price_eur_mwh", 0.0)) * flex_mwh[k]
+    flex_pay = {k: precio_pago_flex(runs[k]["sc"].get("flexibility")) * flex_mwh[k]
                    + float((runs[k]["sc"].get("ev_shift") or {}).get("price_eur_mwh", 0.0)) * shift_mwh[k]
                 for k in keys}
     energy = {k: (energy_cost_day(runs[k]["tables"]["horas"], price, dt)
