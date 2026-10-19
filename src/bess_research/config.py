@@ -25,6 +25,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
 DEFAULTS_PATH = PROJECT_ROOT / "config" / "defaults.yaml"
+SCENARIOS_DIR = PROJECT_ROOT / "config" / "scenarios"
 
 # Claves que solo tienen sentido en un escenario y por eso no están en defaults.yaml.
 # ``None`` = sección libre (no se comprueban sus subclaves); un conjunto = subclaves
@@ -126,14 +127,53 @@ def _check_required(scenario: dict, source: Path) -> None:
         raise ScenarioConfigError(f"{source.name}: faltan claves obligatorias: {', '.join(missing)}.")
 
 
+def _find_scenario(ref: str, here: Path, scenarios_dir: Path = SCENARIOS_DIR) -> Path:
+    """Fichero del escenario padre: primero junto al hijo; si no, en cualquier subcarpeta
+    de config/scenarios (el nombre debe ser único)."""
+    fname = ref if ref.endswith(".yaml") else f"{ref}.yaml"
+    local = here / fname
+    if local.exists():
+        return local
+    found = sorted(Path(scenarios_dir).rglob(Path(fname).name)) if Path(scenarios_dir).exists() else []
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        raise ScenarioConfigError(f"hereda: no se encuentra el escenario '{ref}'.")
+    raise ScenarioConfigError(f"hereda: '{ref}' es ambiguo: {', '.join(str(f) for f in found)}.")
+
+
+def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
+    """Valores propios de un escenario con la herencia resuelta (clave ``hereda``).
+
+    Orden de fusión: defaults.yaml < padre (y sus padres) < hijo. Cada fichero se valida
+    por separado contra defaults.yaml. Una variante necesita su propio scenario.name, para
+    no escribir en la carpeta de resultados del padre."""
+    path = Path(path).resolve()
+    if path in chain:
+        ruta = " -> ".join(p.name for p in chain + (path,))
+        raise ScenarioConfigError(f"herencia circular: {ruta}.")
+    override = load_config(path) or {}
+    if not isinstance(override, dict):
+        raise ScenarioConfigError(f"{path.name}: el escenario debe ser un diccionario YAML.")
+    parent = override.pop("hereda", None)
+    _check_override(defaults, override, path)
+    if parent is None:
+        return override
+    if not isinstance(parent, str):
+        raise ScenarioConfigError(f"{path.name}: 'hereda' debe ser el nombre de un escenario.")
+    base = _load_override(_find_scenario(parent, path.parent), defaults, chain + (path,))
+    own = (override.get("scenario") or {}).get("name")
+    if not own or own == (base.get("scenario") or {}).get("name"):
+        raise ScenarioConfigError(
+            f"{path.name}: una variante (hereda: {parent}) necesita su propio scenario.name.")
+    return deep_merge(base, override)
+
+
 def load_scenario(path: Path, defaults_path: Path = DEFAULTS_PATH) -> dict:
     """Carga un escenario sobre los valores por defecto y devuelve el diccionario fusionado."""
     path, defaults_path = Path(path), Path(defaults_path)
     defaults = load_config(defaults_path) or {}
-    override = load_config(path) or {}
-    if not isinstance(override, dict):
-        raise ScenarioConfigError(f"{path.name}: el escenario debe ser un diccionario YAML.")
-    _check_override(defaults, override, path)
+    override = _load_override(path, defaults)
     scenario = deep_merge(defaults, override)
     _check_required(scenario, path)
     return scenario
