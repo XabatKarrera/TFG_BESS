@@ -92,8 +92,8 @@ SCENARIOS = [
     ("base", "Base (hoy)", "base"),
     ("sin_actuar", "Sin actuar", "sin_actuar_{y}"),
     ("refuerzo", "Refuerzo", "refuerzo_{y}"),
-    ("baterias", "Baterías (con arbitraje)", "baterias_{y}"),
     ("baterias_plano", "Baterías (sin arbitraje)", "baterias_plano_{y}"),
+    ("baterias", "Baterías (con arbitraje)", "baterias_{y}"),
     ("baterias_hibrido", "Híbrido (trafos + baterías)", "baterias_hibrido_{y}"),
     ("baterias_hibrido_arbitraje", "Híbrido con arbitraje", "baterias_hibrido_arbitraje_{y}"),
     ("flex_hibrido", "Híbrido con flexibilidad", "flex_hibrido_{y}_p25"),
@@ -103,6 +103,12 @@ BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido
 HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")   # trafos de la repotenciación + baterías o flexibilidad para las líneas
 OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
+# Etiquetas cortas para el eje x de la figura de costes (dos líneas como máximo)
+XLABEL = {"refuerzo": "Refuerzo", "baterias_plano": "Baterías\nsin arbitraje",
+          "baterias": "Baterías\ncon arbitraje", "baterias_hibrido": "Híbrido\ntrafos + baterías",
+          "baterias_hibrido_arbitraje": "Híbrido\ncon arbitraje", "flex_hibrido": "Híbrido\nflexibilidad",
+          "flex_ve_hibrido": "Híbrido\ndesplaz. VE"}
+ARBITRAGE = ("baterias", "baterias_hibrido_arbitraje")   # alternativas con ingresos por arbitraje
 COLOR = {"base": "#898781", "sin_actuar": "#2a78d6", "refuerzo": "#1baf7a", "baterias": "#eb6834",
          "baterias_plano": "#4a3aa7", "baterias_hibrido": "#1f8a70", "baterias_hibrido_arbitraje": "#7fbf3f",
          "flex_hibrido": "#b8860b", "flex_ve_hibrido": "#c2185b"}
@@ -706,7 +712,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
              ("om_eur_anio", "O&M", "#3987e5"),
              ("degradacion_eur_anio", "Degradación", "#9ec5f4"),
              ("flexibilidad_eur_anio", "Pago por flexibilidad", "#eda100"),
-             ("delta_perdidas_eur_anio", "Δ pérdidas de red", "#c3c2b7")]
+             ("delta_perdidas_eur_anio", "Δ pérdidas de red (negativo = ahorro)", "#c3c2b7")]
     years = list(dict.fromkeys(d.anio))
     nmax = max(int((d.anio == y).sum()) for y in years)   # ancho según el nº de alternativas
     fig, axes = plt.subplots(1, len(years), figsize=(max(5.4, 1.3 * nmax) * len(years), 4.6), squeeze=False)
@@ -715,7 +721,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
         x = np.arange(len(dy))
         for i, r in dy.iterrows():
             if not r.resuelve:   # no cumple el 80 %: su coste no es comparable y aplastaría la escala
-                ax.annotate("No factible\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
+                ax.annotate("No factible:\nquedan sobrecargas\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
                             + " k€/año)", (x[i], 0), xytext=(0, 6), textcoords="offset points",
                             ha="center", va="bottom", fontsize=8, color=INK2, style="italic")
                 continue
@@ -733,27 +739,28 @@ def fig_costes(costs: pd.DataFrame) -> Path:
             ax.annotate(f"{total:,.0f}".replace(",", "."), (x[i], up), xytext=(0, 5),
                         textcoords="offset points", ha="center", va="bottom", fontsize=9,
                         fontweight="bold", color=INK)
-            if abs(r.arbitraje_eur_anio) > 0.01 * max(abs(r.coste_anual_red_eur_anio), 1):
+            if r.clave in ARBITRAGE:
                 ax.scatter(x[i], arb, marker="D", s=46, facecolor="white", edgecolor=INK, lw=1.4, zorder=4)
-                ax.annotate(f"con arbitraje:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.21, arb), xytext=(4, 0),
+                ax.annotate(f"neto:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.21, arb), xytext=(4, 0),
                             textcoords="offset points", ha="left", va="center", fontsize=7, color=INK2)
         ax.axhline(0, color=INK2, lw=0.8)
-        ax.set_xticks(x, [r.alternativa.replace(" (", "\n(") + ("" if r.resuelve else "\nquedan sobrecargas")
-                          for r in dy.itertuples()])
+        ax.set_xticks(x, [XLABEL.get(r.clave, r.alternativa) for r in dy.itertuples()])
         ax.set_xlim(-0.6, len(dy) - 0.05)
         ax.margins(y=0.18)
-        ax.set_title(y, loc="left")
+        ax.set_title(y.split("_")[0], loc="left")
+        ax.yaxis.set_major_formatter(plt.matplotlib.ticker.FuncFormatter(
+            lambda v, _: f"{v:,.0f}".replace(",", ".")))
         ax.grid(axis="x", visible=False)
     axes[0][0].set_ylabel("k€/año")
     handles = [Patch(color=c, label=lab) for _, lab, c in comps]
     handles += [Line2D([], [], marker="D", color=INK, ls="", label="Coste para la red (total)"),
-                Line2D([], [], marker="D", mfc="white", mec=INK, ls="", label="Total si se suma el arbitraje")]
+                Line2D([], [], marker="D", mfc="white", mec=INK, ls="", label="Neto con ingresos por arbitraje")]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.01, 1.0), bbox_transform=_header(fig, -2),
                ncols=3)
     rate = float(costs.tasa_descuento.iloc[0]) * 100
     _title(fig, "Coste anual equivalente: refuerzo, baterías y flexibilidad",
            f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
-           + ": red 40 años, baterías 15 años; horizonte simulado escalado a un año. Escalas distintas por año")
+           + ": red 40 años, baterías 15 años; año completo simulado. Rombo negro = suma de las barras (el ahorro de pérdidas resta). Escalas distintas por año")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
         t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()
