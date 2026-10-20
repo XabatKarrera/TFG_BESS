@@ -7,4 +7,4 @@
 hereda: flex_hibrido_2050_anual_p25
 limits: {overload_budget_pct_h: 50}
 scenario: {name: flex_hibrido_2050_anual_p25_B50}
-network: {folder: networks/cigre_mv_2050_solo_trafos_B50}
+network: {folder: networks/2050/sensibilidades/cigre_mv_2050_solo_trafos_B50}

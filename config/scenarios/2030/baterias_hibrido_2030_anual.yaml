@@ -9,4 +9,4 @@
 hereda: baterias_plano_2030_anual
 scenario: {name: baterias_hibrido_2030_anual, description: '2030 híbrido: trafo 0-1 a 31,5 MVA + BESS para las líneas 1-2
     y 2-3 (límite 80 %)'}
-network: {folder: networks/cigre_mv_2030_solo_trafo}
+network: {folder: networks/2030/cigre_mv_2030_solo_trafo}

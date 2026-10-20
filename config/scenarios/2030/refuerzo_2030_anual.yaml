@@ -9,4 +9,4 @@
 # Variante de sin_actuar_2030_anual: solo lo que cambia (herencia).
 hereda: sin_actuar_2030_anual
 scenario: {name: refuerzo_2030_anual, description: '2030 con la red repotenciada (líneas y trafos <= 80 %), año completo'}
-network: {folder: networks/cigre_mv_2030_refuerzo}
+network: {folder: networks/2030/cigre_mv_2030_refuerzo}
