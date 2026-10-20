@@ -39,8 +39,45 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     add_new_pv(net, (scenario.get("pv") or {}).get("new_total_mw", 0.0))
     if scenario.get("ev"):
         add_ev_loads(net, scenario["ev"], build_profiles(scenario), scenario["time"]["timestep_hours"])
+    if scenario.get("nueva_demanda"):
+        add_nueva_demanda(net, scenario["nueva_demanda"])
     add_tap_controllers(net, scenario.get("oltc") or {})
     return net
+
+
+# Permisos de acceso flexibles de la demanda (CNMC, resolución de 31-07-2026, BOE-A-2026-17571):
+# horas locales [inicio, fin) en que el cliente puede consumir. Tipo 0, patrón 0.1 (anexo I.7).
+PATRONES_ACCESO = {"0.1": ((0, 8), (11, 18))}
+ZONA_ACCESO = "Europe/Madrid"
+
+
+def add_nueva_demanda(net: pp.pandapowerNet, nd: dict) -> int:
+    """Añade el cliente nuevo de ``nueva_demanda`` como una carga más (después del crecimiento
+    de la demanda, que no le afecta). Su perfil es ``load_nueva_firme`` (1 todas las horas) o
+    ``load_nueva_flexible`` (1 en las horas permitidas del patrón, 0 en el resto)."""
+    bus, p = int(nd["bus"]), float(nd["p_mw"])
+    if bus not in net.bus.index:
+        raise ValueError(f"nueva_demanda: el nudo {bus} no existe en la red")
+    acceso = str(nd.get("acceso", "firme"))
+    if acceso not in ("firme", "flexible"):
+        raise ValueError(f"nueva_demanda.acceso debe ser 'firme' o 'flexible', no '{acceso}'")
+    cos_phi = float(nd.get("cos_phi", 1.0))
+    q = p * float(np.tan(np.arccos(cos_phi)))
+    idx = pp.create_load(net, bus=bus, p_mw=0.0, q_mvar=0.0, name=f"nueva_{acceso}_{bus}")
+    net.load.loc[idx, ["p_ref_mw", "q_ref_mvar"]] = [p, q]
+    net.load.loc[idx, "categoria"] = f"nueva_{acceso}"
+    return idx
+
+
+def perfil_acceso(index: pd.DatetimeIndex, patron: str) -> np.ndarray:
+    """1 en las horas locales permitidas del patrón y 0 en el resto (``index`` con zona horaria)."""
+    if patron not in PATRONES_ACCESO:
+        raise ValueError(f"nueva_demanda.patron '{patron}' desconocido; disponibles: {list(PATRONES_ACCESO)}")
+    hora = index.tz_convert(ZONA_ACCESO).hour
+    ok = np.zeros(len(index), dtype=bool)
+    for ini, fin in PATRONES_ACCESO[patron]:
+        ok |= (hora >= ini) & (hora < fin)
+    return ok.astype(float)
 
 
 def add_tap_controllers(net: pp.pandapowerNet, oltc: dict) -> list[int]:
@@ -398,6 +435,10 @@ def build_profiles(scenario: dict) -> pd.DataFrame:
     data["pv_factor"] = np.clip(pv_factor, 0.0, 1.0)
     data.update({f"sgen_{k}": v for k, v in generation.items()})
     data["price_eur_mwh"] = price
+    nd = scenario.get("nueva_demanda")
+    if nd:
+        data["load_nueva_firme"] = np.ones(n)
+        data["load_nueva_flexible"] = perfil_acceso(index, str(nd.get("patron", "0.1")))
     profiles = pd.DataFrame(data, index=index)
     profiles.index.name = "time"
     return profiles
