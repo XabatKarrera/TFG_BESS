@@ -59,7 +59,8 @@ def main():
     ax.set_xlim(-0.5, 23.5)
     ax.set_xlabel("Hora local")
     ax.set_ylabel("Carga máxima del año (%)")
-    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=4)
+    ax.set_ylim(top=max(ax.get_ylim()[1], limite + 12))   # hueco para la leyenda sobre las curvas
+    ax.legend(loc="upper left", ncols=4, framealpha=0.9)
     anio = args.escenario.split("_")[1] if "_" in args.escenario else ""
     fig.suptitle(f"{anio}: carga máxima por hora del día y horas del patrón {args.patron}",
                  x=0.01, ha="left", fontsize=12, fontweight="bold")
