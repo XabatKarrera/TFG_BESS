@@ -62,7 +62,7 @@ Cuando hay más de una rama sin fusionar, cada una funciona por separado, pero j
   No empieces la siguiente fase sin confirmación.
 - **Antes de dar por terminado un cambio:**
   - `pytest` pasa;
-  - la demo de referencia sigue dando el mismo resultado (nudo 10, 0,22 MW / 0,53 MWh; Vmin 0,9330 pu), salvo que el cambio busque modificarlo.
+  - la demo de referencia sigue dando el mismo resultado (nudo 10, 0,22 MW / 0,53 MWh; Vmin 0,9330 pu), salvo que el cambio busque modificarlo. Lo comprueba `tests/test_regresion_demo.py`.
   - Añade pruebas para lo nuevo.
 - **Aprovecha el código existente.** No reescribas módulos enteros ni reorganices carpetas sin justificarlo antes.
 - **Explica las decisiones técnicas.** Es un TFG: prioriza métodos comprensibles y defendibles. No introduzcas un algoritmo más complejo sin explicar antes por qué hace falta.
@@ -86,7 +86,8 @@ Cuando hay más de una rama sin fusionar, cada una funciona por separado, pero j
 - **La red real, cuando llegue, puede ser confidencial:**
   - va en `data/raw/`, que está fuera de Git;
   - no se sube a ningún servicio externo sin autorización.
-- **Resultados y figuras** van en `results/`, también fuera de Git. Una figura concreta para la memoria se añade con `git add -f`.
+- **Resultados y figuras** van en `results/`, también fuera de Git, con la misma estructura que `config/scenarios`. La carpeta de un escenario se obtiene con `results_dir(nombre)` (`bess_research.config`); no se construye a mano. Una figura concreta para la memoria se añade con `git add -f`.
+- **Escenarios:** una variante se escribe con `hereda` y solo lo que cambia, en `<año>/sensibilidades/`; no se copia un YAML entero (README §10).
 - **Nunca** se guardan credenciales ni licencias en el repositorio (`*.lic`, `.env*`, claves). La licencia de Gurobi es personal.
 
 ## Normas de trabajo
