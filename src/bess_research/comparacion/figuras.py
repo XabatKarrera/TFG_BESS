@@ -55,10 +55,12 @@ def _nombre(s: str) -> str:
 
 def _save(fig, name: str) -> Path:
     """Guarda la figura en PNG y en PDF vectorial; devuelve la ruta del PNG."""
-    path = _datos.OUT / "figuras" / f"{name}.png"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = _datos.OUT / "figuras" / "png" / f"{name}.png"
+    pdf = _datos.OUT / "figuras" / "pdf" / f"{name}.pdf"
+    for p in (path, pdf):
+        p.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
-    fig.savefig(path.with_suffix(".pdf"))
+    fig.savefig(pdf)
     plt.close(fig)
     return path
 
