@@ -1,5 +1,6 @@
 """Comparación: valoración económica (coste anual equivalente) y tabla técnica."""
 from __future__ import annotations
+from ..config import results_dir
 
 import argparse
 import json
@@ -103,7 +104,7 @@ def cost_table(year: str, runs: dict) -> pd.DataFrame:
     losses_eur = {k: float((price * runs[k]["tables"]["horas"].perdidas_mw.to_numpy() * dt).sum()) * per_year
                   for k in keys}
 
-    acts = pd.read_csv(_datos.RESULTS / f"sin_actuar_{year}" / "repotenciacion" / "acciones.csv")
+    acts = pd.read_csv(results_dir(f"sin_actuar_{year}", _datos.RESULTS) / "repotenciacion" / "acciones.csv")
     rows = []
     for key in keys:
         t = runs[key]["tables"]

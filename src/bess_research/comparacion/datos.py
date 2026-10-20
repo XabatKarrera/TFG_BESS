@@ -1,5 +1,6 @@
 """Comparación: rutas, escenarios comparados, colores y estilos, carga de resultados."""
 from __future__ import annotations
+from ..config import results_dir
 
 import argparse
 import json
@@ -75,7 +76,7 @@ CRITICAL = "#d03b3b"   # estado "crítico": solo para marcar celdas por encima d
 def load_battery_results(year: str, stem: str = "baterias_{y}") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Diseño (solo baterías instaladas) y operación de un escenario de baterías de ``year``."""
     name = stem.format(y=year)
-    folder = RESULTS / name
+    folder = results_dir(name, RESULTS)
     files = [folder / "design.csv", folder / "bess_operation.parquet"]
     missing = [f.relative_to(PROJECT_ROOT) for f in files if not f.is_file()]
     if missing:
@@ -100,7 +101,7 @@ def run_scenarios(year: str) -> dict[str, dict]:
             path = scenario_path(stem.format(y=year))      # también en subcarpetas
         except FileNotFoundError:
             path = SC_DIR / f"{stem.format(y=year)}.yaml"
-        if key in OPTIONAL and not (path.is_file() and (RESULTS / stem.format(y=year) / "design.csv").is_file()):
+        if key in OPTIONAL and not (path.is_file() and (results_dir(stem.format(y=year), RESULTS) / "design.csv").is_file()):
             print(f"  {label:<11} omitido: falta {path.name} o sus resultados de project_bess")
             continue
         sc = load_scenario(path)

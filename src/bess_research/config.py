@@ -155,6 +155,26 @@ def scenario_path(ref) -> Path:
     return found
 
 
+RESULTS_DIR = PROJECT_ROOT / "results"
+
+
+def results_dir(name: str, root: Path | None = None) -> Path:
+    """Carpeta de resultados de un escenario, con la misma estructura que config/scenarios.
+
+    results_dir("sin_actuar_2030_anual_B10") -> results/2030/sensibilidades/sin_actuar_2030_anual_B10.
+    Si esa carpeta no existe pero sí la plana antigua (results/<nombre>), devuelve la antigua,
+    para leer resultados que aún no se han movido. ``root`` permite otra raíz (tests)."""
+    root = Path(root) if root is not None else RESULTS_DIR
+    try:
+        rel = scenario_path(name).parent.resolve().relative_to(Path(SCENARIOS_DIR).resolve())
+    except (FileNotFoundError, ValueError):
+        rel = Path()
+    nueva, plana = root / rel / name, root / name
+    if not nueva.exists() and plana.exists():
+        return plana
+    return nueva
+
+
 def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
     """Valores propios de un escenario con la herencia resuelta (clave ``hereda``).
 

@@ -29,6 +29,7 @@ Uso:
 """
 
 from __future__ import annotations
+from .config import results_dir
 
 import argparse
 from pathlib import Path
@@ -265,7 +266,7 @@ def main() -> None:
     args = parser.parse_args()
     scenario = load_scenario(PROJECT_ROOT / args.scenario)
     name = scenario["scenario"]["name"]
-    out_dir = PROJECT_ROOT / "results" / name / "diagnostico"
+    out_dir = results_dir(name) / "diagnostico"
     tables = diagnose(scenario, out_dir)
     _print_report(name, scenario, tables)
     print(f"\nResultados en {out_dir.relative_to(PROJECT_ROOT)}/: horas, nudos, lineas, trafos, resumen (.csv)")

@@ -5,6 +5,7 @@ Coste para la red = trafos (anualidad + O&M de la repotenciación) + flexibilida
 pérdidas (241 k€/año) y con él (187 k€/año, el de comparacion.py).
 Uso: python scripts/analisis/resumen_flex.py
 """
+from bess_research.config import results_dir
 import json
 from pathlib import Path
 
@@ -15,11 +16,11 @@ from bess_research.costes import crf
 
 ESC = ["flex_hibrido_2050_anual_p25", "flex_hibrido_2050_anual_p50", "flex_hibrido_2050_anual_p100",
        "flex_hibrido_2050_anual_p200", "flex_bat_hibrido_2050_anual_p100"]
-acts = pd.read_csv("results/sin_actuar_2050_anual/repotenciacion/acciones.csv")
+acts = pd.read_csv(results_dir("sin_actuar_2050_anual") / "repotenciacion" / "acciones.csv")
 trafos = float(acts[acts["tipo"].astype(str).str.startswith("trafo")]["anual_eur"].sum())
 filas = []
 for s in ESC:
-    d = Path("results") / s
+    d = results_dir(s)
     if not (d / "summary.json").exists():
         filas.append({"escenario": s, "nota": "sin resultados"}); continue
     sc = load_scenario(Path(f"config/scenarios/{s}.yaml")); c = sc["costs"]; f = sc["flexibility"]

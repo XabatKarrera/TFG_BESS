@@ -6,6 +6,7 @@ Coste anual para la red, sin Δ pérdidas ni arbitraje (eso lo calcula comparaci
 - híbrido: trafos de la repotenciación base de su año + baterías.
 Uso: python scripts/analisis/resumen_sensibilidades.py  → tabla en pantalla y results/sensibilidades/resumen.csv
 """
+from bess_research.config import results_dir
 import json
 from pathlib import Path
 
@@ -18,7 +19,7 @@ R, C = Path("results"), Path("config/scenarios")
 
 
 def refuerzo(esc):
-    f = R / esc / "repotenciacion" / "acciones.csv"
+    f = results_dir(esc) / "repotenciacion" / "acciones.csv"
     if not f.exists():
         return None
     a = pd.read_csv(f)
@@ -27,13 +28,13 @@ def refuerzo(esc):
 
 
 def trafos(esc):
-    a = pd.read_csv(R / esc / "repotenciacion" / "acciones.csv")
+    a = pd.read_csv(results_dir(esc) / "repotenciacion" / "acciones.csv")
     tr = a[a["tipo"].astype(str).str.startswith("trafo")]
     return tr["anual_eur"].sum() / 1e3, ", ".join(f"{r.nombre}: {r.despues}" for r in tr.itertuples())
 
 
 def baterias(esc, trafos_de=None):
-    d = R / esc
+    d = results_dir(esc)
     if not (d / "summary.json").exists():
         return None
     sc = load_scenario(C / f"{esc}.yaml"); c = sc["costs"]; dt = float(sc["time"]["timestep_hours"])

@@ -3,7 +3,7 @@
 set -u
 mkdir -p logs
 rep() { [ -d networks/$2 ] && { echo "$(date +%H:%M) repotenciación $1: ya hecha"; return; }; python -u -m bess_research.repotenciacion --scenario config/scenarios/$1.yaml --out-network networks/$2 > logs/$1_repot.log 2>&1; echo "$(date +%H:%M) repotenciación $1: código $?"; }
-bat() { [ -f results/$1/summary.json ] && { echo "$(date +%H:%M) baterías $1: ya hecha"; return; }; python -u -m bess_research.project_bess --scenario config/scenarios/$1.yaml > logs/$1.log 2>&1; echo "$(date +%H:%M) baterías $1: código $?"; }
+bat() { [ -f "$(python -c "from bess_research.config import results_dir; print(results_dir('$1'))")/summary.json" ] && { echo "$(date +%H:%M) baterías $1: ya hecha"; return; }; python -u -m bess_research.project_bess --scenario config/scenarios/$1.yaml > logs/$1.log 2>&1; echo "$(date +%H:%M) baterías $1: código $?"; }
 for B in 10 25 50; do rep sin_actuar_2030_anual_B$B cigre_mv_2030_refuerzo_B$B; done
 rep sin_actuar_2030_anual_ve_libre cigre_mv_2030_refuerzo_ve_libre
 rep sin_actuar_2050_anual_ci160 cigre_mv_2050_refuerzo_ci160

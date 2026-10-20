@@ -18,6 +18,7 @@ factibilidad y prestaciones, pero no demuestra que sea óptima para el modelo AC
 """
 
 from __future__ import annotations
+from .config import results_dir
 
 import argparse
 import json
@@ -134,8 +135,8 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
 def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     sc = load_scenario(Path(scenario_path))
     name = sc["scenario"]["name"]
-    out_dir = PROJECT_ROOT / "results" / name
-    fig_dir = PROJECT_ROOT / "results" / "figures"
+    out_dir = results_dir(name)
+    fig_dir = out_dir / "figuras"
     out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir.mkdir(parents=True, exist_ok=True)
 

@@ -18,6 +18,7 @@ guarda además la corriente admisible en A y cuántos amperios sobran o faltan.
 """
 
 from __future__ import annotations
+from .config import results_dir
 
 import argparse
 from pathlib import Path
@@ -113,7 +114,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
     lines, trafos = branch_timeseries(net, profiles, loading_max)
     summary = overload_summary(lines, trafos)
 
-    out_dir = PROJECT_ROOT / "results" / name / "simulacion"
+    out_dir = results_dir(name) / "simulacion"
     out_dir.mkdir(parents=True, exist_ok=True)
     lines.round(4).to_csv(out_dir / "lineas.csv", index=False)
     trafos.round(4).to_csv(out_dir / "trafos.csv", index=False)

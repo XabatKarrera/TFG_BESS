@@ -12,6 +12,7 @@ porque la carga del trafo es aparente (incluye la Q).
 También cuenta las horas con flujo inverso y con tensiones fuera de límites.
 """
 
+from bess_research.config import results_dir
 import sys
 
 import pandas as pd
@@ -21,7 +22,7 @@ TZ = "Europe/Madrid"
 
 
 def main(nombre: str):
-    d = f"results/{nombre}/diagnostico/"
+    d = f"{results_dir(nombre)}/diagnostico/"
     t = pd.read_csv(d + "trafos.csv")
     h = pd.read_csv(d + "horas.csv")
     n = pd.read_csv(d + "nudos.csv")

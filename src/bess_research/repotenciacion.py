@@ -24,6 +24,7 @@ Uso:
 """
 
 from __future__ import annotations
+from .config import results_dir
 
 import argparse
 import shutil
@@ -152,7 +153,7 @@ def main() -> None:
     sc = load_scenario(PROJECT_ROOT / args.scenario)
     name = sc["scenario"]["name"]
     net, acts, tables, it = plan_reinforcement(sc)
-    out_dir = PROJECT_ROOT / "results" / name / "repotenciacion"
+    out_dir = results_dir(name) / "repotenciacion"
     out_dir.mkdir(parents=True, exist_ok=True)
     acts.round(2).to_csv(out_dir / "acciones.csv", index=False)
     folder = save_reinforced_network(net, acts, sc["network"]["folder"], args.out_network)

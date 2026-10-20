@@ -15,6 +15,7 @@ Dos criterios:
       aún no se conoce: no hay margen máximo.
 Uso: python scripts/analisis/precio_corte.py [--margenes 0 20 40 60]
 """
+from bess_research.config import results_dir
 import argparse
 import json
 from pathlib import Path
@@ -30,7 +31,7 @@ COSTES = R / "comparacion_anual" / "costes.csv"
 
 def lineas_k(esc):
     """Anualidad de las líneas reforzadas (k€/año, sin Δ pérdidas) y sus nombres."""
-    f = R / esc / "repotenciacion" / "acciones.csv"
+    f = results_dir(esc) / "repotenciacion" / "acciones.csv"
     if not f.exists():
         return None, "sin resultados"
     a = pd.read_csv(f)
@@ -40,7 +41,7 @@ def lineas_k(esc):
 
 def bateria_k(esc):
     """Coste anual de la batería (anualidad + O&M + degradación, k€/año) y su potencia (MW)."""
-    d = R / esc
+    d = results_dir(esc)
     sc = load_scenario(C / f"{esc}.yaml"); c = sc["costs"]; dt = float(sc["time"]["timestep_hours"])
     j = json.load(open(d / "summary.json")); op = pd.read_parquet(d / "bess_operation.parquet")
     capex = sum(c["capex_energy_eur_per_mwh"] * i["e_n_mwh"] + c["capex_power_eur_per_mw"] * i["p_n_mw"]
@@ -67,7 +68,7 @@ filas = []
 
 # ---- 2030: batería de un tercero con arbitraje que alivia las líneas (híbrido) ----
 esc = "baterias_hibrido_arbitraje_2030_anual"
-if (R / esc / "summary.json").exists():
+if (results_dir(esc) / "summary.json").exists():
     coste_bat, p_mw = bateria_k(esc)
     arb = -valor(cst, "2030_anual", "baterias_hibrido_arbitraje", "arbitraje_eur_anio") / 1e3
     neto = coste_bat - arb
@@ -110,7 +111,7 @@ if not cst[(cst.anio == "2050_anual") & (cst.clave == "flex_ve_hibrido")].empty:
                   "desplazamiento de la recarga del VE"))
 for B, s in ((0, ""), (50, "_B50")):
     evit, obras = lineas_k(f"sin_actuar_2050_anual{s}")
-    d = R / f"flex_hibrido_2050_anual_p25{s}"
+    d = results_dir(f"flex_hibrido_2050_anual_p25{s}")
     if evit is None or not (d / "bess_operation.parquet").exists():
         filas.append({"año": 2050, "criterio": "sin Δ pérdidas", "proveedor": f"reducción de demanda (B = {B} %·h)",
                       "obra evitada": "sin resultados"})
