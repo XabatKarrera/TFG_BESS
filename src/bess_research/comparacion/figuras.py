@@ -426,7 +426,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
         x = np.arange(len(dy))
         for i, r in dy.iterrows():
             if not r.resuelve:   # no cumple el 80 %: su coste no es comparable y aplastaría la escala
-                ax.annotate("No factible:\nquedan sobrecargas\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
+                ax.annotate("No factible:\nsobrecargas\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
                             + " k€/año)", (x[i], 0), xytext=(0, 6), textcoords="offset points",
                             ha="center", va="bottom", fontsize=8, color=INK2, style="italic")
                 continue

@@ -50,7 +50,7 @@ SCENARIOS = [
     ("flex_hibrido", "Híbrido con flexibilidad", "flex_hibrido_{y}_p25"),
     ("flex_ve_hibrido", "Híbrido con desplazamiento del VE", "flex_ve_hibrido_{y}"),
 ]
-BATTERIES = ("baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")
+BATTERIES = ("baterias_plano", "baterias", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")
 HYBRIDS = ("baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido")   # trafos de la repotenciación + baterías o flexibilidad para las líneas
 OPTIONAL = {"baterias", "baterias_plano", "baterias_hibrido", "baterias_hibrido_arbitraje", "flex_hibrido", "flex_ve_hibrido"}   # se omiten si no hay resultados de project_bess
 LABEL = {k: lab for k, lab, _ in SCENARIOS}
