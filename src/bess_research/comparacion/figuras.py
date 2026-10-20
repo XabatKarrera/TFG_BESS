@@ -346,11 +346,13 @@ def fig_carga_trafos(year: str, runs: dict, limit: float) -> Path | None:
         ax.set_ylabel("Carga (%)")
     axes[-1].set_xlabel("Horas del año, ordenadas de mayor a menor carga")
     grid[-1, 1].set_xlabel("Horas")
-    _scenario_legend(axes[0], keys)
     _title(fig, f"{_anio(year)}: monótona de carga de los trafos",
            f"Carga en % de la potencia nominal de cada alternativa (el refuerzo la cambia); "
            f"línea roja = límite del {_num(limit)} %")
     fig.tight_layout()
+    # Leyenda de toda la figura, debajo: colgada de un panel lo ensancha y separa las columnas
+    fig.legend(handles=[Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k], label=LABEL[k]) for k in keys],
+               loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=4)
     return _save(fig, f"05b_carga_trafos_{year}")
 
 
