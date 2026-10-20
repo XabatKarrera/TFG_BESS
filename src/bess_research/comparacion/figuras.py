@@ -636,13 +636,13 @@ def fig_precio_corte(path: Path) -> Path | None:
         corte = float(r["corte (k€/año)"].iloc[0])
         coste = float(r["coste neto proveedor (k€/año)"].iloc[0])
         pago = corte * (1 - mm)
-        a1.axhline(coste, color=CRITICAL, lw=1.5, ls=":", label=f"Coste neto del proveedor ({_num(coste, 1)})")
+        a1.axhline(coste, color=CRITICAL, lw=1.5, ls=":", label=f"Coste neto del proveedor ({_num(coste, 1)} k€/año)")
         a1.fill_between(mm * 100, coste, pago, where=pago >= coste, color="#9ec5f4", alpha=0.45,
                         label="Beneficio del proveedor (con Δ pérdidas)")
         mmax = 1 - coste / corte      # por encima, el pago no cubre el coste del proveedor
         a1.scatter([mmax * 100], [coste], s=40, color=CRITICAL, zorder=4)
-        a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, coste), xytext=(4, -12),
-                    textcoords="offset points", fontsize=8, color=CRITICAL)
+        a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, coste), xytext=(-6, -14),
+                    textcoords="offset points", ha="right", fontsize=8, color=CRITICAL)
     a1.set_title("2030: batería de un tercero (pago anual)", loc="left")
     a1.set_ylabel("k€/año")
 
