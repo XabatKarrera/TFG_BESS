@@ -17,7 +17,7 @@ import pandas as pd
 from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network, build_profiles, network_at, run_ac
 
-ESCENARIO = PROJECT_ROOT / "config/scenarios/base.yaml"
+ESCENARIO = PROJECT_ROOT / "config/scenarios/dia/base.yaml"
 FACTORES = (1.0, 0.95, 0.90, 0.85, 0.80)
 
 

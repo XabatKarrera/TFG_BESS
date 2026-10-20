@@ -19,7 +19,7 @@ trafo.csv modificados, para usarla en el escenario 3 como una red más.
 
 Uso:
 
-    python -m bess_research.repotenciacion --scenario config/scenarios/sin_actuar_2030.yaml \
+    python -m bess_research.repotenciacion --scenario config/scenarios/dia/sin_actuar_2030.yaml \
         --out-network networks/cigre_mv_2030_refuerzo_dia
 """
 

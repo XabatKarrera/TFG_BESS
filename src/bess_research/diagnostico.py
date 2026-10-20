@@ -25,7 +25,7 @@ diagnostica la red con las baterías operando, como en ``validation.ac_timeserie
 
 Uso:
 
-    python -m bess_research.diagnostico --scenario config/scenarios/sin_actuar_2030.yaml
+    python -m bess_research.diagnostico --scenario config/scenarios/dia/sin_actuar_2030.yaml
 """
 
 from __future__ import annotations
@@ -261,7 +261,7 @@ def _print_report(name: str, scenario: dict, t: dict[str, pd.DataFrame]) -> None
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--scenario", default="config/scenarios/base.yaml")
+    parser.add_argument("--scenario", default="config/scenarios/dia/base.yaml")
     args = parser.parse_args()
     scenario = load_scenario(PROJECT_ROOT / args.scenario)
     name = scenario["scenario"]["name"]
