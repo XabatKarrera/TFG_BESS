@@ -1,10 +1,7 @@
-# Escenario 2 — 2050 sin actuaciones (exploratorio), AÑO COMPLETO (8760 h) con datos reales de 2025.
-#
-# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
-# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
-# Precio OMIE 2025 como referencia (sin proyección a 2050).
-# Variante de sin_actuar_2050_anual: solo lo que cambia (herencia).
+# Variante de sin_actuar_2050_anual: pv.buses.5 = 3.5; pv.buses.8 = 3.0; pv.buses.10 = 3.5.
 hereda: sin_actuar_2050_anual
 pv:
   buses: {5: 3.5, 8: 3.0, 10: 3.5}  # 0,5 MW existentes en 5 y 10 + 3 MW de terceros por nudo
-scenario: {name: sin_actuar_2050_anual_fvt9, description: '2050 sin actuar + FV de terceros 3 MW en los nudos 5, 8 y 10'}
+scenario:
+  name: sin_actuar_2050_anual_fvt9
+  description: 2050 sin actuar + FV de terceros 3 MW en los nudos 5, 8 y 10

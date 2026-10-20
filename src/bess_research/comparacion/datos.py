@@ -87,7 +87,7 @@ def load_battery_results(year: str, stem: str = "baterias_{y}") -> tuple[pd.Data
     design = design[design.installed == 1].reset_index(drop=True)
     op = pd.read_parquet(files[1])
     # Nudos con batería instalada + nudos con flexibilidad de demanda (aunque no tengan batería)
-    flex = op.loc[op["p_flex_mw"].abs() > 1e-9, "bus"].unique() if "p_flex_mw" in op else []   # neta: puede ser < 0
+    flex = op.loc[op["p_flex_mw"].abs() > 1e-9, "bus"].unique() if "p_flex_mw" in op else []   # reducción neta (corte + desplazamiento del VE; < 0 al recuperar la recarga). Corte puro: p_curtail_mw
     return design, op[op.bus.isin(design.bus) | op.bus.isin(flex)]
 
 

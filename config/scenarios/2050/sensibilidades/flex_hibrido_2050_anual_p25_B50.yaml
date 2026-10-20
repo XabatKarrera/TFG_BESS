@@ -1,10 +1,8 @@
-# Escenario 4 — 2050 (exploratorio): baterías sin arbitraje (precio plano), AÑO COMPLETO (8760 h).
-#
-# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
-# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
-# Precio OMIE 2025 como referencia (sin proyección a 2050).
-# Variante de flex_hibrido_2050_anual_p25: solo lo que cambia (herencia).
+# Variante de flex_hibrido_2050_anual_p25: limits.overload_budget_pct_h = 50; network.folder = networks/2050/sensibilidades/cigre_mv_2050_solo_trafos_B50.
 hereda: flex_hibrido_2050_anual_p25
-limits: {overload_budget_pct_h: 50}
-scenario: {name: flex_hibrido_2050_anual_p25_B50}
-network: {folder: networks/2050/sensibilidades/cigre_mv_2050_solo_trafos_B50}
+limits:
+  overload_budget_pct_h: 50
+scenario:
+  name: flex_hibrido_2050_anual_p25_B50
+network:
+  folder: networks/2050/sensibilidades/cigre_mv_2050_solo_trafos_B50

@@ -1,9 +1,7 @@
-# Escenario 3 — 2050 con refuerzo de red (exploratorio), AÑO COMPLETO (8760 h) con datos reales de 2025.
-#
-# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
-# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
-# Precio OMIE 2025 como referencia (sin proyección a 2050).
-# Variante de sin_actuar_2050_anual: solo lo que cambia (herencia).
+# Variante de sin_actuar_2050_anual: network.folder = networks/2050/cigre_mv_2050_refuerzo.
 hereda: sin_actuar_2050_anual
-scenario: {name: refuerzo_2050_anual, description: '2050 con la red repotenciada (líneas y trafos <= 80 %), año completo'}
-network: {folder: networks/2050/cigre_mv_2050_refuerzo}
+scenario:
+  name: refuerzo_2050_anual
+  description: 2050 con la red repotenciada (líneas y trafos <= 80 %), año completo
+network:
+  folder: networks/2050/cigre_mv_2050_refuerzo

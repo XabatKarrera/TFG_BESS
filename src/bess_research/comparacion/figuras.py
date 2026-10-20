@@ -1,8 +1,12 @@
-"""Comparación: figuras 01-08."""
+"""Comparación: figuras 01-09.
+
+Todas se dibujan desde los resultados ya calculados (``dibujar``), así que la línea de comandos
+puede redibujarlas sin repetir el diagnóstico AC (``--solo-figuras``). Cada figura se guarda en
+PNG y en PDF vectorial (para la memoria).
+"""
 from __future__ import annotations
 
-import argparse
-import json
+import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -13,21 +17,48 @@ from matplotlib.patches import Patch
 from matplotlib.transforms import offset_copy
 
 from .. import plotting  # noqa: F401  (estilo común de las figuras)
-from ..config import PROJECT_ROOT, load_scenario
-from ..costes import annualized_cost
-from ..diagnostico import diagnose
-from ..network import build_profiles
+from ..config import load_scenario
 from ..plotting import INK, INK2
 from .datos import ARBITRAGE, BATTERIES, COLOR, CRITICAL, LABEL, STYLE, WIDTH, XLABEL
 from .valoracion import periodo
 from . import datos as _datos
 
+PERDIDAS_SEMANALES = True   # pérdidas del año: media semanal (True) o valor diario (False)
+ZOOM_HORAS = 300            # horas del detalle de la monótona de carga de los trafos
 
-# --------------------------------------------------------------------------- figuras
+
+# ------------------------------------------------------------------- utilidades comunes
+def _num(v: float, dec: int = 0) -> str:
+    """Número en formato español: punto de miles y coma decimal (1.455; 0,93)."""
+    s = f"{v:,.{dec}f}"
+    return s.replace(",", "\0").replace(".", ",").replace("\0", ".")
+
+
+def _ejes_es(ax, x: int | None = None, y: int | None = None) -> None:
+    """Formato español en los ejes; x/y = nº de decimales (None = no se toca ese eje)."""
+    fmt = plt.matplotlib.ticker.FuncFormatter
+    if x is not None:
+        ax.xaxis.set_major_formatter(fmt(lambda v, _: _num(v, x)))
+    if y is not None:
+        ax.yaxis.set_major_formatter(fmt(lambda v, _: _num(v, y)))
+
+
+def _anio(year: str) -> str:
+    """'2030_anual' -> '2030' (para títulos)."""
+    return str(year).split("_")[0]
+
+
+def _nombre(s: str) -> str:
+    """Nombre de elemento en español ('Line 1-2' -> 'Línea 1-2')."""
+    return s.replace("Line ", "Línea ")
+
+
 def _save(fig, name: str) -> Path:
+    """Guarda la figura en PNG y en PDF vectorial; devuelve la ruta del PNG."""
     path = _datos.OUT / "figuras" / f"{name}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
+    fig.savefig(path.with_suffix(".pdf"))
     plt.close(fig)
     return path
 
@@ -54,8 +85,13 @@ def _limit(ax, y, label, axis="y"):
                     textcoords="offset points", fontsize=7, color=INK2)
 
 
-def _scenario_legend(ax, keys, loc="best"):
-    handles = [Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k], label=LABEL[k]) for k in keys]
+def _scenario_legend(ax, keys, kind: str = "line"):
+    """Leyenda de escenarios encima del panel; kind="patch" para figuras de barras."""
+    if kind == "patch":
+        handles = [Patch(facecolor=COLOR[k], edgecolor="white", hatch="//" if k == "base" else None,
+                         label=LABEL[k]) for k in keys]
+    else:
+        handles = [Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k], label=LABEL[k]) for k in keys]
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.12), ncols=min(len(keys), 4))
 
 
@@ -79,12 +115,13 @@ def _fecha(d: int) -> str:
     return (pd.Timestamp("2025-01-01") + pd.Timedelta(days=d)).strftime("%d/%m")
 
 
+# ------------------------------------------------------------------------------ figuras
 def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
     """1. Curva del día: demanda por categoría + VE (apiladas), FV y potencia en la subestación."""
     first = all_runs[next(iter(all_runs))]
     # (título, escenario, baterías, escenario que fija el día de punta con el año completo)
     panels = [("Base (hoy)", first["base"], {}, first["sin_actuar"])]
-    panels += [(f"{y.split('_')[0]} sin actuar", r["sin_actuar"],
+    panels += [(f"{_anio(y)} sin actuar", r["sin_actuar"],
                 {k: r[k] for k in BATTERIES if k in r}, r["sin_actuar"]) for y, r in all_runs.items()]
     anual = _dia_punta(first["sin_actuar"]) is not None
     fig, axes = plt.subplots(len(panels), 1, figsize=(8, 2.9 * len(panels)), sharex=True, sharey=True)
@@ -109,14 +146,21 @@ def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_title(title, loc="left")
         ax.set_ylabel("MW")
-    axes[0].legend(loc="upper left", ncols=3)
-    if len(axes) > 1:
-        axes[1].legend(loc="upper left", ncols=3)
+        _ejes_es(ax, y=0)
     axes[-1].set_xlabel("Hora")
     axes[-1].set_xticks(range(0, 24, 2))
     _title(fig, f"Curva del día{' de punta' if anual else ''}: demanda, FV y potencia en la subestación",
            "Demanda por categoría y VE apiladas; potencia neta en la subestación (negativa = flujo inverso)")
     fig.tight_layout()
+    # Una sola leyenda para todos los paneles (incluidas las alternativas de cada año), debajo
+    handles, labels = {}, []
+    for ax in axes:
+        for hd, lb in zip(*ax.get_legend_handles_labels()):
+            if lb not in handles:
+                handles[lb] = hd
+                labels.append(lb)
+    fig.legend([handles[lb] for lb in labels], labels, loc="upper center", bbox_to_anchor=(0.5, 0.0),
+               ncols=3)
     return _save(fig, "01_curva_dia")
 
 
@@ -138,13 +182,14 @@ def fig_carga_max(year: str, runs: dict, limit: float, min_show: float = 40.0) -
     for i, k in enumerate(keys):
         ax.barh(y + (len(keys) / 2 - i - 0.5) * w, data[k], height=w * 0.86, color=COLOR[k],
                 label=LABEL[k], hatch="//" if k == "base" else None, edgecolor="white", linewidth=0.5)
-    _limit(ax, limit, f"Límite {limit:g} %", axis="x")
-    ax.set_yticks(y, data.index)
+    _limit(ax, limit, f"Límite {_num(limit)} %", axis="x")
+    ax.set_yticks(y, [_nombre(s) for s in data.index])
     ax.set_xlabel(f"Carga máxima del {periodo(runs)} (%)")
+    _ejes_es(ax, x=0)
     ax.grid(axis="y", visible=False)
-    ax.legend(loc="lower right", ncols=2)
-    _title(fig, f"{year}: carga máxima por elemento",
-           f"Líneas y trafos con carga máxima ≥ {min_show:g} % en algún escenario")
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=4)
+    _title(fig, f"{_anio(year)}: carga máxima por elemento",
+           f"Líneas y trafos con carga máxima ≥ {_num(min_show)} % en algún escenario")
     fig.tight_layout()
     return _save(fig, f"02_carga_max_{year}")
 
@@ -156,21 +201,30 @@ def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
     ax.axhspan(lim["v_min_pu"], lim["v_max_pu"], color="#f0efec", zorder=0)
     nodes = sorted(runs[keys[0]]["tables"]["nudos"].nudo.unique())
     x = np.arange(len(nodes))
+    vmin_dato, vmax_dato = np.inf, -np.inf
     for i, k in enumerate(keys):
         g = runs[k]["tables"]["nudos"].groupby("nudo").vm_pu
         lo, hi = g.min().reindex(nodes).to_numpy(), g.max().reindex(nodes).to_numpy()
+        vmin_dato, vmax_dato = min(vmin_dato, np.nanmin(lo)), max(vmax_dato, np.nanmax(hi))
         xi = x + (i - (len(keys) - 1) / 2) * 0.18
-        ax.vlines(xi, lo, hi, color=COLOR[k], lw=2.2, label=LABEL[k], linestyles=STYLE[k])
+        ax.vlines(xi, lo, hi, color=COLOR[k], lw=2.2, label=LABEL[k])   # trazo continuo en todas
         ax.scatter(np.r_[xi, xi], np.r_[lo, hi], s=12, color=COLOR[k], zorder=3, edgecolor="white", linewidth=0.5)
-    for v, lab in ((lim["v_min_pu"], f"{lim['v_min_pu']} p.u."), (lim["v_max_pu"], f"{lim['v_max_pu']} p.u.")):
-        _limit(ax, v, lab)
+    for v in (lim["v_min_pu"], lim["v_max_pu"]):
+        _limit(ax, v, f"{_num(v, 2)} p.u.")
+    bajo, alto = min(0.92, vmin_dato - 0.005), max(1.05, vmax_dato + 0.005)
+    ax.set_ylim(bajo, alto)
+    fuera = [v for v in (lim["v_min_pu"], lim["v_max_pu"]) if not bajo <= v <= alto]
     ax.set_xticks(x, [str(b) for b in nodes])
     ax.set_xlabel("Nudo de MT")
     ax.set_ylabel("Tensión (p.u.)")
+    _ejes_es(ax, y=2)
     ax.grid(axis="x", visible=False)
     ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=min(len(keys), 4))
-    _title(fig, f"{year}: rango de tensión por nudo en el {periodo(runs)}",
-           f"Cada barra va de la tensión mínima a la máxima {'del año' if periodo(runs) == 'año' else 'de las 24 h'}; banda gris = límites ±7 %")
+    sub = (f"Cada barra va de la tensión mínima a la máxima {'del año' if periodo(runs) == 'año' else 'de las 24 h'}; "
+           f"banda gris = límites ±7 %")
+    if fuera:
+        sub += "; límite " + ", ".join(f"{_num(v, 2)} p.u." for v in fuera) + " fuera de la escala"
+    _title(fig, f"{_anio(year)}: rango de tensión por nudo en el {periodo(runs)}", sub)
     fig.tight_layout()
     return _save(fig, f"03_tensiones_{year}")
 
@@ -187,7 +241,11 @@ def _eje_meses(ax, por_hora: bool = False):
 
 
 def _mapa_calor_anual(year: str, runs: dict, limit: float, min_show: float) -> Path:
-    """4 (año completo). Carga máxima diaria por elemento; en rojo los días con sobrecarga."""
+    """4 (año completo). Carga máxima diaria por elemento; en rojo los días con sobrecarga.
+
+    La escala de color va de 0 al límite: por encima, la celda ya se pinta en rojo, así que
+    estirar la escala hasta el máximo solo apagaría los tonos entre el 40 y el 80 %.
+    """
     keys = list(runs)
     mats = {}
     for k in keys:
@@ -198,29 +256,32 @@ def _mapa_calor_anual(year: str, runs: dict, limit: float, min_show: float) -> P
     rows = pd.concat(mats.values()).groupby(level=0).max().max(axis=1)
     rows = rows[rows >= min_show].index
     order = sorted([n for n in mats[keys[0]].index if n in rows], key=lambda s: (not s.lower().startswith("trafo"), s))
-    vmax = max(np.nanmax(m.loc[order].to_numpy()) for m in mats.values())
     cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
         "azul", ["#f4f8fd", "#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
     rojo = plt.matplotlib.colors.ListedColormap([CRITICAL])
-    fig, axes = plt.subplots(len(keys), 1, figsize=(8.5, 1.0 + 0.32 * len(order) * len(keys)), sharex=True)
+    alto = 1.0 + 0.32 * len(order) * len(keys)
+    fig, axes = plt.subplots(len(keys), 1, figsize=(8.5, alto), sharex=True)
+    # Márgenes fijos (en pulgadas): con los de por defecto quedaba un hueco grande arriba
+    fig.subplots_adjust(top=1 - 0.15 / alto, bottom=0.55 / alto, left=0.13, right=0.86, hspace=0.45)
     axes = np.atleast_1d(axes)
     for ax, k in zip(axes, keys):
         m = mats[k].loc[order].to_numpy()
-        im = ax.imshow(m, aspect="auto", cmap=cmap, vmin=0, vmax=vmax, interpolation="nearest")
+        im = ax.imshow(m, aspect="auto", cmap=cmap, vmin=0, vmax=limit, interpolation="nearest")
         ax.imshow(np.ma.masked_where(~(m > limit), np.ones_like(m)), aspect="auto", cmap=rojo,
                   vmin=0, vmax=1, interpolation="nearest")
-        ax.set_yticks(range(len(order)), order, fontsize=7)
+        ax.set_yticks(range(len(order)), [_nombre(s) for s in order], fontsize=7)
         ax.set_title(LABEL[k], loc="left", fontsize=10)
         ax.grid(False)
     _eje_meses(axes[-1])
     axes[-1].set_xlabel("Día del año")
-    cb = fig.colorbar(im, ax=axes, shrink=0.6, pad=0.02)
-    cb.set_label("Carga máxima del día (%)")
-    cb.ax.axhline(limit, color=CRITICAL, lw=1.5)
-    fig.legend(handles=[Patch(color=CRITICAL, label=f"Día con alguna hora > {limit:g} %")],
+    cax = fig.add_axes([0.89, 0.35, 0.022, 0.3])
+    cb = fig.colorbar(im, cax=cax)
+    cb.set_label(f"Carga máxima del día (%); > {_num(limit)} % en rojo")
+    cb.ax.yaxis.set_major_formatter(plt.matplotlib.ticker.FuncFormatter(lambda v, _: _num(v)))
+    fig.legend(handles=[Patch(color=CRITICAL, label=f"Día con alguna hora > {_num(limit)} %")],
                loc="lower right", bbox_to_anchor=(0.99, 1.0), bbox_transform=_header(fig, 4))
-    _title(fig, f"{year}: carga máxima diaria por elemento",
-           f"Elementos con carga ≥ {min_show:g} % en algún escenario; rojo = día con sobrecarga")
+    _title(fig, f"{_anio(year)}: carga máxima diaria por elemento",
+           f"Elementos con carga ≥ {_num(min_show)} % en algún escenario; rojo = día con sobrecarga")
     return _save(fig, f"04_mapa_calor_{year}")
 
 
@@ -239,12 +300,54 @@ def _monotona_trafos(year: str, runs: dict) -> Path:
         ax.axhline(0, color=INK2, lw=1)
         ax.set_title(tname, loc="left")
         ax.set_ylabel("MW")
+        _ejes_es(ax, x=0, y=0)
     axes[-1].set_xlabel("Horas del año, ordenadas de mayor a menor potencia")
     _scenario_legend(axes[0], keys)
-    _title(fig, f"{year}: monótona de potencia en los trafos",
+    _title(fig, f"{_anio(year)}: monótona de potencia en los trafos",
            "P en el lado de AT ordenada de mayor a menor; por debajo de 0 la red de MT exporta hacia AT")
     fig.tight_layout()
     return _save(fig, f"05_potencia_trafos_{year}")
+
+
+def fig_carga_trafos(year: str, runs: dict, limit: float) -> Path | None:
+    """5b (año completo). Monótona de la carga de cada trafo en % de su potencia nominal.
+
+    A diferencia de la monótona en MW, tiene en cuenta que el refuerzo cambia la potencia
+    del trafo. El recuadro amplía las primeras horas, donde se decide si se supera el límite.
+    """
+    if periodo(runs) != "año":
+        return None
+    keys = list(runs)
+    trafos = runs[keys[0]]["tables"]["trafos"].groupby("trafo").nombre.first()
+    fig, axes = plt.subplots(len(trafos), 1, figsize=(8, 2.8 * len(trafos) + 0.8), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, (tid, tname) in zip(axes, trafos.items()):
+        ins = ax.inset_axes([0.52, 0.45, 0.45, 0.5])
+        for k in keys:
+            d = runs[k]["tables"]["trafos"]
+            c = np.sort(d.loc[d.trafo == tid, "carga_pct"].to_numpy())[::-1]
+            kw = dict(color=COLOR[k], ls=STYLE[k], zorder=1 if k == "sin_actuar" else 2,
+                      alpha=0.55 if k == "sin_actuar" else 1)
+            ax.plot(np.arange(1, len(c) + 1), c, lw=WIDTH[k], **kw)
+            ins.plot(np.arange(1, min(ZOOM_HORAS, len(c)) + 1), c[:ZOOM_HORAS], lw=WIDTH[k] * 0.7, **kw)
+        for a in (ax, ins):
+            a.axhline(limit, color=CRITICAL, lw=1, ls="--", zorder=3)
+            _ejes_es(a, x=0, y=0)
+        ax.annotate(f"{_num(limit)} %", (1, limit), xycoords=("axes fraction", "data"), xytext=(-2, 3),
+                    textcoords="offset points", ha="right", fontsize=7, color=CRITICAL)
+        ins.set_xlim(0, ZOOM_HORAS)
+        ins.set_title(f"Primeras {_num(ZOOM_HORAS)} h", loc="left", fontsize=8)
+        ins.tick_params(labelsize=7)
+        ax.set_ylim(bottom=0)
+        ax.set_title(tname, loc="left")
+        ax.set_ylabel("Carga (%)")
+    axes[-1].set_xlabel("Horas del año, ordenadas de mayor a menor carga")
+    _scenario_legend(axes[0], keys)
+    _title(fig, f"{_anio(year)}: monótona de carga de los trafos",
+           f"Carga en % de la potencia nominal de cada alternativa (el refuerzo la cambia); "
+           f"línea roja = límite del {_num(limit)} %")
+    fig.tight_layout()
+    return _save(fig, f"05b_carga_trafos_{year}")
 
 
 def _horas_toma(year: str, runs: dict) -> Path:
@@ -265,34 +368,44 @@ def _horas_toma(year: str, runs: dict) -> Path:
                    hatch="//" if k == "base" else None, edgecolor="white", linewidth=0.5)
         ax.set_title(tname, loc="left")
         ax.set_ylabel("Horas")
+        _ejes_es(ax, y=0)
         ax.grid(axis="x", visible=False)
     axes[-1].set_xticks(pos)
     axes[-1].set_xlabel("Posición de la toma")
-    _scenario_legend(axes[0], keys)
-    _title(fig, f"{year}: horas en cada posición de la toma",
+    _scenario_legend(axes[0], keys, kind="patch")
+    _title(fig, f"{_anio(year)}: horas en cada posición de la toma",
            "Horas del año en cada posición del cambiador (topes ±9)")
     fig.tight_layout()
     return _save(fig, f"06_tomas_{year}")
 
 
 def _perdidas_anual(year: str, runs: dict) -> Path:
-    """7 (año completo). Energía perdida cada día en líneas y trafos."""
+    """7 (año completo). Energía perdida en líneas y trafos: media semanal de la energía diaria."""
     fig, ax = plt.subplots(figsize=(8, 3.6))
     handles = []
     for k, r in runs.items():
         h = r["tables"]["horas"]
         dt = r["sc"]["time"]["timestep_hours"]
-        e = (h.perdidas_mw * dt).groupby(h.hora // 24).sum()
-        ax.plot(e.index, e.to_numpy(), color=COLOR[k], ls=STYLE[k], lw=min(WIDTH[k], 2.5),
+        e = (h.perdidas_mw * dt).groupby(h.hora // 24).sum()        # MWh/día
+        if PERDIDAS_SEMANALES:
+            e = e.groupby(e.index // 7).mean()
+            x = e.index * 7 + 3                                       # centro de cada semana, en días
+        else:
+            x = e.index
+        ax.plot(x, e.to_numpy(), color=COLOR[k], ls=STYLE[k], lw=min(WIDTH[k], 2.5),
                 zorder=1 if k == "sin_actuar" else 2, alpha=0.55 if k == "sin_actuar" else 1)
         handles.append(Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
-                              label=f"{LABEL[k]}: {h.perdidas_mw.sum() * dt:.0f} MWh/año"))
-    ax.legend(handles=handles, loc="upper center", ncols=2)
+                              label=f"{LABEL[k]}: {_num(h.perdidas_mw.sum() * dt)} MWh/año"))
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.0), ncols=2)
     _eje_meses(ax)
-    ax.set_xlabel("Día del año")
-    ax.set_ylabel("MWh/día")
+    ax.set_xlim(0, 365)
+    ax.set_xlabel("Mes")
+    ax.set_ylabel("MWh/día (media semanal)" if PERDIDAS_SEMANALES else "MWh/día")
+    _ejes_es(ax, y=1)
     ax.set_ylim(bottom=0)
-    _title(fig, f"{year}: pérdidas en líneas y trafos", "Energía perdida cada día; total del año en la leyenda")
+    _title(fig, f"{_anio(year)}: pérdidas en líneas y trafos",
+           ("Media semanal de la energía perdida cada día" if PERDIDAS_SEMANALES else "Energía perdida cada día")
+           + "; total del año en la leyenda")
     fig.tight_layout()
     return _save(fig, f"07_perdidas_{year}")
 
@@ -321,7 +434,7 @@ def fig_mapa_calor(year: str, runs: dict, limit: float, min_show: float = 40.0) 
         over = np.argwhere(m.to_numpy() > limit)
         for r, c in over:
             ax.add_patch(plt.Rectangle((c - 0.5, r - 0.5), 1, 1, fill=False, ec=CRITICAL, lw=1.4))
-        ax.set_yticks(range(len(order)), order, fontsize=7)
+        ax.set_yticks(range(len(order)), [_nombre(s) for s in order], fontsize=7)
         ax.set_title(LABEL[k], loc="left", fontsize=10)
         ax.grid(False)
     np.atleast_1d(axes)[-1].set_xticks(range(0, 24, 2))
@@ -329,10 +442,10 @@ def fig_mapa_calor(year: str, runs: dict, limit: float, min_show: float = 40.0) 
     cb = fig.colorbar(im, ax=axes, shrink=0.6, pad=0.02)
     cb.set_label("Carga (%)")
     cb.ax.axhline(limit, color=CRITICAL, lw=1.5)
-    fig.legend(handles=[Patch(fill=False, ec=CRITICAL, lw=1.4, label=f"> {limit:g} % (sobrecarga)")],
+    fig.legend(handles=[Patch(fill=False, ec=CRITICAL, lw=1.4, label=f"> {_num(limit)} % (sobrecarga)")],
                loc="lower right", bbox_to_anchor=(0.99, 1.0), bbox_transform=_header(fig, 4))
-    _title(fig, f"{year}: carga por hora y elemento",
-           f"Elementos con carga ≥ {min_show:g} % en algún escenario; recuadro rojo = por encima del límite")
+    _title(fig, f"{_anio(year)}: carga por hora y elemento",
+           f"Elementos con carga ≥ {_num(min_show)} % en algún escenario; recuadro rojo = por encima del límite")
     return _save(fig, f"04_mapa_calor_{year}")
 
 
@@ -356,8 +469,8 @@ def _per_trafo(year, runs, col, fname, title, sub, ylabel, step=False, extra=Non
         ax.set_ylabel(ylabel)
     np.atleast_1d(axes)[-1].set_xlabel("Hora")
     np.atleast_1d(axes)[-1].set_xticks(range(0, 24, 2))
-    _scenario_legend(np.atleast_1d(axes)[0], keys, loc="lower left")
-    _title(fig, f"{year}: {title}", sub)
+    _scenario_legend(np.atleast_1d(axes)[0], keys)
+    _title(fig, f"{_anio(year)}: {title}", sub)
     fig.tight_layout()
     return _save(fig, fname)
 
@@ -366,6 +479,7 @@ def fig_potencia_trafos(year: str, runs: dict) -> Path:
     """5. Potencia activa en el lado de AT de cada trafo (negativa = flujo inverso)."""
     if periodo(runs) == "año":
         return _monotona_trafos(year, runs)
+
     def zero(ax):
         ax.axhline(0, color=INK2, lw=1)
     return _per_trafo(year, runs, "p_hv_mw", f"05_potencia_trafos_{year}", "potencia en los trafos",
@@ -376,6 +490,7 @@ def fig_tomas(year: str, runs: dict) -> Path:
     """6. Posición de la toma del regulador de cada trafo por hora."""
     if periodo(runs) == "año":
         return _horas_toma(year, runs)
+
     def tops(ax):
         for v in (-9, 9):
             ax.axhline(v, color=INK2, lw=1, ls="--")
@@ -396,12 +511,13 @@ def fig_perdidas(year: str, runs: dict) -> Path:
         ax.plot(h.hora, h.perdidas_mw, color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
                 zorder=1 if k == "sin_actuar" else 2, alpha=0.55 if k == "sin_actuar" else 1)
         handles.append(Line2D([], [], color=COLOR[k], ls=STYLE[k], lw=WIDTH[k],
-                              label=f"{LABEL[k]}: {h.perdidas_mw.sum() * dt:.2f} MWh/{periodo(runs)}"))
-    ax.legend(handles=handles, loc="upper left", ncols=2)
+                              label=f"{LABEL[k]}: {_num(h.perdidas_mw.sum() * dt, 2)} MWh/{periodo(runs)}"))
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.0), ncols=2)
     ax.set_xlabel("Hora")
     ax.set_ylabel("MW")
     ax.set_xticks(range(0, 24, 2))
-    _title(fig, f"{year}: pérdidas en líneas y trafos", f"Potencia de pérdidas por hora; total del {periodo(runs)} en la leyenda")
+    _title(fig, f"{_anio(year)}: pérdidas en líneas y trafos",
+           f"Potencia de pérdidas por hora; total del {periodo(runs)} en la leyenda")
     fig.tight_layout()
     return _save(fig, f"07_perdidas_{year}")
 
@@ -426,7 +542,7 @@ def fig_costes(costs: pd.DataFrame) -> Path:
         x = np.arange(len(dy))
         for i, r in dy.iterrows():
             if not r.resuelve:   # no cumple el 80 %: su coste no es comparable y aplastaría la escala
-                ax.annotate("No factible:\nsobrecargas\n(" + f"{r.coste_anual_red_eur_anio / 1e3:,.0f}".replace(",", ".")
+                ax.annotate("No factible:\nsobrecargas\n(" + _num(r.coste_anual_red_eur_anio / 1e3)
                             + " k€/año)", (x[i], 0), xytext=(0, 6), textcoords="offset points",
                             ha="center", va="bottom", fontsize=8, color=INK2, style="italic")
                 continue
@@ -441,19 +557,18 @@ def fig_costes(costs: pd.DataFrame) -> Path:
             total = r.coste_anual_red_eur_anio / 1e3
             arb = r.coste_anual_con_arbitraje_eur_anio / 1e3
             ax.scatter(x[i], total, marker="D", s=46, color=INK, zorder=4)
-            ax.annotate(f"{total:,.0f}".replace(",", "."), (x[i], up), xytext=(0, 5),
+            ax.annotate(_num(total), (x[i], up), xytext=(0, 5),
                         textcoords="offset points", ha="center", va="bottom", fontsize=9,
                         fontweight="bold", color=INK)
             if r.clave in ARBITRAGE:
                 ax.scatter(x[i], arb, marker="D", s=46, facecolor="white", edgecolor=INK, lw=1.4, zorder=4)
-                ax.annotate(f"neto:\n{arb:,.0f}".replace(",", "."), (x[i] + 0.21, arb), xytext=(4, 0),
+                ax.annotate(f"neto:\n{_num(arb)}", (x[i] + 0.21, arb), xytext=(4, 0),
                             textcoords="offset points", ha="left", va="center", fontsize=7, color=INK2)
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_xticks(x, [XLABEL.get(r.clave, r.alternativa) for r in dy.itertuples()])
         ax.set_xlim(-0.6, len(dy) - 0.05)
-        ax.set_title(y.split("_")[0], loc="left")
-        ax.yaxis.set_major_formatter(plt.matplotlib.ticker.FuncFormatter(
-            lambda v, _: f"{v:,.0f}".replace(",", ".")))
+        ax.set_title(_anio(y), loc="left")
+        _ejes_es(ax, y=0)
         ax.grid(axis="x", visible=False)
     ok = d[d.resuelve.astype(bool)]        # límites según las alternativas dibujadas
     cols = [c for c, _, _ in comps]
@@ -468,9 +583,106 @@ def fig_costes(costs: pd.DataFrame) -> Path:
                ncols=3)
     rate = float(costs.tasa_descuento.iloc[0]) * 100
     _title(fig, "Coste anual equivalente: refuerzo, baterías y flexibilidad",
-           f"Coste para el operador de red; FRC al {rate:.2f} %".replace(".", ",")
+           f"Coste para el operador de red; FRC al {_num(rate, 2)} %"
            + ": red 40 años, baterías 15 años; año completo simulado. Rombo negro = suma de las barras (el ahorro de pérdidas resta). Mismo eje en los dos años")
     for t in fig.texts:          # subir título y subtítulo por encima de la leyenda
         t.set_transform(t.get_transform() + plt.matplotlib.transforms.ScaledTranslation(0, 46 / 72, fig.dpi_scale_trans))
     fig.tight_layout()
     return _save(fig, "08_costes")
+
+
+def _valor(txt) -> float:
+    """Primer número de un texto ('33.3 €/MWh × 1758 MWh/año' -> 33.3)."""
+    m = re.search(r"-?\d+(?:\.\d+)?", str(txt))
+    return float(m.group()) if m else np.nan
+
+
+def fig_precio_corte(path: Path) -> Path | None:
+    """9. Precio de corte y margen m de la distribuidora (results/flexibilidad/precio_corte.csv).
+
+    Precio pactado = precio de corte × (1 − m). 2030: pago anual a una batería de un tercero,
+    frente a su coste neto (la zona entre los dos es su beneficio). 2050: precio por MWh de
+    reducción de demanda, frente al precio con el que se calculó el híbrido con flexibilidad.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return None
+    d = pd.read_csv(path)
+    d["m"] = d["margen m"].astype(str).str.extract(r"(\d+)\s*%")[0].astype(float) / 100
+    d["medias"] = d["margen m"].astype(str).str.startswith("reparto")
+    d["pago"] = d["pago de la distribuidora"].map(_valor)
+    mm = np.linspace(0, 0.8, 161)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.4))
+
+    # ---- 2030: batería de un tercero (k€/año)
+    d30 = d[d["año"] == 2030]
+    for crit, ls in (("con Δ pérdidas", "-"), ("sin Δ pérdidas", "--")):
+        r = d30[d30.criterio == crit]
+        if r.empty:
+            continue
+        corte = float(r["corte (k€/año)"].iloc[0])
+        a1.plot(mm * 100, corte * (1 - mm), color="#104281", ls=ls, lw=2,
+                label=f"Pago de la distribuidora, {crit} (corte {_num(corte, 1)})")
+        p = r[~r.medias]
+        a1.scatter(p.m * 100, p.pago, color="#104281", s=22, zorder=3)
+    r = d30[d30.criterio == "con Δ pérdidas"]
+    if not r.empty:
+        corte = float(r["corte (k€/año)"].iloc[0])
+        coste = float(r["coste neto proveedor (k€/año)"].iloc[0])
+        pago = corte * (1 - mm)
+        a1.axhline(coste, color=CRITICAL, lw=1.5, ls=":", label=f"Coste neto del proveedor ({_num(coste, 1)})")
+        a1.fill_between(mm * 100, coste, pago, where=pago >= coste, color="#9ec5f4", alpha=0.45,
+                        label="Beneficio del proveedor (con Δ pérdidas)")
+        mmax = 1 - coste / corte
+        a1.axvline(mmax * 100, color=INK2, lw=1, ls="--")
+        a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, 1), xycoords=("data", "axes fraction"),
+                    xytext=(3, -12), textcoords="offset points", fontsize=7, color=INK2)
+    a1.set_title("2030: batería de un tercero (pago anual)", loc="left")
+    a1.set_ylabel("k€/año")
+
+    # ---- 2050: reducción de demanda (€/MWh)
+    d50 = d[(d["año"] == 2050) & d.proveedor.astype(str).str.startswith("reducción")]
+    for (crit, prov), r in d50.groupby(["criterio", "proveedor"], sort=False):
+        corte = float(r.loc[r.m == 0, "pago"].iloc[0])
+        b = re.search(r"B = (\d+)", prov)
+        b = b.group(1) if b else "?"
+        color = "#104281" if b == "0" else "#b8860b"
+        a2.plot(mm * 100, corte * (1 - mm), color=color, ls="-" if crit.startswith("con") else "--", lw=2,
+                label=f"B = {b} %·h, {crit} (corte {_num(corte, 1)})")
+        a2.scatter(r.m * 100, r.pago, color=color, s=22, zorder=3)
+    try:
+        ref = float(load_scenario("flex_hibrido_2050_anual_p25")["flexibility"]["price_eur_mwh"])
+        a2.axhline(ref, color=CRITICAL, lw=1.5, ls=":", label=f"{_num(ref)} €/MWh: precio del híbrido con flexibilidad")
+    except FileNotFoundError:
+        pass
+    a2.set_title("2050: reducción de demanda (pago por MWh)", loc="left")
+    a2.set_ylabel("€/MWh")
+
+    for a in (a1, a2):
+        a.set_xlabel("Margen de la distribuidora m (%)")
+        a.set_xlim(0, 80)
+        a.set_ylim(bottom=0)
+        _ejes_es(a, x=0, y=0)
+        a.legend(loc="upper right", fontsize=7)
+    falta = "" if (d50.criterio == "con Δ pérdidas").groupby(d50.proveedor).any().all() else \
+        " B = 50 solo sin Δ pérdidas (es lo que hay en precio_corte.csv)."
+    _title(fig, "Precio de corte y margen de la distribuidora",
+           "Precio pactado = precio de corte × (1 − m); continua = con Δ pérdidas (criterio vigente), "
+           "discontinua = sin ellas." + falta)
+    fig.tight_layout()
+    return _save(fig, "09_precio_corte")
+
+
+# --------------------------------------------------------------------------- todas
+def dibujar(all_runs: dict[str, dict], costs: pd.DataFrame) -> list[Path]:
+    """Todas las figuras a partir de los resultados ya calculados (sin diagnóstico AC)."""
+    figs = [fig_curva_dia(all_runs)]
+    for y, runs in all_runs.items():
+        lim = runs["sin_actuar"]["sc"]["limits"]
+        carga = lim["loading_max_percent"]
+        figs += [fig_carga_max(y, runs, carga), fig_tensiones(y, runs, lim), fig_mapa_calor(y, runs, carga),
+                 fig_potencia_trafos(y, runs), fig_carga_trafos(y, runs, carga), fig_tomas(y, runs),
+                 fig_perdidas(y, runs)]
+    figs.append(fig_costes(costs))
+    figs.append(fig_precio_corte(_datos.RESULTS / "flexibilidad" / "precio_corte.csv"))
+    return [f for f in figs if f is not None]

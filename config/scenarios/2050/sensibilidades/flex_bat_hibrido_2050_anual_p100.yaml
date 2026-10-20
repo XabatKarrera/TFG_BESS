@@ -1,9 +1,7 @@
-# Escenario 4 — 2050 (exploratorio): baterías sin arbitraje (precio plano), AÑO COMPLETO (8760 h).
-#
-# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
-# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
-# Precio OMIE 2025 como referencia (sin proyección a 2050).
-# Variante de flex_hibrido_2050_anual_p100: solo lo que cambia (herencia).
+# Variante de flex_hibrido_2050_anual_p100: battery.max_sites = 3.
 hereda: flex_hibrido_2050_anual_p100
-battery: {max_sites: 3}
-scenario: {name: flex_bat_hibrido_2050_anual_p100, description: 2050 híbrido + flexibilidad a 100 €/MWh + baterías}
+battery:
+  max_sites: 3
+scenario:
+  name: flex_bat_hibrido_2050_anual_p100
+  description: 2050 híbrido + flexibilidad a 100 €/MWh + baterías

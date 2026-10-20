@@ -1,12 +1,7 @@
-# Escenario 3 — 2030 con refuerzo de red, AÑO COMPLETO (8760 h) con datos reales de 2025.
-#
-# Mismas hipótesis que sin_actuar_2030.yaml (D1-D9: crecimiento, VE y FV de autoconsumo),
-# con los datos de base_2025.yaml:
-# - Demanda: perfiles REE 2025 + recarga de VE de 8760 h (scripts/datos/ve_perfiles_anual.py) (perfil_cargado_2025_anual.csv).
-# - Precio OMIE 2025 como referencia (sin proyección a 2030).
-# - FV con irradiancia medida en Euskalmet Zorrotza.
-# - load_scaling 0,86, el calibrado del caso base anual.
-# Variante de sin_actuar_2030_anual: solo lo que cambia (herencia).
+# Variante de sin_actuar_2030_anual: network.folder = networks/2030/cigre_mv_2030_refuerzo.
 hereda: sin_actuar_2030_anual
-scenario: {name: refuerzo_2030_anual, description: '2030 con la red repotenciada (líneas y trafos <= 80 %), año completo'}
-network: {folder: networks/2030/cigre_mv_2030_refuerzo}
+scenario:
+  name: refuerzo_2030_anual
+  description: 2030 con la red repotenciada (líneas y trafos <= 80 %), año completo
+network:
+  folder: networks/2030/cigre_mv_2030_refuerzo

@@ -1,12 +1,8 @@
-# Escenario 4 — 2030: baterías en lugar de repotenciación (fase 9).
-#
-# Misma red e hipótesis que sin_actuar_2030.yaml (copiado de él); solo cambian el
-# nombre y la sección battery. Límite de carga: 80 % (config/defaults.yaml).
-# Candidatos: barras de MT de la subestación (1, 12), alimentador 1 aguas abajo de
-# las líneas 1-2 y 2-3 (3, 5, 8, 10) y alimentador 2 (14). Dos emplazamientos como
-# máximo, uno por trafo.
-# Variante de baterias_plano_2030_anual: solo lo que cambia (herencia).
+# Variante de baterias_plano_2030_anual: limits.overload_budget_pct_h = 10; linearization.workers = 8.
 hereda: baterias_plano_2030_anual
-limits: {overload_budget_pct_h: 10}
-linearization: {workers: 8}
-scenario: {name: baterias_plano_2030_anual_B10}
+limits:
+  overload_budget_pct_h: 10
+linearization:
+  workers: 8
+scenario:
+  name: baterias_plano_2030_anual_B10

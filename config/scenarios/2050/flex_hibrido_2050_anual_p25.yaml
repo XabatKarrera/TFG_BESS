@@ -1,9 +1,4 @@
-# Escenario 4 — 2050 (exploratorio): baterías sin arbitraje (precio plano), AÑO COMPLETO (8760 h).
-#
-# Mismas hipótesis que sin_actuar_2050.yaml (crecimiento, VE al 80 % con recarga gestionada
-# y FV provisional), con los datos de base_2025.yaml y load_scaling 0,86 (calibrado del caso base anual).
-# Precio OMIE 2025 como referencia (sin proyección a 2050).
-# Variante de baterias_hibrido_2050_anual: solo lo que cambia (herencia).
+# Variante de baterias_hibrido_2050_anual: battery.max_sites = 0; battery.candidate_buses = [3, 4, 5, 6, 7, 8, 9, 10, 11]; flexibility.enabled = True;….
 hereda: baterias_hibrido_2050_anual
 battery:
   max_sites: 0  # solo flexibilidad, sin baterías
@@ -13,6 +8,7 @@ flexibility:
   price_eur_mwh: 25
   max_mw: 2.0  # tope por nudo y hora (hipótesis, pendiente del tutor)
   buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]  # todos los nudos aguas abajo de la línea 2-3            # aguas abajo de las líneas 1-2 y 2-3
-linearization: {workers: 8}
+linearization:
+  workers: 8
 scenario: {name: flex_hibrido_2050_anual_p25, description: '2050 híbrido (trafos a 50 MVA) + flexibilidad a 25 €/MWh, sin
     baterías'}
