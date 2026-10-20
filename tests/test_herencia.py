@@ -60,3 +60,20 @@ def test_clave_desconocida_en_la_variante_da_error(tmp_path, padre):
     hijo = _hijo(tmp_path, "hereda: padre\nscenario:\n  name: hijo\ninventada: 1\n")
     with pytest.raises(ScenarioConfigError):
         load_scenario(hijo)
+
+
+def test_ruta_antigua_encuentra_el_yaml_movido_a_subcarpeta(tmp_path, monkeypatch):
+    from bess_research import config
+    (tmp_path / "dia").mkdir()
+    shutil.copy(DEMO, tmp_path / "dia" / "movido.yaml")
+    monkeypatch.setattr(config, "SCENARIOS_DIR", tmp_path)
+    sc = load_scenario(tmp_path / "movido.yaml")          # la ruta antigua ya no existe
+    assert sc == load_scenario(tmp_path / "dia" / "movido.yaml")
+    assert config.scenario_path("movido") == tmp_path / "dia" / "movido.yaml"
+
+
+def test_escenario_inexistente_da_file_not_found(tmp_path, monkeypatch):
+    from bess_research import config
+    monkeypatch.setattr(config, "SCENARIOS_DIR", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        load_scenario(tmp_path / "no_existe.yaml")

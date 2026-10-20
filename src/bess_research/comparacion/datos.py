@@ -13,7 +13,7 @@ from matplotlib.patches import Patch
 from matplotlib.transforms import offset_copy
 
 from .. import plotting  # noqa: F401  (estilo común de las figuras)
-from ..config import PROJECT_ROOT, load_scenario
+from ..config import PROJECT_ROOT, load_scenario, scenario_path
 from ..costes import annualized_cost
 from ..diagnostico import diagnose
 from ..network import build_profiles
@@ -96,7 +96,10 @@ def run_scenarios(year: str) -> dict[str, dict]:
     for key, label, stem in SCENARIOS:
         if key == "base" and year.endswith("_anual"):
             stem = "base_2025"                # año base completo (8760 h)
-        path = SC_DIR / f"{stem.format(y=year)}.yaml"
+        try:
+            path = scenario_path(stem.format(y=year))      # también en subcarpetas
+        except FileNotFoundError:
+            path = SC_DIR / f"{stem.format(y=year)}.yaml"
         if key in OPTIONAL and not (path.is_file() and (RESULTS / stem.format(y=year) / "design.csv").is_file()):
             print(f"  {label:<11} omitido: falta {path.name} o sus resultados de project_bess")
             continue

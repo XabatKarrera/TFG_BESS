@@ -127,19 +127,32 @@ def _check_required(scenario: dict, source: Path) -> None:
         raise ScenarioConfigError(f"{source.name}: faltan claves obligatorias: {', '.join(missing)}.")
 
 
-def _find_scenario(ref: str, here: Path, scenarios_dir: Path = SCENARIOS_DIR) -> Path:
-    """Fichero del escenario padre: primero junto al hijo; si no, en cualquier subcarpeta
-    de config/scenarios (el nombre debe ser único)."""
+def _find_scenario(ref: str, here: Path, scenarios_dir: Path) -> Path | None:
+    """Fichero de un escenario por nombre: primero en ``here``; si no, en cualquier subcarpeta
+    de ``scenarios_dir`` (el nombre debe ser único). None si no existe."""
     fname = ref if ref.endswith(".yaml") else f"{ref}.yaml"
-    local = here / fname
-    if local.exists():
+    local = Path(here) / fname
+    if local.is_file():
         return local
     found = sorted(Path(scenarios_dir).rglob(Path(fname).name)) if Path(scenarios_dir).exists() else []
-    if len(found) == 1:
-        return found[0]
-    if not found:
-        raise ScenarioConfigError(f"hereda: no se encuentra el escenario '{ref}'.")
-    raise ScenarioConfigError(f"hereda: '{ref}' es ambiguo: {', '.join(str(f) for f in found)}.")
+    if len(found) > 1:
+        raise ScenarioConfigError(f"el escenario '{ref}' es ambiguo: {', '.join(str(f) for f in found)}.")
+    return found[0] if found else None
+
+
+def scenario_path(ref) -> Path:
+    """Ruta de un escenario a partir de su ruta o de su nombre.
+
+    Si la ruta existe se devuelve tal cual; si no, se busca el fichero por su nombre en
+    config/scenarios y sus subcarpetas. Así las rutas antiguas (config/scenarios/x.yaml)
+    siguen valiendo aunque el YAML se haya movido a una subcarpeta."""
+    p = Path(ref)
+    if p.is_file():
+        return p
+    found = _find_scenario(p.name if p.suffix == ".yaml" else str(ref), SCENARIOS_DIR, SCENARIOS_DIR)
+    if found is None:
+        raise FileNotFoundError(f"No se encuentra el escenario '{ref}' (ni en config/scenarios ni en sus subcarpetas).")
+    return found
 
 
 def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
@@ -161,7 +174,10 @@ def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
         return override
     if not isinstance(parent, str):
         raise ScenarioConfigError(f"{path.name}: 'hereda' debe ser el nombre de un escenario.")
-    base = _load_override(_find_scenario(parent, path.parent), defaults, chain + (path,))
+    parent_path = _find_scenario(parent, path.parent, SCENARIOS_DIR)
+    if parent_path is None:
+        raise ScenarioConfigError(f"{path.name}: hereda: no se encuentra el escenario '{parent}'.")
+    base = _load_override(parent_path, defaults, chain + (path,))
     own = (override.get("scenario") or {}).get("name")
     if not own or own == (base.get("scenario") or {}).get("name"):
         raise ScenarioConfigError(
@@ -171,7 +187,7 @@ def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
 
 def load_scenario(path: Path, defaults_path: Path = DEFAULTS_PATH) -> dict:
     """Carga un escenario sobre los valores por defecto y devuelve el diccionario fusionado."""
-    path, defaults_path = Path(path), Path(defaults_path)
+    path, defaults_path = scenario_path(path), Path(defaults_path)
     defaults = load_config(defaults_path) or {}
     override = _load_override(path, defaults)
     scenario = deep_merge(defaults, override)
