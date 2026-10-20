@@ -144,7 +144,7 @@ def fig_curva_dia(all_runs: dict[str, dict]) -> Path:
         for k, b in bat.items():
             hb = _dia(b["tables"]["horas"], d)
             ax.plot(hb.hora, hb.p_subestacion_mw, color=COLOR[k], lw=2, ls="--",
-                    label=f"Subestación: {LABEL[k].lower()}")
+                    label=f"Subestación: {LABEL[k][0].lower() + LABEL[k][1:]}")
         ax.axhline(0, color=INK2, lw=0.8)
         ax.set_title(title, loc="left")
         ax.set_ylabel("MW")
@@ -211,11 +211,12 @@ def fig_tensiones(year: str, runs: dict, lim: dict) -> Path:
         xi = x + (i - (len(keys) - 1) / 2) * 0.18
         ax.vlines(xi, lo, hi, color=COLOR[k], lw=2.2, label=LABEL[k])   # trazo continuo en todas
         ax.scatter(np.r_[xi, xi], np.r_[lo, hi], s=12, color=COLOR[k], zorder=3, edgecolor="white", linewidth=0.5)
-    for v in (lim["v_min_pu"], lim["v_max_pu"]):
-        _limit(ax, v, f"{_num(v, 2)} p.u.")
     bajo, alto = min(0.92, vmin_dato - 0.005), max(1.05, vmax_dato + 0.005)
     ax.set_ylim(bajo, alto)
     fuera = [v for v in (lim["v_min_pu"], lim["v_max_pu"]) if not bajo <= v <= alto]
+    for v in (lim["v_min_pu"], lim["v_max_pu"]):
+        if v not in fuera:          # el límite fuera de la escala se cita en el subtítulo
+            _limit(ax, v, f"{_num(v, 2)} p.u.")
     ax.set_xticks(x, [str(b) for b in nodes])
     ax.set_xlabel("Nudo de MT")
     ax.set_ylabel("Tensión (p.u.)")
@@ -264,7 +265,7 @@ def _mapa_calor_anual(year: str, runs: dict, limit: float, min_show: float) -> P
     alto = 1.0 + 0.32 * len(order) * len(keys)
     fig, axes = plt.subplots(len(keys), 1, figsize=(8.5, alto), sharex=True)
     # Márgenes fijos (en pulgadas): con los de por defecto quedaba un hueco grande arriba
-    fig.subplots_adjust(top=1 - 0.15 / alto, bottom=0.55 / alto, left=0.13, right=0.86, hspace=0.45)
+    fig.subplots_adjust(top=1 - 0.15 / alto, bottom=0.55 / alto, left=0.13, right=0.86, hspace=0.32)
     axes = np.atleast_1d(axes)
     for ax, k in zip(axes, keys):
         m = mats[k].loc[order].to_numpy()
@@ -315,16 +316,17 @@ def fig_carga_trafos(year: str, runs: dict, limit: float) -> Path | None:
     """5b (año completo). Monótona de la carga de cada trafo en % de su potencia nominal.
 
     A diferencia de la monótona en MW, tiene en cuenta que el refuerzo cambia la potencia
-    del trafo. El recuadro amplía las primeras horas, donde se decide si se supera el límite.
+    del trafo. La columna derecha amplía las primeras horas, donde se decide si se supera
+    el límite (en una columna aparte, para no tapar las curvas).
     """
     if periodo(runs) != "año":
         return None
     keys = list(runs)
     trafos = runs[keys[0]]["tables"]["trafos"].groupby("trafo").nombre.first()
-    fig, axes = plt.subplots(len(trafos), 1, figsize=(8, 2.8 * len(trafos) + 0.8), sharex=True, sharey=True)
-    axes = np.atleast_1d(axes)
-    for ax, (tid, tname) in zip(axes, trafos.items()):
-        ins = ax.inset_axes([0.52, 0.45, 0.45, 0.5])
+    fig, grid = plt.subplots(len(trafos), 2, figsize=(10, 2.8 * len(trafos) + 0.8), sharey="row",
+                             gridspec_kw={"width_ratios": [2.2, 1]}, squeeze=False)
+    axes = grid[:, 0]
+    for (ax, ins), (tid, tname) in zip(grid, trafos.items()):
         for k in keys:
             d = runs[k]["tables"]["trafos"]
             c = np.sort(d.loc[d.trafo == tid, "carga_pct"].to_numpy())[::-1]
@@ -338,12 +340,12 @@ def fig_carga_trafos(year: str, runs: dict, limit: float) -> Path | None:
         ax.annotate(f"{_num(limit)} %", (1, limit), xycoords=("axes fraction", "data"), xytext=(-2, 3),
                     textcoords="offset points", ha="right", fontsize=7, color=CRITICAL)
         ins.set_xlim(0, ZOOM_HORAS)
-        ins.set_title(f"Primeras {_num(ZOOM_HORAS)} h", loc="left", fontsize=8)
-        ins.tick_params(labelsize=7)
+        ins.set_title(f"Detalle: primeras {_num(ZOOM_HORAS)} h", loc="left", fontsize=9)
         ax.set_ylim(bottom=0)
         ax.set_title(tname, loc="left")
         ax.set_ylabel("Carga (%)")
     axes[-1].set_xlabel("Horas del año, ordenadas de mayor a menor carga")
+    grid[-1, 1].set_xlabel("Horas")
     _scenario_legend(axes[0], keys)
     _title(fig, f"{_anio(year)}: monótona de carga de los trafos",
            f"Carga en % de la potencia nominal de cada alternativa (el refuerzo la cambia); "
@@ -624,7 +626,7 @@ def fig_precio_corte(path: Path) -> Path | None:
             continue
         corte = float(r["corte (k€/año)"].iloc[0])
         a1.plot(mm * 100, corte * (1 - mm), color="#104281", ls=ls, lw=2,
-                label=f"Pago de la distribuidora, {crit} (corte {_num(corte, 1)})")
+                label=f"Pago de la distribuidora, {crit} (corte {_num(corte, 1)} k€/año)")
         p = r[~r.medias]
         a1.scatter(p.m * 100, p.pago, color="#104281", s=22, zorder=3)
     r = d30[d30.criterio == "con Δ pérdidas"]
@@ -635,10 +637,10 @@ def fig_precio_corte(path: Path) -> Path | None:
         a1.axhline(coste, color=CRITICAL, lw=1.5, ls=":", label=f"Coste neto del proveedor ({_num(coste, 1)})")
         a1.fill_between(mm * 100, coste, pago, where=pago >= coste, color="#9ec5f4", alpha=0.45,
                         label="Beneficio del proveedor (con Δ pérdidas)")
-        mmax = 1 - coste / corte
-        a1.axvline(mmax * 100, color=INK2, lw=1, ls="--")
-        a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, 1), xycoords=("data", "axes fraction"),
-                    xytext=(3, -12), textcoords="offset points", fontsize=7, color=INK2)
+        mmax = 1 - coste / corte      # por encima, el pago no cubre el coste del proveedor
+        a1.scatter([mmax * 100], [coste], s=40, color=CRITICAL, zorder=4)
+        a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, coste), xytext=(4, -12),
+                    textcoords="offset points", fontsize=8, color=CRITICAL)
     a1.set_title("2030: batería de un tercero (pago anual)", loc="left")
     a1.set_ylabel("k€/año")
 
@@ -650,7 +652,7 @@ def fig_precio_corte(path: Path) -> Path | None:
         b = b.group(1) if b else "?"
         color = "#104281" if b == "0" else "#b8860b"
         a2.plot(mm * 100, corte * (1 - mm), color=color, ls="-" if crit.startswith("con") else "--", lw=2,
-                label=f"B = {b} %·h, {crit} (corte {_num(corte, 1)})")
+                label=f"B = {b} %·h, {crit} (corte {_num(corte, 1)} €/MWh)")
         a2.scatter(r.m * 100, r.pago, color=color, s=22, zorder=3)
     try:
         ref = float(load_scenario("flex_hibrido_2050_anual_p25")["flexibility"]["price_eur_mwh"])
