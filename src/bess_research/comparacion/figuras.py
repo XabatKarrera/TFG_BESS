@@ -25,6 +25,7 @@ from . import datos as _datos
 
 PERDIDAS_SEMANALES = True   # pérdidas del año: media semanal (True) o valor diario (False)
 ZOOM_HORAS = 300            # horas del detalle de la monótona de carga de los trafos
+OCULTAR = {"baterias_plano"}   # calculadas pero no presentadas en las figuras (caso plano)
 
 
 # ------------------------------------------------------------------- utilidades comunes
@@ -604,77 +605,72 @@ def _valor(txt) -> float:
 
 
 def fig_precio_corte(path: Path) -> Path | None:
-    """9. Precio de corte y margen m de la distribuidora (results/flexibilidad/precio_corte.csv).
+    """9. Precio techo de la flexibilidad y reparto del ahorro (results/flexibilidad/precio_corte.csv).
 
-    Precio pactado = precio de corte × (1 − m). 2030: pago anual a una batería de un tercero,
-    frente a su coste neto (la zona entre los dos es su beneficio). 2050: precio por MWh de
-    reducción de demanda, frente al precio con el que se calculó el híbrido con flexibilidad.
+    Pago = precio techo × (1 − m), con m = parte del ahorro frente al refuerzo que no se lleva el
+    proveedor (la decide la competencia). Solo el criterio vigente, con Δ pérdidas. 2030: pago anual a
+    una batería de un tercero frente a su coste neto (la zona entre los dos es su beneficio). 2050:
+    pago por MWh de reducción de demanda con B = 0 y B = 50, frente al precio usado en el híbrido.
     """
     path = Path(path)
     if not path.is_file():
         return None
     d = pd.read_csv(path)
-    d["m"] = d["margen m"].astype(str).str.extract(r"(\d+)\s*%")[0].astype(float) / 100
-    d["medias"] = d["margen m"].astype(str).str.startswith("reparto")
-    d["pago"] = d["pago de la distribuidora"].map(_valor)
+    mcol = next((c for c in d.columns if c.startswith("m (")), None)
+    if mcol is None or "criterio" not in d or "B (%·h)" not in d:
+        print(f"aviso: {path} es del formato antiguo; ejecuta scripts/analisis/precio_corte.py")
+        return None
+    d = d[d.criterio == "con Δ pérdidas"].copy()
+    d["m"] = d[mcol].astype(str).str.extract(r"(\d+)\s*%")[0].astype(float) / 100
+    d["medias"] = d[mcol].astype(str).str.startswith("reparto")
+    d["pago"] = d["pago al proveedor"].map(_valor)
     mm = np.linspace(0, 0.8, 161)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.4))
 
     # ---- 2030: batería de un tercero (k€/año)
-    d30 = d[d["año"] == 2030]
-    for crit, ls in (("con Δ pérdidas", "-"), ("sin Δ pérdidas", "--")):
-        r = d30[d30.criterio == crit]
-        if r.empty:
-            continue
-        corte = float(r["corte (k€/año)"].iloc[0])
-        a1.plot(mm * 100, corte * (1 - mm), color="#104281", ls=ls, lw=2,
-                label=f"Pago de la distribuidora, {crit} (corte {_num(corte, 1)} k€/año)")
+    r = d[d["año"] == 2030]
+    if not r.empty:
+        techo = float(r["precio techo (k€/año)"].iloc[0])
+        coste = float(r["coste neto proveedor (k€/año)"].iloc[0])
+        pago = techo * (1 - mm)
+        a1.plot(mm * 100, pago, color="#104281", lw=2, label=f"Pago al proveedor (techo {_num(techo, 1)} k€/año)")
         p = r[~r.medias]
         a1.scatter(p.m * 100, p.pago, color="#104281", s=22, zorder=3)
-    r = d30[d30.criterio == "con Δ pérdidas"]
-    if not r.empty:
-        corte = float(r["corte (k€/año)"].iloc[0])
-        coste = float(r["coste neto proveedor (k€/año)"].iloc[0])
-        pago = corte * (1 - mm)
         a1.axhline(coste, color=CRITICAL, lw=1.5, ls=":", label=f"Coste neto del proveedor ({_num(coste, 1)} k€/año)")
         a1.fill_between(mm * 100, coste, pago, where=pago >= coste, color="#9ec5f4", alpha=0.45,
-                        label="Beneficio del proveedor (con Δ pérdidas)")
-        mmax = 1 - coste / corte      # por encima, el pago no cubre el coste del proveedor
+                        label="Beneficio del proveedor")
+        mmax = 1 - coste / techo      # por encima, el pago no cubre el coste del proveedor
         a1.scatter([mmax * 100], [coste], s=40, color=CRITICAL, zorder=4)
         a1.annotate(f"m máx. {_num(mmax * 100)} %", (mmax * 100, coste), xytext=(-6, -14),
                     textcoords="offset points", ha="right", fontsize=8, color=CRITICAL)
     a1.set_title("2030: batería de un tercero (pago anual)", loc="left")
     a1.set_ylabel("k€/año")
 
-    # ---- 2050: reducción de demanda (€/MWh)
+    # ---- 2050: reducción de demanda (€/MWh), B = 0 frente a B = 50
     d50 = d[(d["año"] == 2050) & d.proveedor.astype(str).str.startswith("reducción")]
-    for (crit, prov), r in d50.groupby(["criterio", "proveedor"], sort=False):
-        corte = float(r.loc[r.m == 0, "pago"].iloc[0])
-        b = re.search(r"B = (\d+)", prov)
-        b = b.group(1) if b else "?"
-        color = "#104281" if b == "0" else "#b8860b"
-        a2.plot(mm * 100, corte * (1 - mm), color=color, ls="-" if crit.startswith("con") else "--", lw=2,
-                label=f"B = {b} %·h, {crit} (corte {_num(corte, 1)} €/MWh)")
-        a2.scatter(r.m * 100, r.pago, color=color, s=22, zorder=3)
+    for b, g in d50.groupby("B (%·h)"):
+        techo = float(g["precio techo (€/MWh)"].iloc[0])
+        color = "#104281" if int(b) == 0 else "#b8860b"
+        a2.plot(mm * 100, techo * (1 - mm), color=color, lw=2,
+                label=f"B = {int(b)} %·h (techo {_num(techo, 1)} €/MWh)")
+        a2.scatter(g.m * 100, g.pago, color=color, s=22, zorder=3)
     try:
         ref = float(load_scenario("flex_hibrido_2050_anual_p25")["flexibility"]["price_eur_mwh"])
-        a2.axhline(ref, color=CRITICAL, lw=1.5, ls=":", label=f"{_num(ref)} €/MWh: precio del híbrido con flexibilidad")
+        a2.axhline(ref, color=CRITICAL, lw=1.5, ls=":", label=f"{_num(ref)} €/MWh: precio usado en el híbrido")
     except FileNotFoundError:
         pass
     a2.set_title("2050: reducción de demanda (pago por MWh)", loc="left")
     a2.set_ylabel("€/MWh")
 
     for a in (a1, a2):
-        a.set_xlabel("Margen de la distribuidora m (%)")
+        a.set_xlabel("m: parte del ahorro que no se lleva el proveedor (%)")
         a.set_xlim(0, 80)
         a.set_ylim(bottom=0)
         _ejes_es(a, x=0, y=0)
         a.legend(loc="upper right", fontsize=7)
-    falta = "" if (d50.criterio == "con Δ pérdidas").groupby(d50.proveedor).any().all() else \
-        " B = 50 solo sin Δ pérdidas (es lo que hay en precio_corte.csv)."
-    _title(fig, "Precio de corte y margen de la distribuidora",
-           "Precio pactado = precio de corte × (1 − m); continua = con Δ pérdidas (criterio vigente), "
-           "discontinua = sin ellas." + falta)
+    _title(fig, "Precio techo de la flexibilidad y reparto del ahorro",
+           "Pago = precio techo × (1 − m). El precio techo es el coste anual de la obra evitada; m lo decide "
+           "la competencia entre proveedores. Criterio con Δ pérdidas.")
     fig.tight_layout()
     return _save(fig, "09_precio_corte")
 
@@ -682,6 +678,10 @@ def fig_precio_corte(path: Path) -> Path | None:
 # --------------------------------------------------------------------------- todas
 def dibujar(all_runs: dict[str, dict], costs: pd.DataFrame) -> list[Path]:
     """Todas las figuras a partir de los resultados ya calculados (sin diagnóstico AC)."""
+    # Alternativas que no se presentan (siguen en costes.csv): el caso plano, batería solo para la red,
+    # no tiene modelo de negocio legal (la distribuidora no puede tenerla y un tercero no cobraría).
+    all_runs = {y: {k: r for k, r in rr.items() if k not in OCULTAR} for y, rr in all_runs.items()}
+    costs = costs[~costs.clave.isin(OCULTAR)]
     figs = [fig_curva_dia(all_runs)]
     for y, runs in all_runs.items():
         lim = runs["sin_actuar"]["sc"]["limits"]
