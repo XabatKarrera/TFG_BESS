@@ -101,5 +101,9 @@ def cli() -> None:
                         help="p. ej. _anual: escenarios <nombre>_<año>_anual y base_2025")
     parser.add_argument("--solo-figuras", action="store_true",
                         help="redibuja las figuras desde la caché de la última ejecución completa (segundos)")
+    parser.add_argument("--idioma", choices=("es", "en"), default="es",
+                        help="en: figuras en inglés y sin título, en <OUT>/figuras_en (para el artículo)")
     args = parser.parse_args()
+    from . import figuras as _figuras
+    _figuras.set_idioma(args.idioma)
     main(tuple(args.years), args.sufijo, args.solo_figuras)

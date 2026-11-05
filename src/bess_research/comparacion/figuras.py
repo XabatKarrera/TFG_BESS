@@ -26,12 +26,83 @@ from . import datos as _datos
 PERDIDAS_SEMANALES = True   # pérdidas del año: media semanal (True) o valor diario (False)
 ZOOM_HORAS = 300            # horas del detalle de la monótona de carga de los trafos
 OCULTAR = {"baterias_plano"}   # calculadas pero no presentadas en las figuras (caso plano)
+IDIOMA = "es"   # "en": figuras en inglés y sin título, en <OUT>/figuras_en (para el artículo)
+
+_EN_LABEL = {"base": "Base 2025", "sin_actuar": "No action", "refuerzo": "Reinforcement",
+             "baterias_plano": "Battery (network only)", "baterias": "Battery (with arbitrage)",
+             "baterias_hibrido": "Hybrid (transformers + battery)",
+             "baterias_hibrido_arbitraje": "Hybrid, battery with arbitrage",
+             "flex_hibrido": "Hybrid with demand reduction",
+             "flex_ve_hibrido": "Hybrid with reduction and EV shift"}
+_EN_XLABEL = {"refuerzo": "Reinforcement", "baterias_plano": "Battery\nnetwork only",
+              "baterias": "Battery\nwith arbitrage", "baterias_hibrido": "Hybrid\n(battery)",
+              "baterias_hibrido_arbitraje": "Hybrid\n(arbitrage)", "flex_hibrido": "Hybrid\n(reduction)",
+              "flex_ve_hibrido": "Hybrid\n(+ EV shift)"}
+_EN_MES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+_EN_EXACTO = {
+    "Carga máxima del año (%)": "Maximum annual loading (%)", "Nudo de MT": "MV bus",
+    "Tensión (p.u.)": "Voltage (p.u.)", "Día del año": "Day of the year",
+    "Horas del año, ordenadas de mayor a menor carga": "Hours of the year, sorted by decreasing loading",
+    "Horas del año, ordenadas de mayor a menor potencia": "Hours of the year, sorted by decreasing power",
+    "Carga (%)": "Loading (%)", "Horas": "Hours", "Posición de la toma": "Tap position", "Mes": "Month",
+    "MWh/día (media semanal)": "MWh/day (weekly mean)", "MWh/día": "MWh/day", "Hora": "Hour of the day",
+    "Toma": "Tap", "k€/año": "k€/yr", "VE": "EV", "FV": "PV", "Residencial": "Residential",
+    "Comercial/industrial": "Commercial/industrial", "Subestación (neta)": "Substation (net)",
+    "Inversión anualizada": "Annualised investment", "Degradación": "Degradation",
+    "Pago por flexibilidad": "Flexibility payment",
+    "Δ pérdidas de red (negativo = ahorro)": "Δ network losses (negative = saving)",
+    "Coste para la red (total)": "Network cost (total)", "Neto con ingresos por arbitraje": "Net of arbitrage revenue",
+    "Beneficio del proveedor": "Provider profit",
+    "2030: batería de un tercero (pago anual)": "2030: third-party battery (annual payment)",
+    "2050: reducción de demanda (pago por MWh)": "2050: demand reduction (payment per MWh)",
+    "m: parte del ahorro que no se lleva el proveedor (%)": "m: share of the saving not paid to the provider (%)",
+}
+_EN_TROZOS = [
+    ("Carga máxima del día (%); > ", "Daily maximum loading (%); > "), (" % en rojo", "% in red"),
+    ("Día con alguna hora > ", "Day with at least one hour > "), ("Límite ", "Limit "),
+    ("Detalle: primeras ", "Detail: first "), (" MWh/año", " MWh/yr"), (" k€/año", " k€/yr"),
+    ("No factible:\nsobrecargas\n(", "Infeasible:\noverloads\n("), ("neto:\n", "net:\n"),
+    ("Pago al proveedor (techo ", "Payment to provider (ceiling "), ("Coste neto del proveedor (", "Provider net cost ("),
+    ("m máx. ", "max. m = "), ("(techo ", "(ceiling "), (" €/MWh: precio usado en el híbrido", " €/MWh: price used in the hybrid"),
+    ("Subestación: ", "Substation: "), (" · día de punta (", " · peak day ("), (" sin actuar", " no action"),
+    ("Base (hoy)", "Base 2025"), ("Trafo ", "Transformer "), ("Línea ", "Line "),
+]
+
+
+def set_idioma(idioma: str) -> None:
+    """"es" (por defecto) o "en": figuras en inglés y sin título, en <OUT>/figuras_en."""
+    global IDIOMA
+    if idioma not in ("es", "en"):
+        raise ValueError(f"idioma no válido: {idioma}")
+    IDIOMA = idioma
+    if idioma == "en":
+        LABEL.update(_EN_LABEL)      # mismo diccionario que datos.LABEL
+        XLABEL.update(_EN_XLABEL)
+
+
+def _en(s: str) -> str:
+    """Traduce un texto de figura al inglés (exacto primero; después por trozos y '80 %' -> '80%')."""
+    if s in _EN_EXACTO:
+        return _EN_EXACTO[s]
+    for a, b in _EN_TROZOS:
+        s = s.replace(a, b)
+    return re.sub(r"(\d) %", r"\1%", s)
+
+
+def _traducir(fig) -> None:
+    """Pasa al inglés todos los textos de la figura (títulos de panel, ejes, leyendas, notas)."""
+    for t in fig.findobj(plt.matplotlib.text.Text):
+        s = t.get_text()
+        if s and _en(s) != s:
+            t.set_text(_en(s))
 
 
 # ------------------------------------------------------------------- utilidades comunes
 def _num(v: float, dec: int = 0) -> str:
     """Número en formato español: punto de miles y coma decimal (1.455; 0,93)."""
     s = f"{v:,.{dec}f}"
+    if IDIOMA == "en":
+        return s
     return s.replace(",", "\0").replace(".", ",").replace("\0", ".")
 
 
@@ -51,13 +122,18 @@ def _anio(year: str) -> str:
 
 def _nombre(s: str) -> str:
     """Nombre de elemento en español ('Line 1-2' -> 'Línea 1-2')."""
+    if IDIOMA == "en":
+        return s.replace("Trafo ", "Transformer ")
     return s.replace("Line ", "Línea ")
 
 
 def _save(fig, name: str) -> Path:
     """Guarda la figura en PNG y en PDF vectorial; devuelve la ruta del PNG."""
-    path = _datos.OUT / "figuras" / "png" / f"{name}.png"
-    pdf = _datos.OUT / "figuras" / "pdf" / f"{name}.pdf"
+    carpeta = "figuras_en" if IDIOMA == "en" else "figuras"
+    path = _datos.OUT / carpeta / "png" / f"{name}.png"
+    pdf = _datos.OUT / carpeta / "pdf" / f"{name}.pdf"
+    if IDIOMA == "en":
+        _traducir(fig)
     for p in (path, pdf):
         p.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
@@ -72,6 +148,8 @@ def _header(fig, points: float):
 
 def _title(fig, text: str, sub: str | None = None) -> None:
     """Título y subtítulo por encima del área de la figura (sin solaparse con los paneles)."""
+    if IDIOMA == "en":      # en el artículo el título lo pone el pie de figura
+        return
     fig.text(0.01, 1.0, text, ha="left", va="bottom", fontsize=12, fontweight="bold", color=INK,
              transform=_header(fig, 22 if sub else 6))
     if sub:
@@ -241,7 +319,7 @@ _MES_TXT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct"
 def _eje_meses(ax, por_hora: bool = False):
     """Marcas del eje x en el primer día de cada mes (x en días, o en horas si por_hora)."""
     f = 24 if por_hora else 1
-    ax.set_xticks([d * f for d in _MES_DIA], _MES_TXT)
+    ax.set_xticks([d * f for d in _MES_DIA], _EN_MES if IDIOMA == "en" else _MES_TXT)
 
 
 def _mapa_calor_anual(year: str, runs: dict, limit: float, min_show: float) -> Path:
