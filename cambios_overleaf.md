@@ -7,7 +7,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | ID | Estado | Archivo / sección | Commit |
 |---|---|---|---|
 | B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
-| B1 / R1-1 / R3-2 | Pendiente | | |
+| B1 / R1-1 / R3-2 | Código hecho; resultado cambia un titular (pendiente de decisión) | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | Pendiente | | |
 | B5 / R2-3 | Pendiente | | |
@@ -58,3 +58,21 @@ $\pi^{\mathrm{sh}}$ & Price of EV charging shift & \euro{}/MWh \\
 ```latex
 In the EV-shift case, demand reduction is penalised at 8700~\euro{}/MWh in the optimisation, so that shifting is used first, and paid at 25~\euro{}/MWh in the comparison; shifted energy is paid at \ensuremath{\pi^{\mathrm{sh}}} = 25~\euro{}/MWh.
 ```
+
+### B1 / R1-1 / R3-2 — prueba de energía: de «a cualquier tamaño» a E_min (09-11-2026)
+
+Resultados (`results/revision/B1/energia_acumulada_<año>.csv`, commit a6761d0, η_rt = 0,9, L_max = 80 %, carga activa con signo):
+
+| Elemento (2050) | Horas > 80 % | Exceso (MWh/año) | P_min (MW) | E_min acumulada (MWh) | Días imposibles ciclo diario (00–24 / 12–12) |
+|---|---|---|---|---|---|
+| Trafo 0-1 | 3647 | 15 293 | 20,25 | 5331 | 125 / 124 |
+| Trafo 0-12 | 1515 | 4363 | 14,29 | 144 | 27 / 26 |
+| Línea 1-2 | 2602 | 1615 | 2,87 | 174 | 60 / 55 |
+| Línea 2-3 | 2645 | 1616 | 2,82 | 191 | 61 / 57 |
+| Línea 3-8 | 15 | 1,2 | 0,16 | 0,16 | 0 / 0 |
+
+2030: sin días imposibles; E_min = 5,8 MWh (T0-1), 0,16 y 0,20 MWh (líneas 1-2 y 2-3).
+
+Conclusión: todos los elementos son factibles con almacenamiento estacional (E_min finita), así que «infeasible at any size / whatever its size» es FALSO y hay que retirarlo. Lo que sí se mantiene: con almacenamiento de ciclo diario es imposible en 2050 (55–61 días en las líneas de cabecera, 124–125 en T0-1), también con la ventana 12–12. La infactibilidad del MILP de 2050 lo es dentro de los límites probados (3 × 30 MW / 120 MWh, duración ≤ 4 h).
+
+Texto a cambiar en la Fase 5 (redacción final cuando estén las cifras de B5/B7): Highlight 1, resumen, contribución 2, §2.5 (Ec. 5 con carga activa con signo y prueba acumulada), §4.1 (l. 145–146), §4.2 (frase de las baterías infactibles), Conclusión 2. Mensaje propuesto: «infeasible for daily-cycling storage; a seasonal store of at least 174–191 MWh downstream of the head lines (5.3 GWh for transformer 0-1) would be needed».
