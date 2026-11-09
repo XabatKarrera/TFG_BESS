@@ -1,0 +1,9 @@
+# B1 (revisión EPSR): comprobación de la cota E_min. Híbrido 2050 con baterías sin los límites de tamaño
+# del caso base (3 × 30 MW / 120 MWh, duración <= 4 h). E_min (sequent-peak) = 174 / 191 MWh en las líneas 1-2 / 2-3.
+hereda: baterias_hibrido_2050_anual
+battery:
+  max_sites: 2
+  p_max_mw: 60
+  e_max_mwh: 400
+  e_to_p_max_h: 12
+scenario: {name: b1_hibrido_2050_grande, description: 'B1: híbrido 2050 con baterías grandes (2 × 60 MW / 400 MWh, hasta 12 h)'}
