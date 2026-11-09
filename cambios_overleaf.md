@@ -6,7 +6,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 
 | ID | Estado | Archivo / sección | Commit |
 |---|---|---|---|
-| B2 / R1-2 | Hecho en código (ya era correcto); texto pendiente de Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
+| B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
 | B1 / R1-1 / R3-2 | Pendiente | | |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | Pendiente | | |
@@ -30,7 +30,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 ### B2 / R1-2 — Ec. (1): la energía reducida no es ahorro de la red
 
 Comprobación: `optimization.py` (l. 222–231) suma `price·Pflex` y `price·(Pdn − Pup)` al objetivo; `valoracion.py` (l. 85–103) hace lo mismo en el coste. Demostrado por `tests/test_objetivo_flex.py` (3 tests).
-Pendiente de confirmar: que los escenarios de flexibilidad de 2050 optimizan con precio plano (π̄) y el valor de `ev_shift.price_eur_mwh`.
+Confirmado (09-11): los híbridos de 2050 heredan de `baterias_plano_2050_anual` el precio plano `profiles/precio_plano_anual.csv` (π̄), así que la Ec. (1) con π̄ es correcta. En el caso con desplazamiento del VE, `flexibility.price_eur_mwh = 8700` (penalización en la optimización) y `payment_price_eur_mwh = 25` (pago en la comparación); `ev_shift.price_eur_mwh = 25`.
 
 **Buscar:**
 ```
@@ -52,4 +52,9 @@ where \ensuremath{\Delta P^{\mathrm{dem}}_{n,t} = P^{\mathrm{flex}}_{n,t} + P^{\
 $P^{\mathrm{dn}}$, $P^{\mathrm{up}}$ & EV charging delayed and recovered within the night & MW \\
 $\Delta P^{\mathrm{dem}}_{n,t}$ & Net demand reduction seen by the network & MW \\
 $\pi^{\mathrm{sh}}$ & Price of EV charging shift & \euro{}/MWh \\
+```
+
+**Frase nueva** en el párrafo de la Ec. (4) o en §2.4, donde se describe el desplazamiento del VE (`The EV charging shift keeps…`), al final:
+```latex
+In the EV-shift case, demand reduction is penalised at 8700~\euro{}/MWh in the optimisation, so that shifting is used first, and paid at 25~\euro{}/MWh in the comparison; shifted energy is paid at \ensuremath{\pi^{\mathrm{sh}}} = 25~\euro{}/MWh.
 ```
