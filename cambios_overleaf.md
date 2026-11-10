@@ -12,7 +12,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B4 / R2-2 | Pendiente | | |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Pendiente | | |
-| B7 / R1-3 / R3-4 | Pendiente | | |
+| B7 / R1-3 / R3-4 | En curso: (b) con margen hecho; (b) sin margen lanzado; (a) y (c) aprobados, sin empezar | `scripts/revision/b7b_sin_ac.py`; YAML `*_sin_margen` | (este commit) |
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
 | B9 / R3-1 / R3-3 / R3-6 | Pendiente | | |
 | B10 / R2-4 / R2-5 | Pendiente | | |
@@ -20,7 +20,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77, f3c6c31 |
 | B13 / R2-6 | Pendiente | | |
 | B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
-| B15 | Hecho: precio techo en €/MW·año y €/MWh; arbitraje con factor de captura | `scripts/revision/b14_b8_costes.py` (b15); `results/revision/B15/` | (pendiente) |
+| B15 | Hecho: precio techo en €/MW·año y €/MWh; arbitraje con factor de captura | `scripts/revision/b14_b8_costes.py` (b15); `results/revision/B15/` | 4ec8abd |
 | B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
 | R1-5 | Pendiente | | |
 | R1-6 | Pendiente | | |
@@ -267,3 +267,30 @@ Script: `b15()` en `scripts/revision/b14_b8_costes.py`. Escribe en `results/revi
 2. Las baterías con arbitraje sin refuerzo ya eran más caras que el refuerzo con previsión perfecta (108,3 frente a 103,6 k€/año). Con una captura realista lo son mucho más: 144,5–180,7 k€/año. §4.2 no debe presentar el arbitraje como lo que las hace competitivas.
 
 **Texto propuesto (§4.2 / §4.5):** «The 2030 ceiling of 55.8 k€/yr corresponds to about 236 €/kW·yr of storage, or 353 €/MWh discharged; in 2050 it is 33.3 €/MWh of demand reduction (22.2 k€/MW·yr). Assuming that the arbitrage captures only 70–85 % of the perfect-foresight revenue, the third party's net cost rises to 19.8–21.8 k€/yr (24.6–26.7 k€/yr at a 10 % discount rate), so the maximum margin stays above 52 %; stand-alone storage with arbitrage would cost 144.5–180.7 k€/yr, well above reinforcement.»
+
+### B7 / R1-3 / R3-4 — comparación con métodos de referencia (10-11-2026, en curso)
+
+Plan aprobado el 10-11:
+- (b) sin margen;
+- (a) completa con 8, 12 y 24 días representativos por k-medoids, en 2030 y 2050;
+- (c) con un filtro horario previo y MILP solo para los subconjuntos que lo pasen.
+
+**(b) Solución lineal sin validación AC, iteración 1 con el margen actual.** Script `scripts/revision/b7b_sin_ac.py`, salida en `results/revision/B7/sin_ac.csv`.
+- De los 25 casos factibles, solo 2 incumplen en la iteración 1:
+  - `baterias_2030_anual` (arbitraje): 81,4 % de carga y 238 violaciones AC; el diseño pasa del nudo 8 a los nudos 1 y 5;
+  - `baterias_plano_2030_anual_fvt3`: 2 violaciones; el diseño pasa del nudo 10 al 5.
+  - En los dos el coste cambia entre −0,12 % y +0,03 %.
+- Los casos con B > 0 superan el 80 % dentro de su presupuesto de sobrecarga.
+- **Salvedad:** la iteración 1 ya usa el margen de linealización (2,5 puntos de carga y 0,003 pu), y ese margen se calibró con la validación AC.
+
+**(b) sin margen (lanzado el 10-11).** Hay 4 YAML `*_sin_margen` en `config/scenarios/<año>/sensibilidades/`: baterías plano, híbrido y arbitraje de 2030, y flexibilidad híbrida 2050 p25. Llevan los dos márgenes a 0 y `compare_gurobi: false`. Log: `logs/b7b_sin_margen.log`. Al terminar, ejecutar `b7b_sin_ac.py` y `b12_convergencia.py`.
+
+`config/defaults.yaml` lleva ahora `solver.compare_gurobi: true` por defecto; hacía falta porque `config.py` rechaza las claves que no están en `defaults.yaml`.
+
+**(a) Días representativos.** Pendiente del código: hay que ver `build_profiles` (`network.py` 395–440) y el modelo (`optimization.py` 100–175). El modelo actual tiene un solo horizonte continuo, con `e_init == e_final == soc_initial`. Hace falta:
+- pesos por día;
+- ciclo diario de la batería;
+- selección por k-medoids;
+- fijar tamaños para comprobar cada plan en las 8760 h.
+
+**(c) Subconjuntos.** 8 en 2030 (L1-2, L2-3, T0-1) y 32 en 2050. Las redes parciales se generan copiando filas de `line.csv` y `trafo.csv` desde la red reforzada completa. Antes del MILP, un filtro horario descarta los subconjuntos infactibles.

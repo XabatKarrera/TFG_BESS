@@ -96,4 +96,5 @@ solver:                        # optimización de baterías (optimization.solve)
   name: "appsi_highs"          # "appsi_highs" o "gurobi_direct" (Gurobi, con licencia)
   mip_gap: 0.0001
   time_limit_s: 120             # el año completo necesita bastante más
+  compare_gurobi: true          # resolver tambien con Gurobi el modelo final (comprobacion cruzada)
   tee: false                   # true: muestra el registro del solver

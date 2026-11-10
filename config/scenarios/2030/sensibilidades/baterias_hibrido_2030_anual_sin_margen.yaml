@@ -1,0 +1,9 @@
+# B7(b): baterias_hibrido_2030_anual sin margen de linealización (lo que haría un planificador sin validación AC).
+hereda: baterias_hibrido_2030_anual
+scenario:
+  name: baterias_hibrido_2030_anual_sin_margen
+linearization:
+  loading_margin_percent: 0.0
+  voltage_margin_pu: 0.0
+solver:
+  compare_gurobi: false
