@@ -28,6 +28,8 @@ import numpy as np
 import pandas as pd
 import pyomo.environ as pyo
 
+import gc
+
 from .bess_model import simulate_bess
 from .config import PROJECT_ROOT, load_scenario
 from .linearization import linearize
@@ -75,6 +77,8 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
     it = 0
     while True:
         it += 1
+        m = sol = None  # libera el modelo de la iteración anterior antes de construir el nuevo
+        gc.collect()
         m = build_model(lin, profiles, sc, net=net)
         if fixed is not None:
             fix_sites(m, lin, fixed)
@@ -106,7 +110,7 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
               f"carga máx. AC={iterations[-1]['ac_max_loading_pct']:.1f} %, violaciones AC={n_viol}, "
               f"holgura lineal={slack:.1f} %·h en {n_lin} elemento·h")
         if best is None or (n_viol, sol["objective_eur"]) < (best["n_viol"], best["sol"]["objective_eur"]):
-            best = {"it": it, "m": m, "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
+            best = {"it": it, "p_inj": net_injections(m), "lin": lin, "sol": sol, "design": design, "op": op, "op_inst": op_inst,
                     "bess_ac": bess_ac, "v_bess": v_bess, "v_lin": v_lin, "lin_err": lin_err, "n_viol": n_viol,
                     "fixed": fixed, "slack": slack}
         if n_viol == 0:
@@ -124,7 +128,7 @@ def optimize_successive(net, profiles, sc: dict, lin0, cands: list[int], delta: 
                 fixed = sorted(int(b) for b in best["design"].loc[best["design"].installed == 1, "bus"])
                 print(f"[5] {'Los emplazamientos oscilan' if oscillates else 'Sin convergencia'}: se fijan "
                       f"los de la iteración {best['it']} ({fixed}) y se re-linealiza alrededor de su operación.")
-                lin, fixed_it0 = linearize(net, profiles, cands, delta, p_ref=net_injections(best["m"]), workers=sc["linearization"].get("workers", 1)), it
+                lin, fixed_it0 = linearize(net, profiles, cands, delta, p_ref=best["p_inj"], workers=sc["linearization"].get("workers", 1)), it
                 continue
         elif it - fixed_it0 >= max_it:
             break
@@ -168,24 +172,28 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
               f"(holgura del modelo lineal: {best['slack']:.1f} %·h).")
     if best["it"] != it:
         print(f"[5] Se toma la iteración {best['it']} (la mejor), no la última ({it}).")
-    m, lin, sol, design, op, op_inst, bess_ac, v_bess, v_lin = (
-        best[k] for k in ("m", "lin", "sol", "design", "op", "op_inst", "bess_ac", "v_bess", "v_lin"))
+    lin, sol, design, op, op_inst, bess_ac, v_bess, v_lin = (
+        best[k] for k in ("lin", "sol", "design", "op", "op_inst", "bess_ac", "v_bess", "v_lin"))
 
     # Comparación con Gurobi (si hay licencia) sobre el mismo modelo final
     gurobi_obj = None
     so = sc.get("solver", {})
     so_args = (so.get("mip_gap", 1e-4), so.get("time_limit_s", 120), so.get("tee", False))
-    if solvers["gurobi_direct"] and so.get("name", "appsi_highs") != "gurobi_direct":
+    if solvers["gurobi_direct"] and so.get("name", "appsi_highs") != "gurobi_direct" and so.get("compare_gurobi", True):
         mg = build_model(lin, profiles, sc, net=net)
         if best["fixed"] is not None:
             fix_sites(mg, lin, best["fixed"])
         gurobi_obj = solve(mg, "gurobi_direct", *so_args)["objective_eur"]
+        del mg
+        gc.collect()
         print(f"[4] Gurobi: objetivo={gurobi_obj:.1f} EUR (HiGHS: {sol['objective_eur']:.1f})")
 
     # Caso sin baterías con el mismo modelo lineal (referencia de coste)
     mb = build_model(lin0, profiles, sc, net=net)
     fix_no_battery(mb)
     base_obj = solve(mb, so.get("name", "appsi_highs"), *so_args)["objective_eur"]
+    del mb
+    gc.collect()
 
     # 6. Balance de energía independiente
     soc_diff = _energy_balance_check(op, design, sc)
