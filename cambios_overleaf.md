@@ -10,16 +10,16 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | Pendiente | | |
-| B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | (pendiente) |
+| B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Pendiente | | |
 | B7 / R1-3 / R3-4 | Pendiente | | |
-| B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | (pendiente) |
+| B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
 | B9 / R3-1 / R3-3 / R3-6 | Pendiente | | |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Pendiente | | |
-| B12 / R1-4 | Pendiente | | |
+| B12 / R1-4 | Tabla hecha; decisión pendiente sobre el punto firme 1,0 de la capacidad de acogida 2030 | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | (pendiente) |
 | B13 / R2-6 | Pendiente | | |
-| B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | (pendiente) |
+| B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
 | B15 | Pendiente | | |
 | B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
 | R1-5 | Pendiente | | |
@@ -182,3 +182,27 @@ Con un 10 % el híbrido de 2030 sigue siendo el más barato: 79,7 frente a 103,6
 **IPC (pendiente):** el factor de diciembre 2015 a diciembre 2025 aún no está confirmado; la estimación provisional, sin verificar, es 1,280. Cuando esté, se ejecuta `--ipc <factor>`. Se aplica a la inversión y la O&M de red (Orden IET/2660/2015) y se quita «conservative» del texto.
 
 **Pendiente:** sensibilidad de p* a la tasa y al IPC. Necesita la definición de Q y C_hyb,0 del manuscrito.
+
+### B12 / R1-4 — convergencia de la re-linealización (10-11-2026)
+
+Script: `scripts/revision/b12_convergencia.py`, que escribe en `results/revision/B12/convergencia.csv`. Recoge 32 casos anuales (commit a25679f).
+
+**Resultado:**
+- 25 casos son factibles en AC: 0 violaciones y holgura lineal 0 en la iteración elegida. Todos convergen en 1 o 2 iteraciones, con un error lineal máximo de 0,021 pu.
+- 7 casos no son factibles:
+  - baterías e híbrido 2050: holgura de 39 822 y 3829 %·h, carga AC del 127,0 % y del 94,2 %;
+  - flexibilidad 2050 con f20 y f30: 106,8 % y 92,9 %;
+  - puntos de capacidad de acogida 2030: firme 1,9, flexible 2,2 y firme 1,0 (este último, ver aviso 2).
+- Los casos con presupuesto de sobrecarga B > 0 superan el 80 % en AC (hasta un 89,2 % en baterías planas con B10) dentro del presupuesto. Tienen 0 violaciones y no son infactibles.
+
+**Avisos sobre el mensaje:**
+1. `costes.csv` asigna coste a las baterías e híbrido de 2050 (9,2 y 8,9 M€/año) aunque no son factibles. En la Tabla 3 y en §4 deben aparecer como «not feasible» o con nota, de forma coherente con B1.
+2. `hc_hibrido_2030_n10_firme_1p0` **oscila**: alterna entre 11 y 22 violaciones AC durante 10 iteraciones (fases A y B) y acaba con un 80,73 % (0,73 puntos por encima del límite, 11 horas-elemento). Si §4.3 da 1,0 como capacidad firme factible, hay que decidir (**DECISIÓN PENDIENTE**) entre:
+   - a) declararlo como factible con tolerancia (+0,73 puntos en 11 h);
+   - b) dar 1,0 como cota superior no alcanzada y repetir el barrido con un paso menor (simulación);
+   - c) aplicar un criterio de parada con tolerancia explícita (por ejemplo, 0,5 puntos) y documentarlo.
+3. Las variantes f20 y f30 de la flexibilidad no son factibles. Si §4.4 las comenta, hay que decir que la fracción de flexibilidad mínima para resolver 2050 está entre el 30 % y el 50 %.
+
+**Texto propuesto (§2.4, criterio de parada):** «The re-linearisation stops when the AC validation reports no loading or voltage violation and the linear loading slack is zero, or after five iterations per phase; the iteration with the fewest AC violations is retained. All cases reported as feasible converged within two iterations, with a maximum linearisation error of 0.021 p.u. (Table S3).» [Revisar contra el código: número máximo de iteraciones por fase y qué es la fase B.]
+
+**Tabla S3 (suplementario, en inglés):** columnas Case | Iterations | Max. linear error (p.u.) | Linear slack (%·h) | Max. AC loading (%) | AC violations | Feasible. Filas: los 32 casos de `convergencia.csv`, agrupados por año y tipo, sin las carpetas `archivo/`, `dia/` y `demo`.
