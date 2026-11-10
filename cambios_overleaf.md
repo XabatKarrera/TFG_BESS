@@ -10,16 +10,16 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | Pendiente | | |
-| B5 / R2-3 | Pendiente | | |
+| B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | (pendiente) |
 | B6 | Pendiente | | |
 | B7 / R1-3 / R3-4 | Pendiente | | |
-| B8 | Pendiente | | |
+| B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | (pendiente) |
 | B9 / R3-1 / R3-3 / R3-6 | Pendiente | | |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Pendiente | | |
 | B12 / R1-4 | Pendiente | | |
 | B13 / R2-6 | Pendiente | | |
-| B14 | Pendiente | | |
+| B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | (pendiente) |
 | B15 | Pendiente | | |
 | B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
 | R1-5 | Pendiente | | |
@@ -120,3 +120,65 @@ $P^{\mathrm{HC}}$ & Hosting capacity of a new customer & MW \\
 - Ec. (4) y su texto: sustituir `P_{n,t}` por `D_{n,t}` donde sea la demanda (comprobar en la Fase 5 con `grep -n "P_{n,t}" main.tex`).
 
 **Fig. 1** (erratas «tranformers», «Ouputs», «%/yr», «trafos»): pendiente del fichero fuente.
+
+### B14 / B5 — §4.4 en la misma base de coste que la Tabla 3 (10-11-2026)
+
+Antes, los costes de §4.4 no incluían Δ pérdidas y los de la Tabla 3 sí. Ahora todos las incluyen, valoradas al precio horario de mercado (OMIE 2025) frente al «sin actuar» de cada variante.
+
+- Script: `scripts/revision/b14_b8_costes.py`. Antes de calcular, reproduce las Δ pérdidas y los costes de `costes.csv` en los casos base (2030 y 2050, diferencia ≤ 0,3 €).
+- Pérdidas del refuerzo: 10 diagnósticos AC nuevos de 8760 h, uno por cada red reforzada de `networks/<año>/sensibilidades/`, con los YAML `config/scenarios/<año>/sensibilidades/refuerzo_*`. Cada uno tarda unos 42 s con un pico de 0,47 GB. Hay además 3 diagnósticos nuevos de «sin actuar»: VE libre y fvt3 de 2030, y ci160 de 2050.
+- Baterías, híbridos y flexibilidad: pérdidas `con_bess` de `ac_comparison.parquet`, que coinciden con `perdidas_mwh_anio` de `costes.csv`.
+
+**2030, coste anual en k€/año con Δ pérdidas (B5).** Los costes sin pérdidas de baterías e híbrido salen de `resumen.csv`.
+
+| B (%·h) | Refuerzo | Baterías (precio plano) | Híbrido |
+|---|---|---|---|
+| 0 | 103,6 | 252,1 | 74,8 |
+| 10 | 81,9 (L2-3 + T0-1) | 215,3 | 67,7 (0,15 MW / 0,20 MWh) |
+| 25 | 48,7 (solo T0-1) | 183,6 | 48,7 (sin batería) |
+| 50 | 48,7 | 150,0 | 48,7 |
+
+Δ pérdidas: refuerzo B10 −10,8, B25/B50 −1,2; baterías −0,3 a −0,4; híbrido −1,2 k€/año.
+
+**Refuerzo en las demás sensibilidades (k€/año, sin → con Δ pérdidas).**
+
+| Caso | Sin Δ pérdidas | Δ pérdidas | Con Δ pérdidas |
+|---|---|---|---|
+| 2030 FV de terceros 3 MW | 119,9 | −15,2 | 104,7 |
+| 2030 VE 100 % libre | 169,9 | −18,1 | 151,8 |
+| 2050 base (B = 0 y 10) | 241,1 | −54,0 | 187,2 |
+| 2050 B = 25 y 50 | 212,7 | −50,8 | 161,9 |
+| 2050 C/I +60 % (ci160) | 248,9 | −77,7 | 171,2 |
+| 2050 FV de terceros 9 MW | 248,9 | −64,3 | 184,6 |
+
+Δ pérdidas de la flexibilidad 2050: entre −27,0 y −29,9 k€/año en todas las variantes, frente a −54,0 del refuerzo.
+
+**Avisos sobre el mensaje:**
+
+1. El orden entre alternativas no cambia en ningún caso. El híbrido sigue siendo la opción más barata en 2030 con B ≤ 10, y con B ≥ 25 coincide con el refuerzo de T0-1.
+2. En 2050 el refuerzo ahorra mucho en pérdidas (unos 650–990 MWh/año). Con +60 % de demanda C/I sale **más barato** que en el caso base (171,2 frente a 187,2 k€/año), porque reduce más pérdidas. Si §4.4 dice que el refuerzo «se encarece» con la demanda, hay que cambiarlo: la inversión sube de 241,1 a 248,9 k€/año, pero el coste neto baja.
+3. La ventaja del refuerzo sobre la flexibilidad en 2050 crece unos 24–27 k€/año al contar las pérdidas. Hay que revisar si el precio techo p* de §4.5 incluye ya este término; lo hará la parte de p* en B8.
+
+**Texto propuesto (§4.4, primera frase):** «All costs in this section are on the same basis as Table 3, i.e. they include the change in network losses valued at the 2025 hourly market price.»
+
+**Pendiente B14-bis:** `results/2030/refuerzo_2030_anual/diagnostico/horas.csv` está desfasado: da 383,9 MWh, frente a los 370,05 MWh de la comparación. Hay que regenerarlo o borrarlo, y comprobar que no alimenta ninguna figura.
+
+### B8 — tasa del tercero e IPC (10-11-2026, parcial)
+
+La red sigue al 6,58 % y 40 años. Las baterías se anualizan a 15 años con la tasa indicada. Coste anual en k€/año, con Δ pérdidas:
+
+| Alternativa | 6,58 % | 8 % | 10 % |
+|---|---|---|---|
+| 2030 Refuerzo | 103,6 | 103,6 | 103,6 |
+| 2030 Baterías (precio plano) | 252,1 | 270,9 | 298,6 |
+| 2030 Baterías (arbitraje) | 349,8 | 369,3 | 398,1 |
+| 2030 Híbrido | 74,8 | 76,8 | 79,7 |
+| 2050 Refuerzo | 187,2 | 187,2 | 187,2 |
+| 2050 Híbrido (trafos + baterías) | 8938,8 | 9597,5 | 10 568,9 |
+| 2050 Flexibilidad + trafos | 172,6 | 172,6 | 172,6 |
+
+Con un 10 % el híbrido de 2030 sigue siendo el más barato: 79,7 frente a 103,6 k€/año.
+
+**IPC (pendiente):** el factor de diciembre 2015 a diciembre 2025 aún no está confirmado; la estimación provisional, sin verificar, es 1,280. Cuando esté, se ejecuta `--ipc <factor>`. Se aplica a la inversión y la O&M de red (Orden IET/2660/2015) y se quita «conservative» del texto.
+
+**Pendiente:** sensibilidad de p* a la tasa y al IPC. Necesita la definición de Q y C_hyb,0 del manuscrito.
