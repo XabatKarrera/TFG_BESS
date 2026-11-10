@@ -21,7 +21,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B13 / R2-6 | Pendiente | | |
 | B14 | Pendiente | | |
 | B15 | Pendiente | | |
-| B16 | Pendiente | | |
+| B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
 | R1-5 | Pendiente | | |
 | R1-6 | Pendiente | | |
 
@@ -88,3 +88,35 @@ Texto a cambiar en la Fase 5 (redacción final cuando estén las cifras de B5/B7
 Frase para la Fase 5 (§4.2, en lugar de «infeasible at any size»): «A battery plan becomes feasible in the linearised model only with about 49 MW / 590 MWh downstream of the head lines (three times the bound E_min, which ignores state-of-charge limits and losses), at an equivalent annual cost of about 10.4 M€/yr, some 55 times that of reinforcement; its AC validation stops at 81.7 % loading.»
 
 Aviso para las simulaciones largas (B7, B4, B3…): la memoria crece entre iteraciones de relinealización hasta superar 20 GB incluso con 4 workers. Revisar antes de lanzar lotes (posible fuga en el bucle de `project_bess`).
+
+### B16 — referencias, nomenclatura y símbolo de la demanda (10-11-2026)
+
+**Referencias (`referencias.bib`)**
+- [9] `ENA_CEM`: el título ya dice «v3.0»; borrar la línea `note = {Version 3.0, November 2024},` y poner `month = nov,`.
+- [15] `Fang2026` («ApplicationsIn press»): borrar `note = {In press},`. Queda identificado por el DOI 10.1109/TIA.2026.3706659 (registro de Scopus, early access) y añadir `eprint`/nota del arXiv solo si EPSR lo pide: arXiv:2602.21567 (25-02-2026).
+- [14] `Kang2026`: verificado en el registro de Scopus exportado el 05-11 (Energies 19(17), 4165, DOI 10.3390/en19174165). Sin cambios.
+- [16] `Gu2026`: verificado como publicado en las actas de HICSS 2026 (59th HICSS, Maui, 6–9 enero 2026, ScholarSpace; ed. T. X. Bui). Sustituir `note = {arXiv:2510.11476}` por `publisher = {ScholarSpace}`. PENDIENTE: el DOI de HICSS (10.24251/HICSS.2026.…) no se ha podido leer; buscarlo en scholarspace.manoa.hawaii.edu.
+
+**Nomenclatura completa** (R1 menores; se habían quitado para ahorrar palabras: la nomenclatura cuenta, pero R1 la pide entera). Volver a poner, en este orden:
+```latex
+$y_c$ & Site selection (binary) & -- \\
+$L^{\max}$ & Loading limit (80\%) & \% \\
+$S^{N}_e$ & Rated power of element $e$ & MVA \\
+$\delta_e$, $\delta_V$ & Linearisation margins on loading and voltage & \%, p.u. \\
+$s_{e,t}$, $\rho$ & Loading slack and its penalty & \%, \euro{}/(\%$\cdot$h) \\
+$B$ & Annual overload budget per element & \%$\cdot$h \\
+$S_{e,d}$, $H_{e,d}$ & Daily excess above and headroom below $L^{\max}$ & \%$\cdot$h \\
+$E^{\min}_e$ & Minimum energy of a downstream store (sequent-peak) & MWh \\
+$\eta$, $\eta_{\mathrm{rt}}$ & Battery one-way and round-trip efficiency & -- \\
+$r$, $\mathrm{CRF}_N$ & Discount rate (6.58\%), capital recovery factor & -- \\
+$\pi_t$, $\bar{\pi}$ & Hourly day-ahead price, constant sizing price & \euro{}/MWh \\
+$Q$ & Annual flexibility volume & MWh or service-yr \\
+$p^{\mathrm{ceil}}$ & Ceiling price of flexibility & \euro{}/MWh or \euro{}/yr \\
+$P^{\mathrm{HC}}$ & Hosting capacity of a new customer & MW \\
+```
+
+**Símbolo de la demanda** (R1: $P_{n,t}$ se confunde con $P^{\mathrm{flex}}_{n,t}$): la demanda del nudo pasa a $D_{n,t}$.
+- Nomenclatura: `$P_{n,t}$ & Demand at bus $n$ & MW \\` → `$D_{n,t}$ & Demand at bus $n$ & MW \\`.
+- Ec. (4) y su texto: sustituir `P_{n,t}` por `D_{n,t}` donde sea la demanda (comprobar en la Fase 5 con `grep -n "P_{n,t}" main.tex`).
+
+**Fig. 1** (erratas «tranformers», «Ouputs», «%/yr», «trafos»): pendiente del fichero fuente.
