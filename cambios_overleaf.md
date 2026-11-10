@@ -7,7 +7,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | ID | Estado | Archivo / sección | Commit |
 |---|---|---|---|
 | B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
-| B1 / R1-1 / R3-2 | Código hecho; resultado cambia un titular (pendiente de decisión) | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
+| B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | Pendiente | | |
 | B5 / R2-3 | Pendiente | | |
@@ -76,3 +76,15 @@ Resultados (`results/revision/B1/energia_acumulada_<año>.csv`, commit a6761d0, 
 Conclusión: todos los elementos son factibles con almacenamiento estacional (E_min finita), así que «infeasible at any size / whatever its size» es FALSO y hay que retirarlo. Lo que sí se mantiene: con almacenamiento de ciclo diario es imposible en 2050 (55–61 días en las líneas de cabecera, 124–125 en T0-1), también con la ventana 12–12. La infactibilidad del MILP de 2050 lo es dentro de los límites probados (3 × 30 MW / 120 MWh, duración ≤ 4 h).
 
 Texto a cambiar en la Fase 5 (redacción final cuando estén las cifras de B5/B7): Highlight 1, resumen, contribución 2, §2.5 (Ec. 5 con carga activa con signo y prueba acumulada), §4.1 (l. 145–146), §4.2 (frase de las baterías infactibles), Conclusión 2. Mensaje propuesto: «infeasible for daily-cycling storage; a seasonal store of at least 174–191 MWh downstream of the head lines (5.3 GWh for transformer 0-1) would be needed».
+
+**Decisión (09-11):** se acepta el mensaje nuevo («infactible con ciclo diario; almacenamiento estacional ≥ E_min»).
+
+**Comprobación con el MILP** (`config/scenarios/2050/b1_hibrido_2050_grande.yaml`: híbrido 2050, 2 emplazamientos, ≤ 60 MW / 600 MWh, duración ≤ 12 h; log `logs/b1_hibrido_2050_grande.log`; Gurobi). Dos ejecuciones, las dos cortadas por falta de memoria (OOM a 20 GB) tras 2 y 3 iteraciones de relinealización:
+- En todas las iteraciones el modelo lineal es factible sin holgura (0 %·h).
+- Tamaño: 48,7–49,7 MW y 585–596 MWh en total (nudo 10 + nudo 5 u 8), 3 veces E_min (cota optimista: potencia ilimitada, sin SOC 10–90 % ni pérdidas de la batería).
+- Validación AC sin cerrar: carga máx. 81,4–81,7 % (161–351 horas-elemento por encima); la relinealización oscila entre los nudos 5 y 8 (dato para B12).
+- Coste estimado con los parámetros del artículo (128 €/kWh, 75 €/kW, 98 k€/emplazamiento, FRC 15 años al 6,58 %, O&M 2,5 %): 78,7–80,2 M€ de inversión, unos 10,4–10,6 M€/año, frente a 187,2 k€/año del refuerzo (≈ 55 veces más).
+
+Frase para la Fase 5 (§4.2, en lugar de «infeasible at any size»): «A battery plan becomes feasible in the linearised model only with about 49 MW / 590 MWh downstream of the head lines (three times the bound E_min, which ignores state-of-charge limits and losses), at an equivalent annual cost of about 10.4 M€/yr, some 55 times that of reinforcement; its AC validation stops at 81.7 % loading.»
+
+Aviso para las simulaciones largas (B7, B4, B3…): la memoria crece entre iteraciones de relinealización hasta superar 20 GB incluso con 4 workers. Revisar antes de lanzar lotes (posible fuga en el bucle de `project_bess`).
