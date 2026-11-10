@@ -227,6 +227,44 @@ def precio_techo(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame,
     return t, msgs
 
 
+def b15(costes: pd.DataFrame, tp: pd.DataFrame) -> pd.DataFrame:
+    """B15: precio techo en €/MW·año y €/MWh entregado; arbitraje con factor de captura (70–85 %).
+
+    2030: techo (k€/año) / P instalada del híbrido con arbitraje, y / MWh descargados al año.
+          Coste neto del tercero y m_max con el ahorro por arbitraje × factor de captura.
+          Baterías con arbitraje (sin refuerzo): coste_anual_red + factor × arbitraje.
+    2050: (C_ref − C_hyb,0) / potencia máxima de reducción (MW), además del €/MWh.
+    """
+    filas = []
+    d = R / "2030" / "baterias_hibrido_arbitraje_2030_anual"
+    p_mw = sum(x["p_n_mw"] for x in json.loads((d / "summary.json").read_text())["installed"] if x.get("installed", 1))
+    e_mwh = float(pd.read_parquet(d / "bess_operation.parquet").p_discharge_mw.sum())
+    assert p_mw > 0 and e_mwh > 0
+    t30 = tp[(tp.anio == 2030) & (tp.ipc == 1.0) & (tp.tasa_tercero == RATE_NET)].iloc[0]
+    techo = t30.techo_keur * 1e3
+    hyb = _partes(costes, "2030", "baterias_hibrido_arbitraje", True)
+    h = hyb["r"]
+    bat = costes[(costes.anio == "2030_anual") & (costes.clave == "baterias")].iloc[0]
+    for fc in (1.0, 0.85, 0.70):
+        for r_t in (RATE_NET, 0.10):
+            coste_t = (hyb["capex_bat"] * crf(r_t, LIFE_BAT) + hyb["om_bat"] + float(h.degradacion_eur_anio)
+                       + fc * float(h.arbitraje_eur_anio))
+            filas.append(dict(anio=2030, factor_captura=fc, tasa_tercero=r_t, P_mw=round(p_mw, 3),
+                              E_descargada_mwh=round(e_mwh, 1), techo_keur=round(techo / 1e3, 2),
+                              techo_eur_mw_anio=round(techo / p_mw, 0), techo_eur_mwh=round(techo / e_mwh, 1),
+                              coste_tercero_keur=round(coste_t / 1e3, 2), m_max_pct=round(100 * (1 - coste_t / techo), 1),
+                              baterias_arbitraje_coste_neto_keur=round((float(bat.coste_anual_red_eur_anio)
+                                                                         + fc * float(bat.arbitraje_eur_anio)) / 1e3, 2)))
+    op = pd.read_parquet(R / "2050" / "flex_hibrido_2050_anual_p25" / "bess_operation.parquet")
+    pflex = float(op.groupby("time").p_flex_mw.sum().abs().max()) if "time" in op else float(op.p_flex_mw.abs().max())
+    t50 = tp[(tp.anio == 2050) & (tp.ipc == 1.0) & (tp.perdidas)].iloc[0]
+    ahorro = (t50.C_ref_keur - t50.C_hyb0_keur) * 1e3
+    filas.append(dict(anio=2050, factor_captura=np.nan, tasa_tercero=np.nan, P_mw=round(pflex, 3),
+                      E_descargada_mwh=t50.Q_mwh, techo_keur=round(ahorro / 1e3, 2),
+                      techo_eur_mw_anio=round(ahorro / pflex, 0), techo_eur_mwh=t50.p_techo))
+    return pd.DataFrame(filas)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ipc", type=float, default=None, help="factor IPC dic-2015 → dic-2025 (p. ej. 1.280)")
@@ -264,6 +302,13 @@ def main() -> None:
     print(tp.to_string(index=False))
     if any("NO CUADRA" in m for m in mp):
         raise SystemExit("Precio techo: la reconstrucción no reproduce el resumen; revisar definiciones.")
+
+    t15 = b15(costes, tp)
+    out15 = R / "revision" / "B15"; out15.mkdir(parents=True, exist_ok=True)
+    t15.to_csv(out15 / "precio_techo_unidades.csv", index=False)
+    (out15 / "precio_techo_unidades.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    print("\n== B15: precio techo en €/MW·año y €/MWh; arbitraje con factor de captura")
+    print(t15.to_string(index=False))
 
 
 if __name__ == "__main__":
