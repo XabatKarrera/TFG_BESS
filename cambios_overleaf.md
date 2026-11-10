@@ -287,7 +287,20 @@ Plan aprobado el 10-11:
 
 `config/defaults.yaml` lleva ahora `solver.compare_gurobi: true` por defecto; hacía falta porque `config.py` rechaza las claves que no están en `defaults.yaml`.
 
-**(a) Días representativos.** Pendiente del código: hay que ver `build_profiles` (`network.py` 395–440) y el modelo (`optimization.py` 100–175). El modelo actual tiene un solo horizonte continuo, con `e_init == e_final == soc_initial`. Hace falta:
+**(b) sin margen: resultados parciales (lote parado el 10-11 a las 18:03).**
+
+| Caso | Iteración 1 (sin validación AC) | Final | Iteraciones |
+|---|---|---|---|
+| Baterías plano 2030 | 82,0 % de carga, 26 violaciones AC | **no converge**: oscila entre 16 y 95 violaciones con 81,8 % (fases A y B) | 8, 1 h 07 min, pico de 11,5 GB |
+| Híbrido 2030 | 80,0 %, 0 violaciones | factible a la primera (batería de unos 0,2 MW) | 1, 10,6 min |
+| Baterías con arbitraje 2030 | interrumpido | — | — |
+| Flexibilidad 2050 p25 | sin lanzar | — | — |
+
+**Mensaje:** cuando la batería mueve mucho los flujos, el plan lineal sin margen incumple el límite y la re-linealización sola no lo corrige. El margen, calibrado con la validación AC, es lo que lo hace factible. Con una batería pequeña, el modelo lineal ya es exacto. Esto refuerza la contribución 1 mejor que el «2 de 25» que salía con margen.
+
+Para reanudar, se lanzan solo los casos de arbitraje 2030 y flexibilidad 2050 sin margen. Los de baterías plano e híbrido ya tienen resultados guardados.
+
+**(a) Días representativos.** Ya hay código: commit f4fedda (módulo `dias_representativos.py`, pesos, SOC diario, `battery.fixed_design`, 6 YAML `*_rd{8,12,24}` y `scripts/revision/b7a_dias_rep.py`). El lote no ha empezado. Antes el plan decía: pendiente del código: hay que ver `build_profiles` (`network.py` 395–440) y el modelo (`optimization.py` 100–175). El modelo actual tiene un solo horizonte continuo, con `e_init == e_final == soc_initial`. Hace falta:
 - pesos por día;
 - ciclo diario de la batería;
 - selección por k-medoids;
