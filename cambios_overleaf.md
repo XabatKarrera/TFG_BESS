@@ -17,7 +17,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B9 / R3-1 / R3-3 / R3-6 | Pendiente | | |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Pendiente | | |
-| B12 / R1-4 | Tabla hecha; decisión pendiente sobre el punto firme 1,0 de la capacidad de acogida 2030 | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | (pendiente) |
+| B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77 |
 | B13 / R2-6 | Pendiente | | |
 | B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
 | B15 | Pendiente | | |
@@ -220,3 +220,21 @@ Script: `scripts/revision/b12_convergencia.py`, que escribe en `results/revision
 **Texto propuesto (§2.4, criterio de parada):** «The re-linearisation stops when the AC validation reports no loading or voltage violation and the linear loading slack is zero, or after five iterations per phase; the iteration with the fewest AC violations is retained. All cases reported as feasible converged within two iterations, with a maximum linearisation error of 0.021 p.u. (Table S3).» [Revisar contra el código: número máximo de iteraciones por fase y qué es la fase B.]
 
 **Tabla S3 (suplementario, en inglés):** columnas Case | Iterations | Max. linear error (p.u.) | Linear slack (%·h) | Max. AC loading (%) | AC violations | Feasible. Filas: los 32 casos de `convergencia.csv`, agrupados por año y tipo, sin las carpetas `archivo/`, `dia/` y `demo`.
+
+#### B12 — texto en inglés de los casos no factibles (Fase 5)
+
+**Tabla 3, filas de 2050 «Batteries» y «Hybrid (transformers + batteries)».** Hay que sustituir el coste por «n.f.» y añadir esta nota al pie:
+«n.f.: not feasible. The best linearised plan still needs 39 822 %·h (batteries) and 3829 %·h (hybrid) of loading slack, and its AC validation reaches 127.0 % and 94.2 % loading. Costs are not reported because the plan does not solve the congestion (see Section 4.2).»
+- Datos: `results/revision/B12/convergencia.csv`.
+- Coherente con B1, que da la cota de almacenamiento estacional.
+
+**§2.4.** Hay que añadir la frase del criterio de parada propuesta arriba y citar la Tabla S3.
+
+**§4.4, barrido de f.** El manuscrito ya dice que f = 0,5 es factible y 0,3 y 0,2 no lo son. Coincide con la Tabla S3, donde f20 y f30 dan 106,8 % y 92,9 % de carga AC. Basta con citar la Tabla S3.
+
+**Tabla 5, fila 2030 1 MW firme (barrido fino, 10-11).**
+- Caso 0,90 MW: las tres iteraciones dan una batería de 2,58 MW / 10,3 MWh y alternan entre 80,4 % con 12 violaciones AC y 80,3 % con 10. El error lineal baja a 0,003 pu.
+- Se paró en la iteración 3 por oscilación. No hay resultados guardados; la evidencia está en `logs/b12_hc_firme_fino.log`. El caso de 0,95 MW no se lanzó.
+- Decisión: no se cambia el criterio de parada. Una tolerancia nueva obligaría a repetir todos los casos y la conclusión no cambia.
+
+Nota al pie propuesta para la Tabla 5: «Firm access for 0.9–1.0 MW requires at least 2.6–4.0 MW / 10–16 MWh of storage and the re-linearisation oscillates 0.3–0.9 pp above the 80 % limit in 10–22 element-hours; it is reported as not converged.»
