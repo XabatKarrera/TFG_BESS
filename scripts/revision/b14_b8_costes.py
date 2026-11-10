@@ -168,6 +168,65 @@ def b8(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame, list[str]
     return pd.DataFrame(filas), msgs
 
 
+def _partes(costes: pd.DataFrame, anio: str, clave: str, solo_trafos: bool) -> dict:
+    """Reparto de una fila de costes.csv en red (IET/2660/2015) y batería, como en b8()."""
+    r = costes[(costes.anio == f"{anio}_anual") & (costes.clave == clave)].iloc[0]
+    acts = pd.read_csv(R / anio / f"sin_actuar_{anio}_anual" / "repotenciacion" / "acciones.csv")
+    red = acts[acts.tipo.astype(str).str.startswith("trafo")] if solo_trafos else acts
+    capex_red, om_red = float(red.capex_eur.sum()), float(red.om_eur_year.sum())
+    return dict(r=r, red_anual=capex_red * crf(RATE_NET, LIFE_NET) + om_red,
+                capex_bat=float(r.inversion_eur) - capex_red, om_bat=float(r.om_eur_anio) - om_red)
+
+
+def precio_techo(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame, list[str]]:
+    """Precio techo con IPC y tasa del tercero (definiciones del resumen del 05-11).
+
+    2050: p* = (C_ref − C_hyb,0) / Q, con C_hyb,0 = coste del híbrido con flexibilidad sin el pago
+          de flexibilidad y Q = MWh/año de reducción. La tasa del tercero no aplica (sin batería).
+    2030: techo = C_ref − (red del híbrido con arbitraje + sus Δ pérdidas); coste neto del tercero =
+          batería anualizada a la tasa r + O&M + degradación − ahorro por arbitraje; m_max = 1 − coste/techo.
+    Comprobación: sin IPC y con r = 6,58 % debe dar 33,3 / 46,9 €/MWh y ≈55,8 / 17,7 k€/año / 68 %.
+    """
+    filas, msgs = [], []
+    fs = [1.0] + ([ipc] if ipc else [])
+    # 2050
+    ref = _partes(costes, "2050", "refuerzo", False)
+    hyb = _partes(costes, "2050", "flex_hibrido", True)
+    q = float(hyb["r"].flexibilidad_mwh_anio)
+    for f in fs:
+        for con_perd in (True, False):
+            dl_ref = float(ref["r"].delta_perdidas_eur_anio) if con_perd else 0.0
+            dl_hyb = float(hyb["r"].delta_perdidas_eur_anio) if con_perd else 0.0
+            c_ref = f * ref["red_anual"] + dl_ref
+            c_hyb0 = f * hyb["red_anual"] + dl_hyb
+            filas.append(dict(anio=2050, ipc=f, perdidas=con_perd, tasa_tercero=np.nan, Q_mwh=round(q, 1),
+                              C_ref_keur=round(c_ref / 1e3, 2), C_hyb0_keur=round(c_hyb0 / 1e3, 2),
+                              p_techo=round((c_ref - c_hyb0) / q, 2), unidad="EUR/MWh"))
+    # 2030
+    ref = _partes(costes, "2030", "refuerzo", False)
+    hyb = _partes(costes, "2030", "baterias_hibrido_arbitraje", True)
+    h = hyb["r"]
+    for f in fs:
+        techo = f * ref["red_anual"] + float(ref["r"].delta_perdidas_eur_anio) - (f * hyb["red_anual"] + float(h.delta_perdidas_eur_anio))
+        for r_t in (RATE_NET, 0.08, 0.10):
+            coste_t = (hyb["capex_bat"] * crf(r_t, LIFE_BAT) + hyb["om_bat"] + float(h.degradacion_eur_anio)
+                       + float(h.arbitraje_eur_anio))
+            filas.append(dict(anio=2030, ipc=f, perdidas=True, tasa_tercero=r_t, Q_mwh=np.nan,
+                              techo_keur=round(techo / 1e3, 2), coste_tercero_keur=round(coste_t / 1e3, 2),
+                              m_max_pct=round(100 * (1 - coste_t / techo), 1), unidad="kEUR/año"))
+    t = pd.DataFrame(filas)
+    b = t[(t.ipc == 1.0)]
+    p50 = b[(b.anio == 2050)].set_index("perdidas").p_techo
+    c30 = b[(b.anio == 2030) & (b.tasa_tercero == RATE_NET)].iloc[0]
+    for txt, mio, ref_v, tol in (("2050 p* con pérdidas", p50[True], 33.3, 0.06),
+                                 ("2050 p* sin pérdidas", p50[False], 46.9, 0.06),
+                                 ("2030 techo", c30.techo_keur, 55.8, 0.06),
+                                 ("2030 coste del tercero", c30.coste_tercero_keur, 17.7, 0.06),
+                                 ("2030 m máximo", c30.m_max_pct, 68.0, 0.6)):
+        msgs.append(f"{txt}: {mio} vs {ref_v} (resumen 05-11) → {'OK' if abs(mio - ref_v) <= tol else 'NO CUADRA'}")
+    return t, msgs
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ipc", type=float, default=None, help="factor IPC dic-2015 → dic-2025 (p. ej. 1.280)")
@@ -195,6 +254,16 @@ def main() -> None:
     (out / "costes_ipc_tasa.json").write_text(json.dumps({**meta, "comprobacion": m8}, indent=2, ensure_ascii=False))
     print("\n== B8: coste anual de red (k€/año)" + ("" if a.ipc else "  [sin IPC: falta el factor confirmado]"))
     print(t8.to_string(index=False))
+
+    print("\n== Comprobación del precio techo (frente al resumen del 05-11)")
+    tp, mp = precio_techo(costes, a.ipc)
+    print("\n".join(mp))
+    tp.to_csv(out / "precio_techo.csv", index=False)
+    (out / "precio_techo.json").write_text(json.dumps({**meta, "comprobacion": mp}, indent=2, ensure_ascii=False))
+    print("\n== B8: precio techo con IPC y tasa del tercero")
+    print(tp.to_string(index=False))
+    if any("NO CUADRA" in m for m in mp):
+        raise SystemExit("Precio techo: la reconstrucción no reproduce el resumen; revisar definiciones.")
 
 
 if __name__ == "__main__":

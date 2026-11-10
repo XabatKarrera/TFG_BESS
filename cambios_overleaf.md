@@ -161,7 +161,7 @@ Antes, los costes de §4.4 no incluían Δ pérdidas y los de la Tabla 3 sí. Ah
 
 **Texto propuesto (§4.4, primera frase):** «All costs in this section are on the same basis as Table 3, i.e. they include the change in network losses valued at the 2025 hourly market price.»
 
-**Pendiente B14-bis:** `results/2030/refuerzo_2030_anual/diagnostico/horas.csv` está desfasado: da 383,9 MWh, frente a los 370,05 MWh de la comparación. Hay que regenerarlo o borrarlo, y comprobar que no alimenta ninguna figura.
+**B14-bis (cerrado, 10-11):** `results/2030/refuerzo_2030_anual/diagnostico/horas.csv` estaba desfasado (383,9 MWh). Regenerado con la red actual, da 370,05 MWh, igual que la comparación. No alimentaba ninguna figura del artículo: `figuras_articulo.py` lee `capacidad_acogida/capacidad.csv` y `horas_patron.py` recalcula con `diagnose()`.
 
 ### B8 — tasa del tercero e IPC (10-11-2026, parcial)
 
@@ -181,7 +181,21 @@ Con un 10 % el híbrido de 2030 sigue siendo el más barato: 79,7 frente a 103,6
 
 **IPC (pendiente):** el factor de diciembre 2015 a diciembre 2025 aún no está confirmado; la estimación provisional, sin verificar, es 1,280. Cuando esté, se ejecuta `--ipc <factor>`. Se aplica a la inversión y la O&M de red (Orden IET/2660/2015) y se quita «conservative» del texto.
 
-**Pendiente:** sensibilidad de p* a la tasa y al IPC. Necesita la definición de Q y C_hyb,0 del manuscrito.
+**Precio techo (10-11).** `precio_techo()` usa las definiciones del resumen del 05-11 y reproduce sus cinco valores:
+- 2050: p* = 33,26 €/MWh con pérdidas (33,3 en el resumen) y 46,95 sin ellas (46,9);
+- 2030: techo de 55,8 k€/año, coste del tercero de 17,73 k€/año y m máximo del 68,2 %.
+
+Tasa del tercero (2030; en 2050 no aplica porque no hay batería):
+
+| Tasa | Coste neto del tercero (k€/año) | m máximo |
+|---|---|---|
+| 6,58 % | 17,7 | 68,2 % |
+| 8 % | 19,7 | 64,7 % |
+| 10 % | 22,6 | 59,5 % |
+
+Texto propuesto (§4.5 o §5): «With a third-party discount rate of 8–10 % instead of 6.58 %, the provider's net cost rises to 19.7–22.6 k€/yr and the maximum margin falls from 68 % to 60–65 %; the 2030 business case remains positive.»
+
+Falta el factor IPC: subirá C_ref y la parte de red de C_hyb,0, y por tanto p* y el techo de 2030.
 
 ### B12 / R1-4 — convergencia de la re-linealización (10-11-2026)
 
