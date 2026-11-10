@@ -1,0 +1,9 @@
+# B7(a): baterias_plano_2030_anual con 8 días representativos (k-medoids, semilla 0).
+hereda: baterias_plano_2030_anual
+scenario:
+  name: baterias_plano_2030_anual_rd8
+time:
+  representative_days: 8
+  representative_seed: 0
+solver:
+  compare_gurobi: false

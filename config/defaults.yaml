@@ -14,6 +14,8 @@ time:
   timezone: "Europe/Madrid"
   timestep_hours: 1.0
   horizon_hours: 24
+  representative_days: 0        # B7: nº de días representativos (k-medoids); 0 = horizonte completo
+  representative_seed: 0        # semilla de la inicialización de k-medoids
 
 pv:
   performance_ratio: 0.85      # supuesto
@@ -37,6 +39,7 @@ battery:
   soc_min: 0.10
   soc_max: 0.90
   soc_initial: 0.50            # también se impone como SOC final
+  fixed_design: []              # B7: [{bus, p_n_mw, e_n_mwh}] fija emplazamientos y tamaños
   relax_complementarity: false  # true: sin binarias horarias de carga/descarga (horizontes largos)
 
 costs:                         # baterías: D13 y D14 de docs/hipotesis_escenarios.md

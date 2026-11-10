@@ -31,6 +31,7 @@ import pyomo.environ as pyo
 import gc
 
 from .bess_model import simulate_bess
+from .dias_representativos import aplicar as aplicar_dias_representativos
 from .config import PROJECT_ROOT, load_scenario
 from .linearization import linearize
 from .network import build_network, build_profiles
@@ -146,7 +147,7 @@ def main(scenario_path: Path = DEFAULT_SCENARIO) -> dict:
 
     # 1-2. Red, perfiles y caso base AC
     net = build_network(sc)
-    profiles = build_profiles(sc)
+    profiles = aplicar_dias_representativos(build_profiles(sc), sc)
     base_ac, v_base = ac_timeseries(net, profiles, None, sc["limits"], workers=sc["linearization"].get("workers", 1))
     print(f"[1-2] Caso base AC: Vmin={base_ac.v_min_pu.min():.4f} pu, "
           f"carga máx. trafo={base_ac.max_trafo_loading_pct.max():.1f} %, "

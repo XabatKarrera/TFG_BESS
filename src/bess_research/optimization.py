@@ -50,7 +50,9 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
 
     # Coste de inversión prorrateado al horizonte simulado: anualidad × (T·Δt / 8760 h).
     # Con 24 h es anualidad / 365 (como antes); con el año completo, la anualidad entera.
-    horizon = T * dt / 8760.0
+    # Peso de cada hora (días representativos: nº de días del año que representa; si no, 1)
+    w = profiles["weight"].to_numpy(dtype=float) if "weight" in profiles else np.ones(T)
+    horizon = float(w.sum()) * dt / 8760.0
     daily = annuity_factor(cost["discount_rate"], cost["lifetime_years"]) * horizon
     # O&M fijo (fracción del capex al año, NREL ATB), igual que en comparacion.py;
     # va en una expresión aparte para no mezclarlo con la anualidad de la inversión.
@@ -161,6 +163,13 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
     m.e_max = pyo.Constraint(m.C, m.TE, rule=lambda m, c, t: m.E[c, t] <= bat["soc_max"] * m.En[c])
     m.e_init = pyo.Constraint(m.C, rule=lambda m, c: m.E[c, 0] == bat["soc_initial"] * m.En[c])
     m.e_final = pyo.Constraint(m.C, rule=lambda m, c: m.E[c, T] == bat["soc_initial"] * m.En[c])
+    # Días representativos (B7): los días no son consecutivos; cada uno empieza y acaba con soc_initial
+    if "weight" in profiles:
+        steps = int(round(24 / dt))
+        if T % steps:
+            raise ValueError("Con días representativos el horizonte debe ser un número entero de días")
+        m.DS = pyo.Set(initialize=list(range(steps, T, steps)))
+        m.e_day = pyo.Constraint(m.C, m.DS, rule=lambda m, c, k: m.E[c, k] == bat["soc_initial"] * m.En[c])
 
     # Red linealizada
     # Desviación respecto al punto de linealización
@@ -199,20 +208,20 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
         m.loading = pyo.Constraint(m.R, m.T, rule=lambda m, r, t: load_expr(m, r, t) <= lmax + m.sl[r, t] + m.sx[r, t])
 
     # Presupuesto anual de sobrecarga por elemento, escalado al horizonte simulado
-    budget = float(lim.get("overload_budget_pct_h", 0.0)) * T * dt / 8760.0
-    m.overload_budget = pyo.Constraint(m.R, rule=lambda m, r: sum(m.sl[r, t] * dt for t in m.T) <= budget)
+    budget = float(lim.get("overload_budget_pct_h", 0.0)) * horizon
+    m.overload_budget = pyo.Constraint(m.R, rule=lambda m, r: sum(w[t] * m.sl[r, t] * dt for t in m.T) <= budget)
 
     # Potencia importada de la red externa (incluye la variación linealizada de pérdidas)
     m.p_grid = pyo.Expression(m.T, rule=lambda m, t: lin.p_grid0[t] + sum(lin.dp_grid[t, c] * dp(m, c, t) for c in m.C))
 
-    energy_cost = sum(price[t] * m.p_grid[t] * dt for t in m.T)
+    energy_cost = sum(w[t] * price[t] * m.p_grid[t] * dt for t in m.T)
     inversion = sum(cost["capex_energy_eur_per_mwh"] * m.En[c] + cost["capex_power_eur_per_mw"] * m.Pn[c]
                         + cost["capex_fixed_eur_per_site"] * m.y[c] for c in m.C)
     capex = daily * inversion
     om_cost = om_daily * inversion
-    degradation = cost["degradation_eur_per_mwh"] * sum(m.Pdis[c, t] * dt for c in m.C for t in m.T)
-    penalty = (cost["penalty_voltage_eur_per_pu_h"] * sum((m.sv_lo[b, t] + m.sv_hi[b, t]) * dt for b in m.B for t in m.T)
-               + cost["penalty_loading_eur_per_percent_h"] * sum(m.sx[r, t] * dt for r in m.R for t in m.T))
+    degradation = cost["degradation_eur_per_mwh"] * sum(w[t] * m.Pdis[c, t] * dt for c in m.C for t in m.T)
+    penalty = (cost["penalty_voltage_eur_per_pu_h"] * sum(w[t] * (m.sv_lo[b, t] + m.sv_hi[b, t]) * dt for b in m.B for t in m.T)
+               + cost["penalty_loading_eur_per_percent_h"] * sum(w[t] * m.sx[r, t] * dt for r in m.R for t in m.T))
 
     m.energy_cost = pyo.Expression(expr=energy_cost)
     m.capex_daily = pyo.Expression(expr=capex)
@@ -221,16 +230,29 @@ def build_model(lin: Linearization, profiles: pd.DataFrame, sc: dict, net=None) 
     m.penalty = pyo.Expression(expr=penalty)
     # Coste para la red: el precio de la flexibilidad. La energía no consumida la habría comprado el
     # cliente, no la red, así que se neutraliza su "ahorro" en energy_cost sumando el precio horario.
-    flex_cost = (sum((float(flex["price_eur_mwh"]) + price[t]) * m.Pflex[c, t] * dt
+    flex_cost = (sum((float(flex["price_eur_mwh"]) + price[t]) * m.Pflex[c, t] * dt * w[t]
                      for c in m.C for t in m.T)) if flex_on else 0.0
     m.flex_cost = pyo.Expression(expr=flex_cost)
     # Desplazamiento del VE: pago al agregador por MWh retrasado (Pdn). La recarga es energía del
     # cliente: se neutraliza en energy_cost como en la flexibilidad (+precio·Pdn − precio·Pup).
-    shift_cost = (sum((float(shift.get("price_eur_mwh", 0.0)) + price[t]) * m.Pdn[c, t] * dt
-                      - price[t] * m.Pup[c, t] * dt for c in m.C for t in m.T)) if shift_on else 0.0
+    shift_cost = (sum((float(shift.get("price_eur_mwh", 0.0)) + price[t]) * m.Pdn[c, t] * dt * w[t]
+                      - price[t] * m.Pup[c, t] * dt * w[t] for c in m.C for t in m.T)) if shift_on else 0.0
     m.shift_cost = pyo.Expression(expr=shift_cost)
     m.obj = pyo.Objective(expr=energy_cost + capex + om_cost + degradation + penalty + flex_cost + shift_cost,
                           sense=pyo.minimize)
+    # Diseño fijo (battery.fixed_design, B7): comprueba en el año completo un plan obtenido de otra
+    # forma (p. ej. con días representativos). Fija emplazamientos y tamaños; la operación sigue libre.
+    fixed = bat.get("fixed_design") or []
+    if fixed:
+        sizes = {int(d["bus"]): d for d in fixed}
+        fuera = set(sizes) - {int(b) for b in lin.candidates}
+        if fuera:
+            raise ValueError(f"battery.fixed_design: nudos fuera de candidate_buses: {sorted(fuera)}")
+        for c in m.C:
+            d = sizes.get(int(lin.candidates[c]))
+            m.y[c].fix(1 if d else 0)
+            m.Pn[c].fix(float(d["p_n_mw"]) if d else 0.0)
+            m.En[c].fix(float(d["e_n_mwh"]) if d else 0.0)
     return m
 
 
