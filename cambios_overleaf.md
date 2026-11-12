@@ -14,7 +14,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B6 | Pendiente | | |
 | B7 / R1-3 / R3-4 | En curso: (b) con margen hecho; (b) sin margen lanzado; (a) y (c) aprobados, sin empezar | `scripts/revision/b7b_sin_ac.py`; YAML `*_sin_margen` | (este commit) |
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
-| B9 / R3-1 / R3-3 / R3-6 | Pendiente | | |
+| B9 / R3-1 / R3-3 / R3-6 | Borrador: candidatos y tabla del estado del arte; falta verificar en Scopus y rellenar celdas | `cambios_overleaf.md` | — |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Pendiente | | |
 | B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77, f3c6c31 |
@@ -337,3 +337,40 @@ Salidas en `results/revision/B7/subconjuntos_*.csv`. Las 3 redes de control repr
 2. La razón física es que L1-2 y L2-3 están en serie y tienen el mismo exceso (unos 1615 MWh/año): reforzar solo una de las dos no ahorra flexibilidad.
 
 **Texto propuesto (§4, nuevo párrafo o Tabla S4):** «Enumerating all 2^n reinforcement subsets confirms that the sequential hybrid is the least-cost combination. In 2030 every subset without transformer 0-1 needs at least 166 k€/yr of storage, and the other subsets containing it cost at least 89 k€/yr against 74.8 k€/yr. In 2050, 23 of the 32 subsets are infeasible with the available flexibility; the closest alternative, reinforcing every element except line 3-8, costs about 176 k€/yr, 2 % more than the hybrid (172.6 k€/yr), because lines 1-2 and 2-3 are in series and carry the same excess.»
+
+### B9 / R3-1 / R3-3 / R3-6 — tabla del estado del arte y literatura nueva (12-11-2026, borrador)
+
+**Candidatos encontrados** (búsqueda web del 12-11). **Hay que verificarlos todos en Scopus y exportar el .bib**; no entran en `referencias.bib` sin verificar.
+
+*EPSR 2023–2026 (el revisor pide entre 4 y 6):*
+1. Ziegler, Mateo, Gómez San Román, Prettico, «Multistage distribution expansion planning leveraging load flexibility», EPSR 228 (2024) 110094. Comillas-IIT. La flexibilidad de la carga compite con líneas y trafos, con VAN y anualidades. **El más cercano al nuestro.**
+2. «Robust expansion planning of reliable and resilient smart distribution network equipped by storage devices», EPSR 229 (2024) 110081. [Autores: PENDIENTE]
+3. «Assessment method of new energy hosting capacity in distribution grid considering rotary power flow controllers and demand response», EPSR (2025), PII S0378779625001580. Con DR, la capacidad de acogida sube un 13,87 %. [Autores, volumen: PENDIENTE]
+4. Klein-Helmkamp, Zettl, Schmidtke, Ortmann, Ulbig, «Hierarchical provision of distribution grid flexibility with online feedback optimization», EPSR 234 (2024) 110779. Es de operación, no de planificación: citarlo solo como contexto.
+5. Kotsonias, Panayiotou et al., «Operational challenges and solution approaches for low voltage distribution grids – a review», EPSR 239 (2025) 111258. Revisión.
+6. [Buscar uno más de EPSR de 2025–2026 sobre BESS frente a refuerzo en MT, si Scopus lo da.]
+
+*Fuera de EPSR (los cita la revisión interna):*
+- Fang, Raffoul, Li, «Diagnosis-driven co-planning of network reinforcement and BESS», arXiv 2602.21567. Ya es la ref. [15]; **solapa con la contribución 3**.
+- Martínez et al., «A hybrid PSO approach for explicit flexibility procurement in distribution network planning», IJEPES 161 (2024) 110215. Del mismo grupo parece «Distributed battery energy storage systems for deferring distribution network reinforcements under sustained load growth scenarios», J. Energy Storage (2024), PII S2352152X24029906 [comprobar autores y si es otro artículo].
+- Yi, Cherkaoui, Paolone et al., «Optimal co-planning of ESSs and line reinforcement considering the dispatchability of active distribution networks», IEEE TPWRS 38(3). Red suiza real de 55 nudos.
+- De Santi et al., «Managing connection queues in distribution networks with flexible connection agreements», Applied Energy 396 (2025).
+- Romeo Monterde et al., «Non-firm grid connections: a review of access types, mechanisms and regulatory frameworks» (2025) [revista: PENDIENTE].
+- «The role of flexible connection in accelerating load interconnection in distribution networks», arXiv 2510.11476 (2025). Con conexión flexible, la capacidad de acogida pasa de 0,88 a 1,56 MW. Cercano a la contribución 3. [Autores: PENDIENTE]
+
+**Tabla 1 nueva (estado del arte).** Columnas pedidas por el revisor: cronológico de 8760 h · validación AC · pérdidas · precio techo · acceso flexible · capacidad remanente. «?» = [VERIFICAR] leyendo el artículo; no se rellena de memoria.
+
+| Trabajo | 8760 h cronológico | Validación AC | Pérdidas | Precio techo | Acceso flexible | Capacidad remanente |
+|---|---|---|---|---|---|---|
+| Ziegler et al. (EPSR 2024) | ? | ? | ? | ? (flexibilidad contratada frente a refuerzo) | no | ? |
+| Yi et al. (TPWRS) | ? | ? | ? | no | no | ? |
+| Martínez et al. (IJEPES 2024) | ? | ? | ? | ? | no | ? |
+| Fang et al. [15] | ? | ? | ? | no | ? | sí (capacidad de acogida de VE antes y después del BESS) |
+| De Santi et al. (AE 2025) | ? | ? | ? | no | sí | ? |
+| arXiv 2510.11476 | ? | ? | ? | no | sí | sí |
+| Refs. [7], [14], [16] del manuscrito | ? | ? | ? | ? | ? | ? |
+| **Este trabajo** | **sí** | **sí** (sucesiva, Tabla S3) | **sí** (Δ pérdidas valoradas) | **sí** (€/MWh, €/MW·año) | **sí** (CNMC tipo 0) | **sí** |
+
+**Texto propuesto (§1.4, solape con [15]):** «Fang et al. [15] also quantify the hosting capacity for electric-vehicle charging before and after storage is installed. The present work differs in three respects: the plan is optimised over the full chronological year and validated with AC power flow; storage, demand flexibility and reinforcement are compared on the same cost basis, including the change in losses; and the remaining capacity is evaluated under the Spanish flexible-access permit (type 0).»
+
+Siguiente paso: exportar de Scopus los candidatos verificados, leer los resúmenes y métodos para rellenar las «?», y elegir 4–6 de EPSR.
