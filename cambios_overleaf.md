@@ -394,3 +394,19 @@ Mensaje: cuando la batería mueve mucho los flujos, la solución lineal sin marg
 `python scripts/revision/b7b_sin_ac.py | grep -E "caso|sin_margen"; python scripts/revision/b12_convergencia.py | grep -E "caso|sin_margen|b7c"` y luego lanzar `project_bess` con los YAML `baterias_plano_2030_anual_rd{8,12,24}_anual.yaml`, cada uno escrito entero. Después, `b7a_dias_rep.py comparar`.
 
 Resultado ya disponible de (a): con días representativos la batería de 2030 sale en 1,35–1,38 MW / 2,65–3,79 MWh, frente a 2,88 MW / 9,51 MWh con el año completo. En 2050, la flexibilidad anual sale con un error del +8,5 % (8 y 12 días) y del −2,0 % (24 días).
+
+### B7(a) — comprobación anual del plan de días representativos (12-11-2026, 23:50)
+
+Se fija el diseño obtenido con días representativos y se ejecuta en el año completo (8760 h), sacando del log la iteración 1:
+
+| Plan | Batería | Carga AC máx. | Violaciones AC | Holgura lineal |
+|---|---|---|---|---|
+| 8 y 12 días (mismo diseño) | 1,38 MW / 3,79 MWh | 85,3 % | 15 | 105,6 %·h en 34 elemento·h |
+| 24 días | 1,35 MW / 2,65 MWh | 85,8 % | 26 | 161,4 %·h en 47 elemento·h |
+| Año completo (referencia) | 2,88 MW / 9,51 MWh | 79,9 % | 0 | 0 |
+
+**Mensaje:** el plan de días representativos parece entre un 0,2 % y un 1,1 % más barato (objetivo), pero se queda corto. En el año completo ni el propio modelo lineal cumple el 80 % (holgura > 0), y la red sigue sobrecargada. Esto respalda con números la contribución de las 8760 h. En 2050 (flexibilidad) el error de la energía anual reducida es del −2 % al +8,5 %.
+
+La primera tanda de comprobaciones falló al final, en el caso sin baterías, porque `fix_no_battery` era incompatible con `fixed_design`. Se corrigió en el commit 51dfd3e y las comprobaciones se relanzan detrás de B11 (`logs/b7a_comprobar2.log`). Los resultados guardados saldrán con `b7a_dias_rep.py comparar`.
+
+**Texto propuesto (§4 o §5, B7):** «Planning with 8, 12 or 24 representative days (k-medoids) underestimates the 2030 storage need: the battery shrinks from 2.88 MW / 9.5 MWh to 1.35–1.38 MW / 2.7–3.8 MWh. Although the planning objective changes by only 0.2–1.1 %, the plan overloads the network when it is checked over the full year: the peak AC loading reaches 85–86 % and even the linearised model cannot meet the 80 % limit.»
