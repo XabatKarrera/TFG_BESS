@@ -374,3 +374,23 @@ Salidas en `results/revision/B7/subconjuntos_*.csv`. Las 3 redes de control repr
 **Texto propuesto (§1.4, solape con [15]):** «Fang et al. [15] also quantify the hosting capacity for electric-vehicle charging before and after storage is installed. The present work differs in three respects: the plan is optimised over the full chronological year and validated with AC power flow; storage, demand flexibility and reinforcement are compared on the same cost basis, including the change in losses; and the remaining capacity is evaluated under the Spanish flexible-access permit (type 0).»
 
 Siguiente paso: exportar de Scopus los candidatos verificados, leer los resúmenes y métodos para rellenar las «?», y elegir 4–6 de EPSR.
+
+### B7 — estado al 12-11-2026 a las 16:45 (pausa)
+
+**(b) sin margen, completo:**
+
+| Caso | Iteración 1 (sin validación AC) | Final |
+|---|---|---|
+| Baterías plano 2030 | 82,0 % de carga, 26 violaciones | no converge en 8 iteraciones (81,8 %, 16/95 violaciones) |
+| Baterías con arbitraje 2030 | **82,9 % de carga, 1483 violaciones** (nudo 8) | no converge en 8 iteraciones (oscila entre los nudos 1 y 8; 80,9 % / 82,3 %) |
+| Híbrido 2030 | 80,0 %, 0 violaciones | factible a la primera |
+| Flexibilidad 2050 p25 | [sacar violaciones con `b12_convergencia.py`] | 10 iteraciones; el objetivo oscila (23,16 M€) |
+
+Mensaje: cuando la batería mueve mucho los flujos, la solución lineal sin margen incumple el límite en AC y la re-linealización no lo arregla. El margen, calibrado con la validación AC, es lo que da un plan factible.
+
+**(c) confirmado con MILP.** «Todo reforzado salvo L3-8» con flexibilidad: no usa flexibilidad (0 MWh), tiene 0 violaciones y Δ pérdidas de −52,30 k€/año. **Coste 176,27 k€/año, frente a 172,64 del híbrido (+2,1 %).** La cota de `b7c_evaluar.py` (176,29) era casi exacta.
+
+**(a)** Hay que relanzar las comprobaciones anuales: el lote del 12-11 falló porque el bucle dejó `${k}` vacío. Comando para retomar, sin variable:
+`python scripts/revision/b7b_sin_ac.py | grep -E "caso|sin_margen"; python scripts/revision/b12_convergencia.py | grep -E "caso|sin_margen|b7c"` y luego lanzar `project_bess` con los YAML `baterias_plano_2030_anual_rd{8,12,24}_anual.yaml`, cada uno escrito entero. Después, `b7a_dias_rep.py comparar`.
+
+Resultado ya disponible de (a): con días representativos la batería de 2030 sale en 1,35–1,38 MW / 2,65–3,79 MWh, frente a 2,88 MW / 9,51 MWh con el año completo. En 2050, la flexibilidad anual sale con un error del +8,5 % (8 y 12 días) y del −2,0 % (24 días).
