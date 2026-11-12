@@ -307,3 +307,33 @@ Para reanudar, se lanzan solo los casos de arbitraje 2030 y flexibilidad 2050 si
 - fijar tamaños para comprobar cada plan en las 8760 h.
 
 **(c) Subconjuntos.** 8 en 2030 (L1-2, L2-3, T0-1) y 32 en 2050. Las redes parciales se generan copiando filas de `line.csv` y `trafo.csv` desde la red reforzada completa. Antes del MILP, un filtro horario descarta los subconjuntos infactibles.
+
+### B7(c) — los subconjuntos de refuerzo frente al híbrido secuencial (12-11-2026)
+
+Scripts en `scripts/revision/`:
+- `b7c_subconjuntos.py`: filtro de factibilidad y cota de coste;
+- `b7c_redes.py`: 11 redes con refuerzo parcial (`networks/<año>/b7c/`) y sus YAML;
+- `b7c_evaluar.py`: cota con las pérdidas AC de cada red parcial.
+
+Salidas en `results/revision/B7/subconjuntos_*.csv`. Las 3 redes de control reproducen sus pérdidas conocidas: 554,974, 370,05 y 767,778 MWh.
+
+**Método.** La red es radial, así que el exceso horario de cada elemento sobre el 80 % depende de su carga aguas abajo y se toma del diagnóstico sin actuar. Para cada subconjunto S reforzado:
+1. **Factibilidad (2050).** El exceso de cada elemento no reforzado debe caber en la flexibilidad disponible aguas abajo, hora a hora.
+2. **Cota de coste**, que es la suma de:
+   - el refuerzo de S;
+   - el alivio mínimo: flexibilidad a 25 €/MWh por el exceso, o la batería mínima por sequent-peak;
+   - las Δ pérdidas AC de la red parcial;
+   - la reducción extra de pérdidas que da el alivio, escalada con su cantidad.
+
+**Resultado.** El híbrido secuencial es el óptimo entre los 2ⁿ subconjuntos de los dos años.
+- **2030 (8 subconjuntos).** Sin reforzar T0-1, aliviarlo con batería cuesta al menos 166 k€/año. Los otros 3 subconjuntos que incluyen T0-1 tienen cotas de 89,1, 99,8 y 103,6 k€/año, frente a 74,8 del plan secuencial. Su margen mínimo es del 19 %.
+- **2050 (32 subconjuntos).**
+  - 23 son infactibles: sin reforzar los dos trafos falta flexibilidad en 1384–1468 h.
+  - 7 de los 8 restantes tienen cotas de 179,6 a 198,5 k€/año, frente a 172,6 del plan.
+  - El competidor más cercano es **todo reforzado salvo L3-8**, con flexibilidad solo para L3-8 (1,2 MWh/año): 176,3 k€/año, un 2,1 % más. Se confirma con un MILP (`b7c_2050_L12_L23_T01_T012_flex`, log en `logs/b7c_milp.log`).
+
+**Avisos sobre el mensaje:**
+1. En 2050 el margen del híbrido sobre «todo menos L3-8» es pequeño, del 2 %. Hay que decirlo así y no como una ventaja clara. Depende de la valoración de las pérdidas y del precio de la flexibilidad.
+2. La razón física es que L1-2 y L2-3 están en serie y tienen el mismo exceso (unos 1615 MWh/año): reforzar solo una de las dos no ahorra flexibilidad.
+
+**Texto propuesto (§4, nuevo párrafo o Tabla S4):** «Enumerating all 2^n reinforcement subsets confirms that the sequential hybrid is the least-cost combination. In 2030 every subset without transformer 0-1 needs at least 166 k€/yr of storage, and the other subsets containing it cost at least 89 k€/yr against 74.8 k€/yr. In 2050, 23 of the 32 subsets are infeasible with the available flexibility; the closest alternative, reinforcing every element except line 3-8, costs about 176 k€/yr, 2 % more than the hybrid (172.6 k€/yr), because lines 1-2 and 2-3 are in series and carry the same excess.»
