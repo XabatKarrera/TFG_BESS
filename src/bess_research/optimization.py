@@ -260,6 +260,8 @@ def fix_no_battery(m: pyo.ConcreteModel) -> None:
     """Caso base: prohíbe instalar baterías (mismo modelo, mismas hipótesis)."""
     for c in m.C:
         m.y[c].fix(0)
+        m.Pn[c].fix(0.0)  # también con battery.fixed_design (B7)
+        m.En[c].fix(0.0)
 
 
 def fix_sites(m: pyo.ConcreteModel, lin: Linearization, buses) -> None:
