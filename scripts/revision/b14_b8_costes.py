@@ -111,6 +111,10 @@ def b14() -> pd.DataFrame:
         p = precio(anio)
         for d in sorted((R / anio / "sensibilidades").iterdir()):
             n = d.name
+            # Solo las sensibilidades del §4.4 (año completo, red CIGRE): fuera días representativos,
+            # red repartida (B3), B4, B7 y las variantes sin margen.
+            if any(m in n for m in ("_rd", "_rep", "b4_", "b7c_", "_sin_margen")):
+                continue
             if n.startswith("refuerzo_") and (d / "diagnostico" / "horas.csv").exists():
                 x, fuente = perdidas_diag(d), "diagnostico"
                 acc = R / anio / "sensibilidades" / n.replace("refuerzo_", "sin_actuar_") / "repotenciacion" / "acciones.csv"

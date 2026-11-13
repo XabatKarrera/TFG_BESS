@@ -9,7 +9,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
 | B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
-| B4 / R2-2 | N-1 calculado (enlaces y acoplador); falta la referencia normativa del 80 % en cables | `scripts/revision/b4_n1.py`; `results/revision/B4/n1.csv` | (pendiente) |
+| B4 / R2-2 | Hecho: N-1 (enlaces y acoplador) y justificación del 80 % con UNE 211435-2 | `scripts/revision/b4_n1.py`; `results/revision/B4/n1.csv` | (pendiente) |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Hecho: VAN 2026–2050 de 4 estrategias, año de aplazamiento y sensibilidades | `scripts/revision/b6_van.py`; `results/revision/B6/` | (pendiente) |
 | B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
@@ -606,3 +606,17 @@ Script `scripts/revision/r1_5_reactiva.py`. Para el plan de flexibilidad de 2050
 3. De Santi et al. 2025, Romeo Monterde et al. 2025 y Verhagen et al. 2026 sirven de contexto regulatorio del acceso flexible, junto a la CNMC. El nuestro aplica el acceso flexible a **demanda** nueva, no a generación ni a baterías.
 
 **Texto propuesto (§1.3, nuevo párrafo):** «Recent work has started to place flexibility and storage inside distribution expansion planning. Ziegler et al. [Ziegler2024] let load-flexibility contracts compete with transformer and line investments in a multistage plan and report 15.7 % savings. Martínez et al. [Martinez2024] find, on a real 500-bus Spanish MV network, that DSO-owned batteries are cost-efficient only for low load growth. Mirjalili and Ma [Mirjalili2027] and Sun et al. [Sun2026] co-optimise wire and non-wire options with embedded operation or real-option valuation. Flexible connection agreements are being formalised for generators and storage [DeSanti2025, RomeoMonterde2025, Verhagen2026]. None of these studies combines a chronological, AC-validated year with a regulated flexible-access product for new demand and the remaining capacity it leaves (Table 1).»
+
+### B4 — justificación del 80 % en cables (13-11-2026)
+
+Norma: **UNE 211435-2:2021**, «Guía para la elección de cables eléctricos para circuitos de distribución de energía eléctrica. Parte 2: Cables de tensión asignada superior a 0,6/1 kV». Comprobada por el usuario en AENORmás.
+- **Apartado 4:** la sección se elige con la intensidad en régimen permanente y la temperatura máxima del conductor, que es de 90 °C con XLPE y de 105 °C con HEPR.
+- **Anexo A (A.1 y A.3):** las intensidades tabuladas son para unas condiciones tipo (un solo circuito, terreno a 25 °C, 1,5 K·m/W, 1 m de profundidad). En la instalación real se multiplican por los factores de las tablas A.3 a A.7.
+- **Tabla A.6:** con dos circuitos soterrados, el factor queda en torno a 0,76–0,90 según la separación.
+- **Tabla A.4:** con un terreno de 2,0 K·m/W, el factor es de unos 0,93.
+
+No se reproducen las tablas; solo se citan esos dos valores con su referencia.
+
+**Texto propuesto (§2.2, sustituye la cita de IEC 60076-7 para los cables):** «For lines, the 80 % limit is applied to the catalogue rating of each cable. UNE 211435-2 tabulates continuous ratings for a single circuit under reference installation conditions and requires them to be multiplied by correction factors for the actual installation. Two circuits sharing a trench, as usual at the exit of a primary substation, already reduce the rating to about 0.76–0.90 of the tabulated value (Table A.6), and drier soil reduces it further (Table A.4). The 80 % limit is therefore a planning allowance for these derating factors. For transformers, the limit follows the loading guide IEC 60076-7.»
+
+Referencia nueva para `referencias.bib`: `@misc{UNE211435_2, title = {UNE 211435-2:2021. Guía para la elección de cables eléctricos para circuitos de distribución de energía eléctrica. Parte 2: Cables de tensión asignada superior a 0,6/1 kV}, author = {{UNE}}, year = {2021}, note = {Versión corregida, noviembre 2021}}`.
