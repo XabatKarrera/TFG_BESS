@@ -206,6 +206,37 @@ def _load_override(path: Path, defaults: dict, chain: tuple = ()) -> dict:
     return deep_merge(base, override)
 
 
+# Índice de precios de la red (revisión B8). En defaults.yaml los precios de la Orden IET/2660/2015
+# están en € de 2015; ``reinforcement.price_index`` los lleva a € de 2025. Se aplica UNA vez, al
+# cargar el escenario (marca ``reinforcement._price_index_applied``). El catálogo de cables (CSV)
+# se escala aparte, en costes.load_cable_catalog. La batería (energía, potencia), la flexibilidad
+# y los precios de mercado no se tocan; el coste fijo por emplazamiento sí (posición TI-102V).
+PRICE_INDEXED_KEYS = {
+    "reinforcement": ("trafo_capex_eur_per_mva", "trafo_om_eur_per_mva_year", "position_hv_eur", "position_mv_eur"),
+    "costs": ("capex_fixed_eur_per_site",),
+}
+PRICE_INDEX_APPLIED = "_price_index_applied"
+
+
+def apply_price_index(cfg: dict) -> dict:
+    """Escala en ``cfg`` (in situ) los costes de la Orden IET por ``reinforcement.price_index``."""
+    reinf = cfg.get("reinforcement")
+    if not isinstance(reinf, dict) or reinf.get(PRICE_INDEX_APPLIED):
+        return cfg
+    f = float(reinf.get("price_index", 1.0))
+    if not f > 0:
+        raise ValueError(f"reinforcement.price_index debe ser > 0 (vale {f})")
+    for section, keys in PRICE_INDEXED_KEYS.items():
+        block = cfg.get(section)
+        if not isinstance(block, dict):
+            continue
+        for key in keys:
+            if block.get(key) is not None:
+                block[key] = float(block[key]) * f
+    reinf[PRICE_INDEX_APPLIED] = True
+    return cfg
+
+
 def load_scenario(path: Path, defaults_path: Path = DEFAULTS_PATH) -> dict:
     """Carga un escenario sobre los valores por defecto y devuelve el diccionario fusionado."""
     path, defaults_path = scenario_path(path), Path(defaults_path)
@@ -213,4 +244,4 @@ def load_scenario(path: Path, defaults_path: Path = DEFAULTS_PATH) -> dict:
     override = _load_override(path, defaults)
     scenario = deep_merge(defaults, override)
     _check_required(scenario, path)
-    return scenario
+    return apply_price_index(scenario)

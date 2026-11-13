@@ -34,8 +34,9 @@ def test_deep_merge_keeps_sibling_keys_and_replaces_lists():
 
 def test_minimal_scenario_inherits_defaults(tmp_path):
     sc = load_scenario(_write(tmp_path, MINIMAL))
+    from bess_research.config import apply_price_index
     defaults = load_config(DEFAULTS_PATH)
-    assert sc["costs"] == defaults["costs"]
+    assert sc["costs"] == apply_price_index(load_config(DEFAULTS_PATH))["costs"]
     assert sc["battery"]["candidate_buses"] == [10]
     assert sc["battery"]["soc_min"] == defaults["battery"]["soc_min"]
     assert sc["time"]["timestep_hours"] == defaults["time"]["timestep_hours"]

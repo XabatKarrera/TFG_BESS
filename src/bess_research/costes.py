@@ -49,7 +49,12 @@ def load_cable_catalog(path=None, reinforcement: dict | None = None) -> pd.DataF
     bad = df[numeric].apply(pd.to_numeric, errors="coerce")
     if bad.isna().any().any() or (bad <= 0).any().any():
         raise ValueError(f"{full.name}: todos los valores numéricos deben ser números > 0")
-    return df.sort_values("seccion_mm2").reset_index(drop=True)
+    df = df.sort_values("seccion_mm2").reset_index(drop=True)
+    # Precios del CSV en € de 2015 (Orden IET): se pasan a € de 2025 con reinforcement.price_index.
+    f = float((reinforcement or {}).get("price_index", 1.0))
+    for col in ("capex_eur_per_km", "om_eur_per_km_year"):
+        df[col] = df[col].astype(float) * f
+    return df
 
 
 def line_reinforcement_cost(length_km: float, cable: pd.Series) -> dict:

@@ -2,8 +2,7 @@
 
 Uso (desde la raíz del repo):
 
-    python scripts/revision/b14_b8_costes.py                 # B14 + B8 sin IPC (factor provisional)
-    python scripts/revision/b14_b8_costes.py --ipc 1.280     # con el factor IPC dic-2015 → dic-2025
+    python scripts/revision/b14_b8_costes.py                 # B14 + B8 (costes de red en € de 2025)
 
 B14. Δ pérdidas de cada caso de sensibilidad frente al "sin actuar" de su misma variante,
 valoradas al precio de mercado horario (el de sin_actuar, como en valoracion.py):
@@ -133,6 +132,11 @@ def b14() -> pd.DataFrame:
                               coste_sin_perdidas_keur=round(coste_sin / 1e3, 2) if coste_sin == coste_sin else np.nan,
                               coste_con_perdidas_keur=round((coste_sin + deur) / 1e3, 2) if coste_sin == coste_sin else np.nan))
     return pd.DataFrame(filas)
+
+
+def _ipc_retirado(valor):
+    raise SystemExit("--ipc está retirado: los costes de red ya salen en € de 2025 "
+                     "(reinforcement.price_index en config/defaults.yaml). Lánzalo sin --ipc.")
 
 
 def b8(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame, list[str]]:
@@ -271,7 +275,7 @@ def b15(costes: pd.DataFrame, tp: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ipc", type=float, default=None, help="factor IPC dic-2015 → dic-2025 (p. ej. 1.280)")
+    ap.add_argument("--ipc", type=_ipc_retirado, default=None, help="retirado: los costes ya están en € de 2025")
     a = ap.parse_args()
     costes = pd.read_csv(R / "comparacion_anual" / "costes.csv", index_col=False)
     meta = dict(commit=commit(), fecha=datetime.now().isoformat(timespec="seconds"),
@@ -294,7 +298,7 @@ def main() -> None:
     out = R / "revision" / "B8"; out.mkdir(parents=True, exist_ok=True)
     t8.to_csv(out / "costes_ipc_tasa.csv", index=False)
     (out / "costes_ipc_tasa.json").write_text(json.dumps({**meta, "comprobacion": m8}, indent=2, ensure_ascii=False))
-    print("\n== B8: coste anual de red (k€/año)" + ("" if a.ipc else "  [sin IPC: falta el factor confirmado]"))
+    print("\n== B8: coste anual de red (k€/año)" + "  [€ de 2025]")
     print(t8.to_string(index=False))
 
     print("\n== Comprobación del precio techo (frente al resumen del 05-11)")

@@ -27,16 +27,18 @@ def test_catalogo_ordenado_y_coherente():
 def test_coste_de_repotenciar_una_linea():
     cat = load_cable_catalog(reinforcement=REINF)
     c = line_reinforcement_cost(2.82, cat.iloc[1])        # 240 mm2
-    assert c["capex_eur"] == pytest.approx(2.82 * 131347)
-    assert c["om_eur_year"] == pytest.approx(2.82 * 1363)
+    f = REINF["price_index"]                              # € de 2015 → € de 2025
+    assert c["capex_eur"] == pytest.approx(2.82 * 131347 * f)
+    assert c["om_eur_year"] == pytest.approx(2.82 * 1363 * f)
 
 
 def test_coste_de_trafo():
+    f = REINF["price_index"]                              # € de 2015 → € de 2025
     sust = trafo_cost(40, REINF)
-    assert sust["capex_eur"] == pytest.approx(40 * 16139)        # 645.560 €, como en D14
+    assert sust["capex_eur"] == pytest.approx(40 * 16139 * f)    # 645.560 € de 2015 (D14)
     nuevo = trafo_cost(40, REINF, new_position=True)
-    assert nuevo["capex_eur"] == pytest.approx(40 * 16139 + 378163 + 98014)
-    assert annualized_cost(sust["capex_eur"], 0, 0.05, 40) == pytest.approx(37_624, rel=1e-3)
+    assert nuevo["capex_eur"] == pytest.approx((40 * 16139 + 378163 + 98014) * f)
+    assert annualized_cost(sust["capex_eur"], 0, 0.05, 40) == pytest.approx(37_624 * f, rel=1e-3)
 
 
 def test_aplicar_cable_a_una_linea():

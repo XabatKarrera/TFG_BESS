@@ -45,7 +45,7 @@ battery:
 costs:                         # baterías: D13 y D14 de docs/hipotesis_escenarios.md
   capex_energy_eur_per_mwh: 160000   # D13: 128 €/kWh (BNEF 2025, Europa) + 25 % EPC
   capex_power_eur_per_mw: 93750      # D13: 75 €/kW + 25 % EPC
-  capex_fixed_eur_per_site: 98014    # D13: posición MT blindada 24 kV (TI-102V, D12)
+  capex_fixed_eur_per_site: 98014    # D13: posición MT blindada 24 kV (TI-102V, D12); € de 2015, se escala con reinforcement.price_index
   lifetime_years: 15
   discount_rate: 0.0658       # tasa de retribución financiera de la distribución 2026-2031 (CNMC, 22-12-2025)
   degradation_eur_per_mwh: 33  # ≈ 160 €/kWh / (6.000 ciclos × 0,8 DoD): coherente con la inversión (auditoría)
@@ -93,6 +93,7 @@ reinforcement:                 # refuerzo de red (escenario 3); ver docs/hipotes
   position_hv_eur: 378163               # TI-92V, posición convencional intemperie 123-72,5 kV
   position_mv_eur: 98014                # TI-102V, posición blindada 24-17,5 kV
   lifetime_years: 40                    # Orden IET/2660/2015, anexo V
+  price_index: 1.281                    # IPC general (INE) dic-2015 → dic-2025: pasa a € de 2025 los precios de la Orden IET (trafos, posiciones, catálogo de cables) y costs.capex_fixed_eur_per_site; se aplica en config.load_scenario
   trafo_sizes_mva: [25, 31.5, 40, 50, 63]   # hipótesis: potencias normalizadas habituales de trafos AT/MT
 
 solver:                        # optimización de baterías (optimization.solve)

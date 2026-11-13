@@ -16,7 +16,7 @@ def test_escenario_4_hereda_limite_80_y_costes_d13(year):
     c = sc["costs"]
     assert c["capex_energy_eur_per_mwh"] == pytest.approx(128000 * 1.25)
     assert c["capex_power_eur_per_mw"] == pytest.approx(75000 * 1.25)
-    assert c["capex_fixed_eur_per_site"] == 98014
+    assert c["capex_fixed_eur_per_site"] == pytest.approx(98014 * sc["reinforcement"]["price_index"])
     assert sc["battery"]["max_sites"] == (2 if year == "2030" else 3)
 
 
@@ -38,4 +38,4 @@ def test_demo_conserva_costes_y_limite():
     assert sc["limits"]["loading_max_percent"] == 100.0
     assert sc["costs"]["capex_energy_eur_per_mwh"] == 250000
     assert sc["costs"]["capex_power_eur_per_mw"] == 120000
-    assert sc["costs"]["capex_fixed_eur_per_site"] == 50000
+    assert sc["costs"]["capex_fixed_eur_per_site"] == pytest.approx(50000 * sc["reinforcement"]["price_index"])
