@@ -1,0 +1,10 @@
+# B11: sin actuar 2030 + cliente de hc_hibrido_2030_n10_flexible_0p75; referencia de refuerzo.
+hereda: sin_actuar_2030_anual
+scenario:
+  name: hc_refuerzo_2030_n10_flexible_0p75
+nueva_demanda:
+  bus: 10
+  p_mw: 0.75
+  acceso: flexible
+  patron: "0.1"
+  cos_phi: 1.0

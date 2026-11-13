@@ -53,6 +53,7 @@ def coste_hibrido(nombre: str, yaml: Path) -> dict:
     c = sc["costs"]
     s = json.loads((d / "summary.json").read_text())
     design = pd.read_csv(d / "design.csv")
+    design = design[design.installed == 1]  # el coste fijo por emplazamiento solo en los instalados (como costes.csv)
     op = pd.read_parquet(d / "bess_operation.parquet")
     cb = float(V.battery_capex(design, c))
     bat = V.annualized_cost(cb, 0.0, c["discount_rate"], c["lifetime_years"]) + cb * c["om_pct_capex_year"]

@@ -12,11 +12,11 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B4 / R2-2 | Pendiente | | |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Pendiente | | |
-| B7 / R1-3 / R3-4 | En curso: (b) con margen hecho; (b) sin margen lanzado; (a) y (c) aprobados, sin empezar | `scripts/revision/b7b_sin_ac.py`; YAML `*_sin_margen` | (este commit) |
+| B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
 | B9 / R3-1 / R3-3 / R3-6 | Borrador: candidatos y tabla del estado del arte; falta verificar en Scopus y rellenar celdas | `cambios_overleaf.md` | — |
 | B10 / R2-4 / R2-5 | Pendiente | | |
-| B11 / R3-5 | Pendiente | | |
+| B11 / R3-5 | Curvas con acceso flexible hechas (nudos 5 y 10, 2030); falta el acceso firme de 0,25 a 0,75 MW | `scripts/revision/b11_*.py`; `results/revision/B11/` | (pendiente) |
 | B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77, f3c6c31 |
 | B13 / R2-6 | Pendiente | | |
 | B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
@@ -410,3 +410,39 @@ Se fija el diseño obtenido con días representativos y se ejecuta en el año co
 La primera tanda de comprobaciones falló al final, en el caso sin baterías, porque `fix_no_battery` era incompatible con `fixed_design`. Se corrigió en el commit 51dfd3e y las comprobaciones se relanzan detrás de B11 (`logs/b7a_comprobar2.log`). Los resultados guardados saldrán con `b7a_dias_rep.py comparar`.
 
 **Texto propuesto (§4 o §5, B7):** «Planning with 8, 12 or 24 representative days (k-medoids) underestimates the 2030 storage need: the battery shrinks from 2.88 MW / 9.5 MWh to 1.35–1.38 MW / 2.7–3.8 MWh. Although the planning objective changes by only 0.2–1.1 %, the plan overloads the network when it is checked over the full year: the peak AC loading reaches 85–86 % and even the linearised model cannot meet the 80 % limit.»
+
+### B7(a) — resultado guardado (13-11-2026)
+
+`b7a_dias_rep.py comparar` confirma la tabla del 12-11: en 8760 h, 15 y 26 violaciones AC, holgura de 105,6 y 161,4 %·h y carga AC máxima de 85,3 y 85,8 %. La columna `anual_sobrecoste_pct` (+69 % y +106 %) **no es un coste real**: incluye la penalización de la holgura del modelo lineal. En el artículo el plan se presenta como **no factible**, sin ese porcentaje.
+
+### B11 / R3-5 — curvas de coste de conexión, 2030, acceso flexible (13-11-2026)
+
+Scripts `b11_refuerzo.py` y `b11_curvas.py`. Salidas en `results/revision/B11/curvas.csv`, `.json` y `curvas.png/.pdf` (figura del suplementario, en inglés).
+- Las pérdidas se valoran frente a «sin actuar» **sin** el cliente, así que las que añade el cliente cuentan, como pide el revisor.
+- El híbrido sin cliente reproduce `costes.csv` (74,8 k€/año).
+- En cada punto, el híbrido se re-optimiza con el cliente (MILP anual) y el refuerzo se recalcula con `repotenciacion` y `diagnostico`.
+
+**Coste anual de red (k€/año) con un cliente nuevo de acceso flexible (CNMC tipo 0, patrón 0.1):**
+
+| MW | Nudo 5, híbrido | Nudo 5, refuerzo | Nudo 10, híbrido | Nudo 10, refuerzo | Batería del híbrido (nudo 10) |
+|---|---|---|---|---|---|
+| 0 | 74,8 | 103,6 | 74,8 | 103,6 | 0,24 MW / 0,48 MWh |
+| 0,25 | **80,1** | 105,5 | **80,4** | 105,7 | 0,24 / 0,58 |
+| 0,50 | **83,8** | 107,6 | **84,4** | 108,1 | 0,24 / 0,58 |
+| 0,75 | **88,3** | 109,9 | **89,3** | 110,8 | 0,26 / 0,58 |
+| 1,00 | 144,9 | **112,6** | 147,7 | **113,8** | 0,70 / 2,81 |
+| 1,25 | 208,8 | **115,4** | 212,2 | **117,1** | 1,28 / 5,14 |
+| 1,50 | 336,7 | **118,6** | 348,0 (n.f.) | **120,8** | 2,55 / 10,2 |
+| 1,75 | 1036,6 (n.f.) | **122,0** | 1102,0 (n.f.) | **124,8** | tope de 10 / 40 |
+| 2,00 | 1120,2 (n.f.) | **125,7** | 1124,6 (n.f.) | **129,2** | tope de 10 / 40 |
+
+n.f. = no factible (violaciones AC). En los dos nudos, el refuerzo de referencia usa las mismas actuaciones (L1-2, L2-3, T0-1) hasta 2 MW; su coste extra (de +1,9 a +25,6 k€/año) son las pérdidas del cliente.
+
+**Corte:** el híbrido es más barato hasta **0,75 MW** y el refuerzo a partir de **1,0 MW**, en los dos nudos. Con acceso firme, el refuerzo cuesta 122,9 k€/año con 0,90 MW y 124,2 con 0,95 MW, mientras que el híbrido no converge (B12); el refuerzo gana desde 0,9 MW. Falta la curva firme de 0,25 a 0,75 MW.
+
+**Avisos sobre el mensaje (contribución 3):**
+1. **La «capacidad oculta» del híbrido es pequeña.** Admite unos 0,75 MW de acceso flexible casi gratis (+5 a +14 k€/año), porque la batería existente basta. Más allá, la batería crece muy deprisa y el refuerzo gana con claridad: a 1 MW, 145–148 frente a 113–114 k€/año.
+2. **El refuerzo deja mucha capacidad remanente**: hasta 2 MW sin actuaciones nuevas. Esto hay que contarlo como el contrapunto honesto del híbrido: el híbrido es más barato hoy, pero cierra la puerta a clientes de más de unos 0,75 MW.
+3. **Cambia una cifra de la Tabla 5.** 1 MW flexible en el nudo 10 pasa de 130,7 a **147,7 k€/año** con la misma batería (0,70 MW / 2,81 MWh), porque ahora cuentan las pérdidas del cliente, unos 17 k€/año.
+
+**Texto propuesto (§4.3):** «Fig. S8 extends the hidden-capacity analysis to buses 5 and 10 in 0.25 MW steps, with the hybrid re-optimised for each new customer and the losses it causes included. Under flexible access, the hybrid remains cheaper than reinforcement up to 0.75 MW (+5 to +14 k€/yr, with essentially the same battery). From 1 MW the battery must grow to 0.7–2.6 MW and reinforcement becomes cheaper (113–121 k€/yr against 145–348 k€/yr); above 1.5 MW the hybrid is no longer feasible within the storage limits. Reinforcement, by contrast, connects up to 2 MW with no further works. The hybrid therefore buys the cheapest plan today at the price of most of the spare capacity that reinforcement would leave.»

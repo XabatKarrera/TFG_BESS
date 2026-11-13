@@ -1,0 +1,6 @@
+# B11: hc_refuerzo_2030_n5_flexible_1p75 con su red reforzada (pérdidas).
+hereda: hc_refuerzo_2030_n5_flexible_1p75
+scenario:
+  name: hc_refuerzo_2030_n5_flexible_1p75_red
+network:
+  folder: networks/2030/b11/hc_refuerzo_2030_n5_flexible_1p75
