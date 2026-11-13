@@ -22,7 +22,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
 | B15 | Hecho: precio techo en €/MW·año y €/MWh; arbitraje con factor de captura | `scripts/revision/b14_b8_costes.py` (b15); `results/revision/B15/` | 4ec8abd |
 | B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
-| R1-5 | Pendiente | | |
+| R1-5 | Hecho: error de la Q fija cuantificado (≤ 0,42 pp en 16 h) | `scripts/revision/r1_5_reactiva.py`; `results/revision/R1-5/` | (pendiente) |
 | R1-6 | Pendiente | | |
 
 ## Cambios de texto para la Fase 5
@@ -541,3 +541,18 @@ Las dos quedan por encima del MILP. Son conservadoras, es decir, perjudican al h
 **Figura S8:** `results/revision/B11/curvas.png/.pdf`. Son cuatro paneles (firme y flexible en los nudos 5 y 10), con el eje hasta 400 k€/año, los casos no factibles marcados con ✗ y el corte con una línea de puntos.
 
 **Texto propuesto (añadir a §4.3):** «With firm access the hybrid is cheaper only up to about 0.25 MW, because every firm megawatt must be covered by storage at all hours. Flexible access (CNMC type 0, pattern 0.1) extends this to about 0.75–0.8 MW, a threefold increase in the size of customer that can be connected more cheaply than by reinforcement.»
+
+### R1-5 — componente reactiva fija con reducción de demanda (13-11-2026)
+
+Script `scripts/revision/r1_5_reactiva.py`. Para el plan de flexibilidad de 2050 (hasta 2,635 MW de reducción) se recalcula la carga de cada elemento suponiendo que la reactiva de la carga baja con la activa: ΔQ = tanφ · P_flex. Es una estimación de primer orden, con P y Q del diagnóstico AC.
+
+| Elemento | Diferencia media | Diferencia máx. en una hora | Carga máx. (modelo → ajustada) | Horas > 80 % ajustadas | Exceso máx. |
+|---|---|---|---|---|---|
+| L1-2 | −0,46 pp | 3,4 pp | 79,80 → 80,26 % | 6 | 0,26 pp |
+| L2-3 | −0,56 pp | 3,7 pp | 80,00 → 80,42 % | 16 | 0,42 pp |
+| L3-8 | −0,71 pp | 4,4 pp | 55,8 → 55,3 % | 0 | — |
+| T0-1 | −0,07 pp | 0,5 pp | 68,0 → 67,5 % | 0 | — |
+
+**Interpretación:** en media, fijar Q sobrestima la carga, es decir, es conservador. En algunas horas de poca reactiva en la línea, quitar la reactiva del cliente (tanφ hasta 0,62 en el nudo 9) invierte el flujo reactivo y aumenta |S|. En L2-3 eso supera el límite durante 16 horas al año y como mucho 0,42 puntos. Es menor que el error de linealización ya cubierto por el margen de 2,5 puntos.
+
+**Texto propuesto (respuesta a R1-5 y §2.3):** «Freezing L^Q at the linearisation point treats contracted demand reduction as a purely active injection, as the AC validation does. If the reduction is applied at constant power factor, the reactive demand also falls. A first-order recalculation for the 2050 flexibility plan shows that this lowers the loading of the head lines by 0.5 pp on average. In hours with little reactive flow it can instead raise it by up to 0.42 pp, so line 2-3 would exceed 80 % in 16 h/yr. The effect is smaller than the linearisation error covered by the 2.5 pp margin, and it vanishes if the flexible customer keeps its reactive consumption, for example through its power-factor obligation.»
