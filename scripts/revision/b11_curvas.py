@@ -116,9 +116,16 @@ def main() -> None:
     import matplotlib.pyplot as plt
     grupos = list(t.groupby(["acceso", "nudo"]))
     fig, axs = plt.subplots(1, len(grupos), figsize=(3.4 * len(grupos), 2.8), sharey=True, squeeze=False)
+    YMAX = 400.0  # los puntos no factibles (tope de batería) se marcan arriba, sin estirar el eje
     for ax, ((acc, bus), g) in zip(axs[0], grupos):
-        ax.plot([0, *g.mw], [hyb0["coste"] / 1e3, *g.hibrido_keur], "o-", ms=3, label="Hybrid (re-optimised)")
+        ok = g[g.hibrido_factible == True]  # noqa: E712
+        nf = g[g.hibrido_factible == False]  # noqa: E712
+        ax.plot([0, *ok.mw], [hyb0["coste"] / 1e3, *ok.hibrido_keur], "o-", ms=3, label="Hybrid (re-optimised)")
+        if len(nf):
+            ax.plot(nf.mw, np.minimum(nf.hibrido_keur, YMAX * 0.97), "x", color="C0", ms=5,
+                    label="Hybrid not feasible")
         ax.plot([0, *g.mw], [ref0 / 1e3, *g.refuerzo_keur], "s--", ms=3, label="Reinforcement")
+        ax.set_ylim(0, YMAX)
         x = corte.get(f"{acc}_n{bus}")
         if x:
             ax.axvline(x, color="0.5", lw=0.8, ls=":")

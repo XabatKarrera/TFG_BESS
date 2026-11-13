@@ -1,0 +1,10 @@
+index,bus,element,et,type,closed,name,z_ohm,in_ka
+0,6,12,l,LBS,True,,0.0,
+1,7,12,l,LBS,False,S2,0.0,
+2,4,13,l,LBS,False,S3,0.0,
+3,11,13,l,LBS,True,,0.0,
+4,8,14,l,LBS,False,S1,0.0,
+5,14,14,l,LBS,True,,0.0,
+6,0,0,t,CB,True,,0.0,
+7,0,1,t,CB,True,,0.0,
+8,1,12,b,CB,True,Acoplador MT,0.0,

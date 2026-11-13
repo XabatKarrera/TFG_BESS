@@ -9,7 +9,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
 | B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
-| B4 / R2-2 | Pendiente | | |
+| B4 / R2-2 | N-1 calculado (enlaces y acoplador); falta la referencia normativa del 80 % en cables | `scripts/revision/b4_n1.py`; `results/revision/B4/n1.csv` | (pendiente) |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Pendiente | | |
 | B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
@@ -446,3 +446,32 @@ n.f. = no factible (violaciones AC). En los dos nudos, el refuerzo de referencia
 3. **Cambia una cifra de la Tabla 5.** 1 MW flexible en el nudo 10 pasa de 130,7 a **147,7 k€/año** con la misma batería (0,70 MW / 2,81 MWh), porque ahora cuentan las pérdidas del cliente, unos 17 k€/año.
 
 **Texto propuesto (§4.3):** «Fig. S8 extends the hidden-capacity analysis to buses 5 and 10 in 0.25 MW steps, with the hybrid re-optimised for each new customer and the losses it causes included. Under flexible access, the hybrid remains cheaper than reinforcement up to 0.75 MW (+5 to +14 k€/yr, with essentially the same battery). From 1 MW the battery must grow to 0.7–2.6 MW and reinforcement becomes cheaper (113–121 k€/yr against 145–348 k€/yr); above 1.5 MW the hybrid is no longer feasible within the storage limits. Reinforcement, by contrast, connects up to 2 MW with no further works. The hybrid therefore buys the cheapest plan today at the price of most of the spare capacity that reinforcement would leave.»
+
+### B4 / R2-2 — N-1 de la subestación (13-11-2026)
+
+Script `scripts/revision/b4_n1.py`, con salida en `results/revision/B4/n1.csv`. Hay 16 diagnósticos AC de 8760 h: años 2030 y 2050, planes sin actuar y refuerzo, cada uno de los dos trafos fuera de servicio y dos formas de reponer el servicio.
+
+**1. Enlaces S1–S3 cerrados (lo que pide la revisión).** El flujo de cargas solo converge en 277–5166 de las 8760 h. En las que converge, las líneas de enlace (12-13, 13-14, 14-8) o las de cabecera llegan al 220–303 % y la tensión cae a 0,61–0,66 pu.
+→ En CIGRE MV, los enlaces (cables de 145 A) no pueden respaldar un trafo de subestación. Solo sirven para trasvases parciales. Esto se declara en el texto.
+
+**2. Acoplador de barras de MT cerrado (criterio N-1 de subestación).** Converge en las 8760 h, y la carga se concentra en el trafo que queda en servicio:
+
+| Año | Plan | Trafo que queda | Carga máx. | Horas > 100 % | Horas > 120 % | Carga de la subestación en punta (S ≈ carga × Sn) |
+|---|---|---|---|---|---|---|
+| 2030 | sin actuar | 25 MVA | 168,6 % | 2962 | 1047 | ≈ 42 MVA |
+| 2030 | refuerzo | T0-12, 25 MVA | 167,6 % | 2912 | 1020 | ≈ 42 MVA |
+| 2030 | refuerzo | T0-1, 31,5 MVA | 131,2 % | 647 | 47 | ≈ 41 MVA |
+| 2050 | sin actuar | 25 MVA | 299,9 % | 7263 | 6116 | ≈ 75 MVA |
+| 2050 | refuerzo | 50 MVA | 141,0 % | 495 | 81 | ≈ 70 MVA |
+
+Las líneas de los alimentadores no se agravan con el acoplador (≤ 82,9 % en 2030 y ≤ 73,5 % en 2050 con refuerzo), y la tensión mínima es de 0,93–0,99 pu.
+
+**Interpretación:**
+- Con criterio N-1, el trafo que queda tiene que llevar toda la subestación: unos 42 MVA en 2030 y unos 70 MVA en 2050. Ninguno de los planes lo cumple: ni los 31,5 MVA de 2030 ni los 50 MVA de 2050.
+- Si se adopta N-1, **todas las alternativas** tienen que agrandar los dos trafos (a ≥ 42 MVA en 2030 y ≥ 70 MVA en 2050 con el límite del 100 %, o ≥ 35 y ≥ 59 MVA con un 120 % de emergencia). Es una **inversión común** que no depende de cómo se alivien las líneas.
+- Por eso **el orden entre alternativas no cambia**: el ahorro del híbrido frente al refuerzo viene de las líneas (2030) o de la flexibilidad frente a las líneas (2050), y ese término no se ve afectado. Sí suben los costes absolutos.
+- Una batería o una flexibilidad del tamaño estudiado no puede cubrir el N-1 de un trafo: en 2030 el déficit es de unos 17 MVA durante ~2900 h al año. Una flexibilidad posfallo, activada solo durante la reparación, sería otra cosa y queda como trabajo futuro.
+
+**Pendiente:** justificar el 80 % en los cables con normativa de cables o con práctica de distribuidora, no con IEC 60076-7 (que es de transformadores). [REF: norma UNE o especificación de i-DE; el usuario tiene acceso a UNE desde la biblioteca. No se cita de memoria.]
+
+**Texto propuesto (§5.4, limitaciones, o un párrafo nuevo en §4):** «The planning criterion used here is N-0 with an 80 % loading limit. Under an N-1 criterion for the primary substation, with one transformer out and the MV busbars coupled, the remaining unit must carry about 42 MVA in 2030 and 70 MVA in 2050, more than any of the plans provides (Table S5). The tie switches S1–S3 of the CIGRE MV feeders cannot restore a lost transformer: the power flow fails to converge in most hours and voltages fall to 0.61–0.66 p.u. An N-1 criterion would therefore require larger substation transformers in every alternative. This is a common investment that raises all costs but leaves the ranking unchanged, because the savings of the hybrid plans come from the feeders.»
