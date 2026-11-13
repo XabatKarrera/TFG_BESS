@@ -11,7 +11,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
 | B4 / R2-2 | N-1 calculado (enlaces y acoplador); falta la referencia normativa del 80 % en cables | `scripts/revision/b4_n1.py`; `results/revision/B4/n1.csv` | (pendiente) |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
-| B6 | Pendiente | | |
+| B6 | Hecho: VAN 2026–2050 de 4 estrategias, año de aplazamiento y sensibilidades | `scripts/revision/b6_van.py`; `results/revision/B6/` | (pendiente) |
 | B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
 | B9 / R3-1 / R3-3 / R3-6 | Borrador: candidatos y tabla del estado del arte; falta verificar en Scopus y rellenar celdas | `cambios_overleaf.md` | — |
@@ -475,3 +475,49 @@ Las líneas de los alimentadores no se agravan con el acoplador (≤ 82,9 % en 2
 **Pendiente:** justificar el 80 % en los cables con normativa de cables o con práctica de distribuidora, no con IEC 60076-7 (que es de transformadores). [REF: norma UNE o especificación de i-DE; el usuario tiene acceso a UNE desde la biblioteca. No se cita de memoria.]
 
 **Texto propuesto (§5.4, limitaciones, o un párrafo nuevo en §4):** «The planning criterion used here is N-0 with an 80 % loading limit. Under an N-1 criterion for the primary substation, with one transformer out and the MV busbars coupled, the remaining unit must carry about 42 MVA in 2030 and 70 MVA in 2050, more than any of the plans provides (Table S5). The tie switches S1–S3 of the CIGRE MV feeders cannot restore a lost transformer: the power flow fails to converge in most hours and voltages fall to 0.61–0.66 p.u. An N-1 criterion would therefore require larger substation transformers in every alternative. This is a common investment that raises all costs but leaves the ranking unchanged, because the savings of the hybrid plans come from the feeders.»
+
+### B6 — trayectoria 2026–2050: VAN y año óptimo de aplazamiento (13-11-2026)
+
+Script `scripts/revision/b6_van.py`. Salidas en `results/revision/B6/` (`van.csv`, `disparos.csv`, `barrido_Y_*.csv`, `sensibilidad.csv`, `van.json`). Método aprobado el 13-11:
+- **Trayectoria:** cargas horarias interpoladas entre los diagnósticos sin actuar de 2025, 2030 y 2050.
+- **Disparo:** el primer año en que un elemento supera el 80 %, con su escalera de tamaños.
+- **Batería y flexibilidad de cada año:** cotas (sequent-peak y exceso de energía), con el mismo límite efectivo que el MILP (77,5 %).
+- **Contabilidad:** VAN a 2026 al 6,58 %, reposición de la batería a los 15 años, valor residual lineal en 2050 y Δ pérdidas interpoladas (B7(c)).
+
+**Comprobación de las cotas frente a los MILP:**
+- Batería de 2030: 0,287 MW / 0,711 MWh, frente a 0,236 / 0,484.
+- Flexibilidad de 2050: 1989 MWh, frente a 1758.
+
+Las dos quedan por encima del MILP. Son conservadoras, es decir, perjudican al híbrido. Con un límite del 80 % quedaban por debajo, así que el MILP queda en medio.
+
+**Disparos (sin actuar):**
+
+| Elemento | Primer año por encima del 80 % |
+|---|---|
+| L1-2 y L2-3 | 2029 |
+| L3-8 | 2049 |
+| T0-1 | 2026, y con 31,5 MVA en 2036 |
+| T0-12 | 2034, y con 31,5 MVA en 2040 |
+
+**VAN 2026–2050 (k€ de 2026):**
+
+| Estrategia | VAN | Anualidad (k€/año) | Calendario |
+|---|---|---|---|
+| (a) Reforzar ya a 2050 | 2791 | 230,5 | todo en 2026 |
+| (b) Por etapas | 2088 | 172,5 | T0-1 a 31,5 MVA (2026) y a 50 MVA (2036); T0-12 a 31,5 MVA (2034) y a 50 MVA (2040); líneas en 2029; L3-8 en 2049 |
+| (c) Híbrido con batería y luego refuerzo | 2188 | 180,7 | batería de 0,19 MW / 0,35 MWh en 2029; líneas en **2030** |
+| (d) Híbrido con flexibilidad (25 €/MWh) | **1649** | 136,2 | líneas aplazadas a **2050**; flexibilidad de 2,3 MWh en 2030 y de 1672 MWh como máximo |
+
+**Sensibilidades (diferencia de VAN frente a (b)):**
+- Flexibilidad a 25, 50, 75, 100 y 150 €/MWh: −439, −395, −369, −352 y −326 k€. El año óptimo de refuerzo de las líneas baja de 2050 a 2043.
+- Batería que se recupera (reubica) al retirarla: −40 k€, con las líneas reforzadas en 2031.
+
+**Avisos sobre el mensaje (importantes):**
+1. **La ventaja estática del híbrido con batería en 2030 desaparece con la trayectoria.** Las líneas pasan del 82,6 % en 2030 y siguen subiendo. La batería solo aplaza el refuerzo uno o dos años, y su VAN es 100 k€ peor que el refuerzo por etapas (40 k€ mejor si se recupera la batería). El resumen, la conclusión 1 y la Tabla 3 de 2030 tienen que decir esto: el ahorro de 2030 es un ahorro de un año, no de una planificación.
+2. **Lo que de verdad vale es aplazar.** Reforzar por etapas ahorra unos 700 k€ (−25 %) frente a reforzar ya a 2050.
+3. **La flexibilidad es el instrumento de aplazamiento más barato, incluso cara.** En los primeros años el exceso es de pocas horas (2,3 MWh en 2030). Con 150 €/MWh sigue ahorrando 326 k€ frente al refuerzo por etapas. Esto matiza B10: en un año estático de 2050 la flexibilidad solo compite por debajo de unos 33 €/MWh, pero como herramienta de aplazamiento compite a casi cualquier precio razonable.
+4. Supuestos que hay que declarar:
+   - la flexibilidad está disponible desde 2029 con la misma fracción f que en 2050;
+   - la batería se compra una vez, para el peor año de su periodo.
+
+**Texto propuesto (§4, nuevo apartado «Trajectory 2026–2050»):** «Over 2026–2050, reinforcing everything now to the 2050 size costs 2.79 M€ in present value, against 2.09 M€ for reinforcement in stages, so deferral alone is worth about 25 %. A storage-based hybrid defers the feeder reinforcement by only one to two years, because the lines exceed 80 % from 2029 and keep growing; its present value (2.19 M€) is no better than staged reinforcement. Contracting demand flexibility for the lines is the cheapest way to defer: at 25 €/MWh it postpones the line works to 2050 and saves 0.44 M€ (21 %), and it still saves 0.33 M€ at 150 €/MWh, because the overloads it must cover in the early years last only a few hours.»

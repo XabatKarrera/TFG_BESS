@@ -95,8 +95,8 @@ def run_scenarios(year: str) -> dict[str, dict]:
     """Diagnóstico AC de los cuatro escenarios de ``year`` (tablas guardadas en OUT/<año>/<clave>)."""
     runs = {}
     for key, label, stem in SCENARIOS:
-        if key == "base" and year.endswith("_anual"):
-            stem = "base_2025"                # año base completo (8760 h)
+        if key == "base" and "_anual" in year:
+            stem = "base_2025" + year.split("_anual", 1)[1]   # _anual → base_2025; _anual_rep → base_2025_rep (B3)                # año base completo (8760 h)
         try:
             path = scenario_path(stem.format(y=year))      # también en subcarpetas
         except FileNotFoundError:

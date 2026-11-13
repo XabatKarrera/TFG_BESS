@@ -1,0 +1,6 @@
+# B3: red CIGRE MV con el alimentador 2 cargado (α12 = 0,254; results/revision/B3/calibracion.json).
+hereda: base_2025
+scenario:
+  name: base_2025_rep
+network:
+  folder: networks/cigre_mv_repartida
