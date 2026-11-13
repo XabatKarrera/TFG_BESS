@@ -16,7 +16,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
 | B9 / R3-1 / R3-3 / R3-6 | Borrador: candidatos y tabla del estado del arte; falta verificar en Scopus y rellenar celdas | `cambios_overleaf.md` | — |
 | B10 / R2-4 / R2-5 | Pendiente | | |
-| B11 / R3-5 | Curvas con acceso flexible hechas (nudos 5 y 10, 2030); falta el acceso firme de 0,25 a 0,75 MW | `scripts/revision/b11_*.py`; `results/revision/B11/` | (pendiente) |
+| B11 / R3-5 | Hecho: curvas firme y flexible en los nudos 5 y 10 (2030), con pérdidas; figura del suplementario | `scripts/revision/b11_*.py`; `results/revision/B11/curvas.png` | (pendiente) |
 | B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77, f3c6c31 |
 | B13 / R2-6 | Pendiente | | |
 | B14 | Hecho: §4.4 en la base de la Tabla 3 (con Δ pérdidas); 10 diagnósticos nuevos | `scripts/revision/b14_b8_costes.py`; YAML `refuerzo_*` de sensibilidades; `results/revision/B14/` | a25679f |
@@ -521,3 +521,23 @@ Las dos quedan por encima del MILP. Son conservadoras, es decir, perjudican al h
    - la batería se compra una vez, para el peor año de su periodo.
 
 **Texto propuesto (§4, nuevo apartado «Trajectory 2026–2050»):** «Over 2026–2050, reinforcing everything now to the 2050 size costs 2.79 M€ in present value, against 2.09 M€ for reinforcement in stages, so deferral alone is worth about 25 %. A storage-based hybrid defers the feeder reinforcement by only one to two years, because the lines exceed 80 % from 2029 and keep growing; its present value (2.19 M€) is no better than staged reinforcement. Contracting demand flexibility for the lines is the cheapest way to defer: at 25 €/MWh it postpones the line works to 2050 and saves 0.44 M€ (21 %), and it still saves 0.33 M€ at 150 €/MWh, because the overloads it must cover in the early years last only a few hours.»
+
+### B11 — acceso firme (13-11-2026) y mensaje de la contribución 3
+
+**Acceso firme, 2030 (k€/año; el híbrido re-optimizado converge en una iteración en todos los casos):**
+
+| MW | Nudo 5, híbrido | Nudo 5, refuerzo | Nudo 10, híbrido | Nudo 10, refuerzo | Batería (nudo 10) |
+|---|---|---|---|---|---|
+| 0,25 | 108,6 | **107,7** | 109,3 | **108,2** | 0,49 MW / 1,59 MWh |
+| 0,50 | 155,5 | **112,2** | 157,0 | **113,3** | 0,80 / 3,19 |
+| 0,75 | 243,3 | **117,3** | 247,3 | **119,1** | 1,60 / 6,38 |
+
+**Corte entre híbrido y refuerzo:**
+- Acceso firme: hacia **0,25 MW**. A 0,25 MW los dos casi empatan (+0,9 a +1,1 k€/año a favor del refuerzo).
+- Acceso flexible: entre **0,75 y 1,0 MW**.
+
+**Mensaje (contribución 3):** el acceso flexible de tipo 0 multiplica por unas tres veces el tamaño de cliente que el híbrido conecta más barato que el refuerzo (de ~0,25 a ~0,75–0,8 MW). Por encima de eso, el refuerzo es más barato y deja capacidad remanente de hasta 2 MW sin obras nuevas.
+
+**Figura S8:** `results/revision/B11/curvas.png/.pdf`. Son cuatro paneles (firme y flexible en los nudos 5 y 10), con el eje hasta 400 k€/año, los casos no factibles marcados con ✗ y el corte con una línea de puntos.
+
+**Texto propuesto (añadir a §4.3):** «With firm access the hybrid is cheaper only up to about 0.25 MW, because every firm megawatt must be covered by storage at all hours. Flexible access (CNMC type 0, pattern 0.1) extends this to about 0.75–0.8 MW, a threefold increase in the size of customer that can be connected more cheaply than by reinforcement.»
