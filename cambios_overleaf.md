@@ -14,7 +14,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B6 | Hecho: VAN 2026–2050 de 4 estrategias, año de aplazamiento y sensibilidades | `scripts/revision/b6_van.py`; `results/revision/B6/` | (pendiente) |
 | B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
 | B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
-| B9 / R3-1 / R3-3 / R3-6 | Borrador: candidatos y tabla del estado del arte; falta verificar en Scopus y rellenar celdas | `cambios_overleaf.md` | — |
+| B9 / R3-1 / R3-3 / R3-6 | Referencias verificadas en Scopus (11, de ellas 6 de EPSR); tabla rellenada con los resúmenes | `referencias_b9.bib` | (pendiente) |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Hecho: curvas firme y flexible en los nudos 5 y 10 (2030), con pérdidas; figura del suplementario | `scripts/revision/b11_*.py`; `results/revision/B11/curvas.png` | (pendiente) |
 | B12 / R1-4 | Hecho: tabla, texto y barrido fino (0,90 MW también oscila; se documenta) | `scripts/revision/b12_convergencia.py`; `results/revision/B12/` | 74c24b4, cae8f77, f3c6c31 |
@@ -556,3 +556,53 @@ Script `scripts/revision/r1_5_reactiva.py`. Para el plan de flexibilidad de 2050
 **Interpretación:** en media, fijar Q sobrestima la carga, es decir, es conservador. En algunas horas de poca reactiva en la línea, quitar la reactiva del cliente (tanφ hasta 0,62 en el nudo 9) invierte el flujo reactivo y aumenta |S|. En L2-3 eso supera el límite durante 16 horas al año y como mucho 0,42 puntos. Es menor que el error de linealización ya cubierto por el margen de 2,5 puntos.
 
 **Texto propuesto (respuesta a R1-5 y §2.3):** «Freezing L^Q at the linearisation point treats contracted demand reduction as a purely active injection, as the AC validation does. If the reduction is applied at constant power factor, the reactive demand also falls. A first-order recalculation for the 2050 flexibility plan shows that this lowers the loading of the head lines by 0.5 pp on average. In hours with little reactive flow it can instead raise it by up to 0.42 pp, so line 2-3 would exceed 80 % in 16 h/yr. The effect is smaller than the linearisation error covered by the 2.5 pp margin, and it vanishes if the flexible customer keeps its reactive consumption, for example through its power-factor obligation.»
+
+### B9 — referencias verificadas en Scopus y tabla del estado del arte (13-11-2026)
+
+`referencias_b9.bib` (raíz del repo) tiene 11 entradas exportadas de Scopus el 13-11 y limpiadas. En la Fase 5 se fusionan con `referencias.bib`.
+
+**EPSR (6):**
+- Ziegler2024: EPSR 228, 110094;
+- JannatiOskuee2024: EPSR 229, 110081;
+- Jia2025: EPSR 244, 111566;
+- SaldanaGonzalez2026: EPSR 252, 112376;
+- Sun2026: EPSR 259, 113201;
+- Mirjalili2027: EPSR 264, 113801. Scopus da 2027; comprobar el año definitivo.
+
+**Otras (5):**
+- Martinez2024: J. Energy Storage 100, 113404;
+- Yi2023: IEEE TPWRS 38(3), 2485–2499;
+- DeSanti2025: Applied Energy 396, 126260;
+- RomeoMonterde2025: Curr. Sustain. Renew. Energy Rep. 12(1);
+- Verhagen2026: Energy Policy 208, 114903.
+
+**Descartados:**
+- Muller y Cadoux (congreso IET, BT);
+- Chen 2025, Deng 2027 y Ma 2025 (EPSR, pero de operación, de transporte o de FV).
+- No se encontró Martínez et al. IJEPES 161 (PSO). El de J. Energy Storage 2024 es del mismo grupo (Comillas) y encaja mejor.
+
+**Tabla 1 nueva (estado del arte).** Rellenada **solo con lo que dicen los resúmenes**. «n.c.» = no consta en el resumen; hay que confirmarlo leyendo el artículo antes de publicarlo.
+
+| Trabajo | Red | Trayectoria / horizonte | Operación horaria | Validación AC | Pérdidas | Precio techo / valor de la flexibilidad | Acceso flexible | Capacidad remanente |
+|---|---|---|---|---|---|---|---|---|
+| Ziegler et al. 2024 (EPSR) | realista, escalable (Tabu) | multietapa con VAN | n.c. | n.c. | n.c. | flexibilidad a 10 €/kW·año; −15,68 % | no | no |
+| Martínez et al. 2024 (JES) | real española de MT, 500 nudos | escenarios de crecimiento | n.c. | n.c. | n.c. | fracción recuperable por aplazamiento | no | no |
+| Yi et al. 2023 (TPWRS) | real suiza, 55 nudos | no | escenarios | sí (AR-OPF exacto) | sí (minimiza pérdidas) | no | no | no |
+| Mirjalili y Ma 2027 (EPSR) | IEEE 123 | planificación con operación | sí (horaria embebida) | n.c. (MILP) | n.c. | refuerzo frente a no-cable | no | no |
+| Sun et al. 2026 (EPSR) | IEEE 33 | 40 años, multietapa estocástica | n.c. | n.c. | n.c. | valor de opción real | no | no |
+| Saldaña-González et al. 2026 (EPSR) | MT, 124 nudos | escenarios de expansión | n.c. | MISOCP (relajación cónica) | n.c. | no | no | no |
+| Jannati-Oskuee et al. 2024 (EPSR) | 138 nudos | robusta | n.c. | n.c. | n.c. | no | no | no |
+| Jia et al. 2025 (EPSR) | IEEE 33 | no | sí | SOCP | n.c. | no | no | sí (capacidad de acogida con DR, +13,9 %) |
+| De Santi et al. 2025 (AE) | sintética JRC | no | n.c. | sí (OPF AC) | n.c. | no | **sí** (generadores) | sí (generadores conectables) |
+| Fang et al. [15] | — | — | n.c. | n.c. | n.c. | no | n.c. | sí (VE antes y después del BESS) |
+| **Este trabajo** | CIGRE MV y la variante repartida (B3) | **2026–2050 con VAN (B6)** | **8760 h cronológicas** | **sí (sucesiva, Tabla S3)** | **sí** | **sí (€/MWh, €/MW·año)** | **sí (CNMC tipo 0, demanda)** | **sí (curvas B11)** |
+
+**Posicionamiento (§1.3–1.4):**
+1. Martínez et al. 2024 llegan, en una red real española de 500 nudos, a la misma conclusión que B6: la batería de la distribuidora solo compensa con crecimiento bajo. Citarlo como confirmación independiente.
+2. Ziegler et al. 2024 son el antecedente más cercano de la flexibilidad frente al refuerzo con VAN. Su ahorro (15,68 % con flexibilidad a 10 €/kW·año) es del mismo orden que nuestro 21 %. Lo que aporta este trabajo frente a ellos:
+   - año cronológico con validación AC;
+   - acceso flexible regulado;
+   - curvas de capacidad remanente.
+3. De Santi et al. 2025, Romeo Monterde et al. 2025 y Verhagen et al. 2026 sirven de contexto regulatorio del acceso flexible, junto a la CNMC. El nuestro aplica el acceso flexible a **demanda** nueva, no a generación ni a baterías.
+
+**Texto propuesto (§1.3, nuevo párrafo):** «Recent work has started to place flexibility and storage inside distribution expansion planning. Ziegler et al. [Ziegler2024] let load-flexibility contracts compete with transformer and line investments in a multistage plan and report 15.7 % savings. Martínez et al. [Martinez2024] find, on a real 500-bus Spanish MV network, that DSO-owned batteries are cost-efficient only for low load growth. Mirjalili and Ma [Mirjalili2027] and Sun et al. [Sun2026] co-optimise wire and non-wire options with embedded operation or real-option valuation. Flexible connection agreements are being formalised for generators and storage [DeSanti2025, RomeoMonterde2025, Verhagen2026]. None of these studies combines a chronological, AC-validated year with a regulated flexible-access product for new demand and the remaining capacity it leaves (Table 1).»
