@@ -1,7 +1,9 @@
-# B13 (a24): perfiles REE y precio OMIE de 2024; FV con la irradiancia de 2025 (Euskalmet 2024 tiene 41 días sin dato).
+# B13 (a24): perfiles REE, precio OMIE e irradiancia Euskalmet de 2024 (reubicada en las posiciones horarias de 2025).
 hereda: sin_actuar_2030_anual
 scenario:
   name: sin_actuar_2030_anual_a24
 profiles:
   load: profiles/perfil_cargado_2024_anual.csv
   price: data/omie/precio_es_2024_perfil.csv
+pv:
+  irradiance_file: data/euskalmet/ghi_C03A_2024_horaria_utc_pos2025.csv

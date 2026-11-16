@@ -1,7 +1,7 @@
 """B13 (revisión EPSR): robustez frente al año de los datos y a la semilla del Monte Carlo del VE.
 
 Variantes (sufijo de comparacion: _anual_<tag>):
-  a24: perfiles REE 2024 (8760 h, sin el 29-02) y precio OMIE 2024; FV con la irradiancia de 2025
+  a24: perfiles REE 2024 (8760 h, sin el 29-02), precio OMIE 2024 e irradiancia Euskalmet 2024 (posiciones de 2025)
   s1, s2: recarga del VE con las semillas 1 y 2 (la del artículo es la 42); datos de 2025.
 
 Uso (raíz del repo):
@@ -23,10 +23,11 @@ from bess_research.config import load_scenario
 CFG = Path("config/scenarios")
 RED_BASE = "networks/cigre_mv"
 VARIANTES = {
-    "a24": ("perfiles REE y precio OMIE de 2024; FV con la irradiancia de 2025 (Euskalmet 2024 tiene 41 días sin dato)", {
+    "a24": ("perfiles REE, precio OMIE e irradiancia Euskalmet de 2024 (reubicada en las posiciones horarias de 2025)", {
         "profiles/perfil_2025_anual.csv": "profiles/perfil_2024_anual.csv",
         "profiles/perfil_cargado_2025_anual.csv": "profiles/perfil_cargado_2024_anual.csv",
-        "data/omie/precio_es_2025_perfil.csv": "data/omie/precio_es_2024_perfil.csv"}),
+        "data/omie/precio_es_2025_perfil.csv": "data/omie/precio_es_2024_perfil.csv",
+        "data/euskalmet/ghi_C03A_2025_horaria_utc.csv": "data/euskalmet/ghi_C03A_2024_horaria_utc_pos2025.csv"}),
     "s1": ("Monte Carlo del VE con la semilla 1 (datos de 2025)", {
         "profiles/perfil_cargado_2025_anual.csv": "profiles/perfil_cargado_2025_anual_s1.csv"}),
     "s2": ("Monte Carlo del VE con la semilla 2 (datos de 2025)", {
