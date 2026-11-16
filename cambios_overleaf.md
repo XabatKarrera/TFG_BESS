@@ -845,17 +845,17 @@ El IPC hace los ahorros estáticos mayores: −32,6 % en 2030 y −14,8 % en 205
 
 Se han leído los 8 artículos de la tabla (texto completo, sin la bibliografía). **Sustituye a la tabla del 13-11**, que salía solo de los resúmenes. Falta Fang et al. [15] (arXiv 2602.21567).
 - «no» = no aparece en el texto completo.
-- [VERIFICAR] = el texto no lo deja claro.
+- «no especificado» = el texto no lo dice (revisado el 16-11).
 - No se reproduce texto de los artículos.
 
 | Trabajo | Red | Horizonte | Resolución temporal | Flujo de cargas / validación | Pérdidas | Valor de la flexibilidad / precio | Acceso flexible | Capacidad remanente |
 |---|---|---|---|---|---|---|---|---|
 | Ziegler et al. 2024 (EPSR 228) | 96 nudos (estimación del tiempo para una de 2762) | multietapa, VAN | **instantáneas de punta** («peak-load planning») | **AC, Newton-Raphson con pandapower** | no | flexibilidad contratada a 10 €/kW·año → −15,68 % | no | no (la cita como objetivo de otros trabajos) |
-| Martínez et al. 2024 (JES 100) | real española de MT, 500 nudos | escenarios de crecimiento, años de aplazamiento | **día de punta** (perfiles horarios de 24 h) | flujo de cargas, tipo [VERIFICAR] | en la carga de la subestación, no valoradas [VERIFICAR] | fracción del coste de la batería recuperable por aplazamiento; batería a 40,6 €/kWh·año | no | no |
-| Mirjalili y Ma 2027 (EPSR 264) | 4 nudos e IEEE 123 | 20 años | operación horaria embebida [VERIFICAR nº de horas por año] | LinDistFlow (lineal) | aproximadas | refuerzo frente a no-cable (ESS, condensadores) | no | no |
-| Sun et al. 2026 (EPSR 259) | IEEE 33 y Garver 6 | multietapa estocástica (árbol de escenarios) | periodos de tiempo [VERIFICAR] | **DC** | no | valor de opción real | no (solo corte de demanda de VE) | no |
+| Martínez et al. 2024 (JES 100) | real española de MT, 500 nudos | escenarios de crecimiento, años de aplazamiento | **día de punta** (perfiles horarios de 24 h) | flujo de cargas con MATPOWER (no dice si AC; AC por defecto) | en la carga de la subestación, no valoradas | fracción del coste de la batería recuperable por aplazamiento; batería a 40,6 €/kWh·año | no | no |
+| Mirjalili y Ma 2027 (EPSR 264) | 4 nudos e IEEE 123 | 20 años | operación horaria embebida (nº de horas por año no especificado) | LinDistFlow (lineal) | aproximadas | refuerzo frente a no-cable (ESS, condensadores) | no | no |
+| Sun et al. 2026 (EPSR 259) | IEEE 33 y Garver 6 | multietapa estocástica (árbol de escenarios) | periodos de tiempo (número y duración no especificados) | **DC** | no | valor de opción real | no (solo corte de demanda de VE) | no |
 | Saldaña-González et al. 2026 (EPSR 252) | MT noruega, 124 nudos | escenarios de expansión de puntos de recarga | periodos horarios (perfiles de VE) | MISOCP (relajación cónica) | sí (resistivas, en el modelo) | no | no | parcial (capacidad de acogida para un mismo umbral de inversión) |
-| Jannati-Oskuee et al. 2024 (EPSR 229) | 138 nudos | multietapa, robusta | horas de operación por etapa | [VERIFICAR] (no aparece el modelo de flujo) | sí (coste de pérdidas) | no | no | no |
+| Jannati-Oskuee et al. 2024 (EPSR 229) | 138 nudos | multietapa, robusta | horas de operación por etapa | balance de potencias y límites de tensión (no nombra el modelo de flujo) | sí (coste de pérdidas) | no | no | no |
 | Jia et al. 2025 (EPSR 244) | IEEE 33 | no | escenarios | SOCP | sí (objetivo) | no | no | sí (capacidad de acogida de FV/eólica +13,87 % con controlador de flujo y DR) |
 | De Santi et al. 2025 (AE 396) | urbana sintética de 20 kV, de la base de DSO europeos | no | **10 días representativos** («yearly simulation») | **OPF AC** | no | no | **sí, para generadores** (ProRata y Technical Best) | sí (generadores conectables) |
 | **Este trabajo** | CIGRE MV y variante repartida (B3) | 2026–2050 con VAN (B6) | **8760 h cronológicas** | MILP linealizado + **validación AC iterativa** | **sí (valoradas a precio horario)** | **sí (precio techo en €/MWh y €/MW·año)** | **sí, para demanda (CNMC tipo 0)** | **sí (curvas B11)** |
