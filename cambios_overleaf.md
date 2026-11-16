@@ -1012,3 +1012,4 @@ Complementa la guía de cifras.
 
 **Opcional (§4.4, sensibilidades):**
 > Without the linearisation margin, the 2030 hybrid needs a 0.11 MW / 0.16 MWh battery and its cost falls to [PENDIENTE] k\euro{}/yr.
+
