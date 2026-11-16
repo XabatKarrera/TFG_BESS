@@ -665,11 +665,11 @@ La frase propuesta decía «some 55 times that of reinforcement». Con el refuer
 | B (%·h) | Refuerzo | Baterías (precio plano) | Híbrido |
 |---|---|---|---|
 | 0 | 137,3 | 255,7 | 92,5 |
-| 10 | 107,9 (L2-3 + T0-1) | [PENDIENTE] | [PENDIENTE] |
-| 25 | 62,8 (solo T0-1) | [PENDIENTE] | 62,8 (sin batería) |
-| 50 | 62,8 | [PENDIENTE] | 62,8 |
+| 10 | 107,9 (L2-3 + T0-1) | 219,0 (2,40 MW / 8,05 MWh) | 85,4 (0,15 MW / 0,20 MWh) |
+| 25 | 62,8 (solo T0-1) | 187,3 | 62,8 (sin batería) |
+| 50 | 62,8 | 153,7 | 62,8 |
 
-[PENDIENTE: el coste de las baterías y del híbrido con B10–B50 no sale de b14. Hay que sacarlo de los `summary.json`, que tienen el mismo diseño que antes y suben 3,63 k€/año por emplazamiento.]
+Baterías e híbrido: coste sin Δ pérdidas de `scripts/analisis/resumen_sensibilidades.py` (`results/sensibilidades/resumen.csv`) + Δ pérdidas de `results/revision/B14/perdidas_sensibilidades.csv`. Con B = 0 reproduce la Tabla 3. Sigue valiendo el aviso de B14: con B ≤ 10 el híbrido es lo más barato y con B ≥ 25 coincide con el refuerzo de T0-1.
 
 **Refuerzo en las sensibilidades** (k€/año: sin Δ pérdidas / Δ pérdidas / con Δ pérdidas):
 
