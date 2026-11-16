@@ -193,7 +193,7 @@ def precio_techo(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame,
           de flexibilidad y Q = MWh/año de reducción. La tasa del tercero no aplica (sin batería).
     2030: techo = C_ref − (red del híbrido con arbitraje + sus Δ pérdidas); coste neto del tercero =
           batería anualizada a la tasa r + O&M + degradación − ahorro por arbitraje; m_max = 1 − coste/techo.
-    Comprobación: sin IPC y con r = 6,58 % debe dar 33,3 / 46,9 €/MWh y ≈55,8 / 17,7 k€/año / 68 %.
+    Comprobación (€ de 2025, 16-11) con r = 6,58 %: 46,5 / 60,1 €/MWh y ≈75,5 / 21,4 k€/año / 71,7 %.
     """
     filas, msgs = [], []
     fs = [1.0] + ([ipc] if ipc else [])
@@ -226,12 +226,12 @@ def precio_techo(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame,
     b = t[(t.ipc == 1.0)]
     p50 = b[(b.anio == 2050)].set_index("perdidas").p_techo
     c30 = b[(b.anio == 2030) & (b.tasa_tercero == RATE_NET)].iloc[0]
-    for txt, mio, ref_v, tol in (("2050 p* con pérdidas", p50[True], 33.3, 0.06),
-                                 ("2050 p* sin pérdidas", p50[False], 46.9, 0.06),
-                                 ("2030 techo", c30.techo_keur, 55.8, 0.06),
-                                 ("2030 coste del tercero", c30.coste_tercero_keur, 17.7, 0.06),
-                                 ("2030 m máximo", c30.m_max_pct, 68.0, 0.6)):
-        msgs.append(f"{txt}: {mio} vs {ref_v} (resumen 05-11) → {'OK' if abs(mio - ref_v) <= tol else 'NO CUADRA'}")
+    for txt, mio, ref_v, tol in (("2050 p* con pérdidas", p50[True], 46.5, 0.06),
+                                 ("2050 p* sin pérdidas", p50[False], 60.1, 0.06),
+                                 ("2030 techo", c30.techo_keur, 75.5, 0.06),
+                                 ("2030 coste del tercero", c30.coste_tercero_keur, 21.4, 0.06),
+                                 ("2030 m máximo", c30.m_max_pct, 71.7, 0.6)):
+        msgs.append(f"{txt}: {mio} vs {ref_v} (referencia 16-11, € de 2025) → {'OK' if abs(mio - ref_v) <= tol else 'NO CUADRA'}")
     return t, msgs
 
 
@@ -301,7 +301,7 @@ def main() -> None:
     print("\n== B8: coste anual de red (k€/año)" + "  [€ de 2025]")
     print(t8.to_string(index=False))
 
-    print("\n== Comprobación del precio techo (frente al resumen del 05-11)")
+    print("\n== Comprobación del precio techo (€ de 2025, referencia 16-11)")
     tp, mp = precio_techo(costes, a.ipc)
     print("\n".join(mp))
     tp.to_csv(out / "precio_techo.csv", index=False)
@@ -309,7 +309,7 @@ def main() -> None:
     print("\n== B8: precio techo con IPC y tasa del tercero")
     print(tp.to_string(index=False))
     if any("NO CUADRA" in m for m in mp):
-        raise SystemExit("Precio techo: la reconstrucción no reproduce el resumen; revisar definiciones.")
+        raise SystemExit("Precio techo: la reconstrucción no reproduce la referencia del 16-11; revisar definiciones.")
 
     t15 = b15(costes, tp)
     out15 = R / "revision" / "B15"; out15.mkdir(parents=True, exist_ok=True)
