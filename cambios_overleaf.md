@@ -8,12 +8,12 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 |---|---|---|---|
 | B2 / R1-2 | Hecho: código correcto y comprobado; texto para la Fase 5 | `tests/test_objetivo_flex.py`; Ec. (1), §2.3, nomenclatura | 9b93f72 |
 | B1 / R1-1 / R3-2 | Hecho: mensaje cambiado (aprobado 09-11) y comprobado con el MILP | `energia_acumulada.py`, tests; `results/revision/B1/` | a6761d0 |
-| B3 / R2-1 / R3-5 | Pendiente (decisión: segunda red) | | |
+| B3 / R2-1 / R3-5 | Resultados de la red repartida listos; 2050: el híbrido con flexibilidad no resuelve (decisión pendiente con Txisko) | `scripts/revision/b3_*`; `results/comparacion_anual_rep/` | 1f425b6, 974d6b6 |
 | B4 / R2-2 | Hecho: N-1 (enlaces y acoplador) y justificación del 80 % con UNE 211435-2 | `scripts/revision/b4_n1.py`; `results/revision/B4/n1.csv` | (pendiente) |
 | B5 / R2-3 | Datos listos (tabla 2030 frente a B, con Δ pérdidas); texto para la Fase 5 | `results/revision/B14/` | a25679f |
 | B6 | Hecho: VAN 2026–2050 de 4 estrategias, año de aplazamiento y sensibilidades | `scripts/revision/b6_van.py`; `results/revision/B6/` | (pendiente) |
 | B7 / R1-3 / R3-4 | Hecho: (a) días representativos, (b) sin validación AC, (c) subconjuntos de refuerzo | `scripts/revision/b7*.py`; `results/revision/B7/` | f4fedda, 3d90f52, 51dfd3e |
-| B8 | Tasa del tercero hecha; IPC pendiente del factor del INE | `scripts/revision/b14_b8_costes.py`; `results/revision/B8/` | a25679f |
+| B8 | Hecho: tasa del tercero e IPC en el código (1,281; todos los costes en € de 2025, ver sección IPC) | `config.apply_price_index`; `scripts/revision/ipc_*`; `results/revision/B8/` | 6294c10, 974d6b6, 340557a |
 | B9 / R3-1 / R3-3 / R3-6 | Referencias verificadas en Scopus (11, de ellas 6 de EPSR); tabla rellenada con los resúmenes | `referencias_b9.bib` | (pendiente) |
 | B10 / R2-4 / R2-5 | Pendiente | | |
 | B11 / R3-5 | Hecho: curvas firme y flexible en los nudos 5 y 10 (2030), con pérdidas; figura del suplementario | `scripts/revision/b11_*.py`; `results/revision/B11/curvas.png` | (pendiente) |
@@ -620,3 +620,194 @@ No se reproducen las tablas; solo se citan esos dos valores con su referencia.
 **Texto propuesto (§2.2, sustituye la cita de IEC 60076-7 para los cables):** «For lines, the 80 % limit is applied to the catalogue rating of each cable. UNE 211435-2 tabulates continuous ratings for a single circuit under reference installation conditions and requires them to be multiplied by correction factors for the actual installation. Two circuits sharing a trench, as usual at the exit of a primary substation, already reduce the rating to about 0.76–0.90 of the tabulated value (Table A.6), and drier soil reduces it further (Table A.4). The 80 % limit is therefore a planning allowance for these derating factors. For transformers, the limit follows the loading guide IEC 60076-7.»
 
 Referencia nueva para `referencias.bib`: `@misc{UNE211435_2, title = {UNE 211435-2:2021. Guía para la elección de cables eléctricos para circuitos de distribución de energía eléctrica. Parte 2: Cables de tensión asignada superior a 0,6/1 kV}, author = {{UNE}}, year = {2021}, note = {Versión corregida, noviembre 2021}}`.
+
+### IPC — todos los costes en euros de 2025 (16-11-2026)
+
+**Esta sección sustituye a las cifras de coste de las entradas anteriores** (B1, B5/B14, B6, B7b, B7c, B8, B9, B11, B12, B15, Tabla 3 y Tabla 5). Las entradas anteriores quedan como histórico del método; en la Fase 5 valen las cifras de aquí.
+
+**Qué se hizo** (commits 6294c10, 31c9259, 974d6b6 y 340557a):
+- **Factor:** 1,281, IPC general del INE de diciembre de 2015 a diciembre de 2025 [REF: INE, serie del IPC general; añadir a `referencias.bib`].
+- **A qué se aplica** (`reinforcement.price_index` en `defaults.yaml`; se aplica una sola vez, en `config.load_scenario`):
+  - los precios de la Orden IET/2660/2015 de líneas, transformadores y posiciones de AT y MT;
+  - también el coste fijo de cada emplazamiento de batería, que es la posición de MT TI-102V: pasa de 98 014 a 125 556 €.
+- **A qué no se aplica:** la energía y la potencia de la batería (BNEF 2025), la flexibilidad (25 €/MWh) y los precios OMIE de 2025, que ya están en euros de 2025.
+- **MILP:** se repitieron los 43 casos con al menos una batería instalada.
+  - 42 dan el mismo diseño, y el objetivo sube exactamente 3,63 k€/año por emplazamiento: 27 542 € × (FRC a 15 años, 0,1069, + O&M, 0,025).
+  - Solo cambia `baterias_2030_anual_sin_margen` (B7b).
+  - Los casos sin batería no cambian, porque un coste que solo se paga si y = 1 no altera un óptimo con y = 0.
+- **Repotenciación:** se elige el cable o transformador normalizado más pequeño que cumple el límite, y esa elección no depende del precio. Por eso los `acciones.csv` se reescalaron en lugar de repetirse.
+  - Comprobación: repotenciando `sin_actuar_2030_anual` sale la misma red, con una diferencia de ≤ 0,01 €.
+- **Fallo corregido en B7c:** el coste del plan conocido estaba fijo en euros de 2015 (`MEJOR`). Ahora se lee de `costes.csv`.
+- `coherencia.py`: 37 de 37 cifras en OK con los valores nuevos.
+
+**Texto propuesto (§2.6 o nota de la Tabla 3):** «All costs are in 2025 euros. The unit costs of Orden IET/2660/2015 for lines, transformers and substation bays, including the MV bay that sets the fixed cost of each battery site, are updated from 2015 with the Spanish consumer price index from December 2015 to December 2025 (factor 1.281) [REF: INE]. Battery, flexibility and market prices are already 2025 values.» En la Fase 5, buscar en `main.tex` «conservative» y «2015» junto a los costes de red, y quitarlos.
+
+#### Tabla 3 (k€/año, € de 2025, con Δ pérdidas)
+
+| Año | Alternativa | Coste | Notas |
+|---|---|---|---|
+| 2030 | Refuerzo (L1-2, L2-3, T0-1 a 31,5 MVA) | 137,3 | |
+| 2030 | Baterías, precio plano (nudo 10: 2,9 MW / 9,5 MWh) | 255,7 | |
+| 2030 | Baterías con arbitraje (nudos 1 y 5) | 357,0 | 115,5 netos de arbitraje |
+| 2030 | Híbrido (T0-1 + 0,24 MW / 0,48 MWh) | **92,5** | −32,6 % frente al refuerzo (antes −27,8 %) |
+| 2030 | Híbrido con arbitraje | 96,8 | 83,2 netos |
+| 2050 | Refuerzo (L1-2, L2-3, L3-8, T0-1 y T0-12 a 50 MVA) | 254,9 | |
+| 2050 | Baterías / híbrido con baterías | n.f. | `costes.csv`: 9243,7 / 8994,3 (antes 8,9 M€; ahora ≈ 9,0 M€) |
+| 2050 | Híbrido con flexibilidad (trafos + 1758 MWh/año) | **217,2** | −14,8 % frente al refuerzo (antes −7,8 %) |
+| 2050 | Híbrido con desplazamiento del VE | 219,4 | |
+
+#### B1 (§4.2): cambia la comparación
+
+La frase propuesta decía «some 55 times that of reinforcement». Con el refuerzo de 2050 a 254,9 k€/año sale **unas 41 veces** (10,4 M€/año ÷ 254,9 k€/año). En el coste de la batería grande, 98 k€/emplazamiento pasan a 126 k€; la inversión de 78,7–80,2 M€ apenas cambia. [Hay que confirmar la frase de B1 al redactarla: el coste de 10,4–10,6 M€/año se estimó fuera del código.]
+
+#### B5 / B14 (§4.4)
+
+| B (%·h) | Refuerzo | Baterías (precio plano) | Híbrido |
+|---|---|---|---|
+| 0 | 137,3 | 255,7 | 92,5 |
+| 10 | 107,9 (L2-3 + T0-1) | [PENDIENTE] | [PENDIENTE] |
+| 25 | 62,8 (solo T0-1) | [PENDIENTE] | 62,8 (sin batería) |
+| 50 | 62,8 | [PENDIENTE] | 62,8 |
+
+[PENDIENTE: el coste de las baterías y del híbrido con B10–B50 no sale de b14. Hay que sacarlo de los `summary.json`, que tienen el mismo diseño que antes y suben 3,63 k€/año por emplazamiento.]
+
+**Refuerzo en las sensibilidades** (k€/año: sin Δ pérdidas / Δ pérdidas / con Δ pérdidas):
+
+| Caso | Sin Δ pérdidas | Δ pérdidas | Con Δ pérdidas |
+|---|---|---|---|
+| 2030, FV de terceros 3 MW | 153,6 | −15,2 | 138,4 |
+| 2030, VE 100 % libre | 217,6 | −18,1 | 199,5 |
+| 2050, base (B = 0 y 10) | 308,9 | −54,0 | 254,9 |
+| 2050, B = 25 y 50 | 272,5 | −50,8 | 221,7 |
+| 2050, C/I +60 % (ci160) | 318,9 | −77,7 | 241,2 |
+| 2050, FV de terceros 9 MW | 318,9 | −64,3 | 254,6 |
+
+El aviso 2 se mantiene: con +60 % de C/I, el refuerzo sale más barato que en el caso base (241,2 frente a 254,9) porque reduce más pérdidas.
+
+#### B6 — VAN 2026–2050 (k€ de 2026, € de 2025)
+
+| Estrategia | VAN | Anualidad (k€/año) | Calendario |
+|---|---|---|---|
+| (a) Reforzar ya a 2050 | 3663,5 | 302,6 | todo en 2026 |
+| (b) Por etapas | 2758,7 | 227,8 | igual que antes |
+| (c) Híbrido con batería y luego refuerzo | 2860,8 | 236,3 | batería de 0,41 MW / 1,18 MWh en 2029; líneas en **2033** (antes 2030) |
+| (d) Híbrido con flexibilidad (25 €/MWh) | **2120,9** | 175,2 | líneas en 2050; flexibilidad de 2,3 MWh en 2030 y de 1671,5 MWh como máximo |
+
+- **Reforzar por etapas** ahorra 904,8 k€ (−24,7 %) frente a reforzar ya.
+- **(c) frente a (b):** +102,1 k€ (+3,7 %). El año de refuerzo de (c) apenas importa: entre 2030 y 2034 el VAN varía menos de un 0,4 % (2860,8–2872,4).
+- **(d) frente a (b):** −637,8 k€ (−23,1 %; antes −439, −21 %).
+- **Sensibilidades** frente a (b):
+  - flexibilidad a 25, 50, 75, 100 y 150 €/MWh: −637,8, −583,3, −546,3, −520,4 y −484,3 k€; el año de refuerzo de las líneas pasa de 2050 a 2044;
+  - batería recuperada: −74,7 k€ (antes −40), con las líneas en 2032.
+- **El mensaje no cambia, y el IPC lo refuerza.** La batería aplaza el refuerzo unos años, pero su VAN es peor que el del refuerzo por etapas. La flexibilidad es la herramienta de aplazamiento más barata.
+
+**Texto propuesto (sustituye al de B6):** «Over 2026–2050, reinforcing everything now to the 2050 size costs 3.66 M€ in present value, against 2.76 M€ for reinforcement in stages, so deferral alone is worth about 25 %. A storage-based hybrid defers the feeder reinforcement by about four years, because the lines exceed 80 % from 2029 and keep growing; its present value (2.86 M€) is still no better than staged reinforcement. Contracting demand flexibility for the lines is the cheapest way to defer: at 25 €/MWh it postpones the line works to 2050 and saves 0.64 M€ (23 %), and it still saves 0.48 M€ at 150 €/MWh, because the overloads it must cover in the early years last only a few hours.»
+
+#### B7(b) — sin margen
+
+La iteración 1 no cambia (arbitraje: 82,9 %, 1483 violaciones, nudo 8; plano: 82,0 %, 26). Cambia la fila final del arbitraje 2030:
+- **Antes:** oscilaba entre los nudos 1 y 8; la mejor iteración tenía 2 emplazamientos, 80,7 % y 62 violaciones.
+- **Ahora:** no converge en 8 iteraciones; la mejor tiene **1 emplazamiento (nudo 3, 2,11 MW / 6,58 MWh), 81,6 % y 238 violaciones**.
+
+El mensaje se mantiene, y es incluso más claro: sin margen, la re-linealización no da un plan factible.
+
+#### B7(c) — subconjuntos
+
+| Año | Alternativa más cercana | Cota | Plan | Margen |
+|---|---|---|---|---|
+| 2030 | L1-2 + T0-1 | 114,5 | 92,5 | +23,8 % (antes +19,1 %) |
+| 2050 | L3-8 + T0-1 + T0-12 | 227,7 | 217,2 | +4,8 % (antes +2,1 %, con «todo salvo L3-8») |
+
+- **2030:** sin reforzar T0-1, el alivio con batería cuesta al menos 170,0 k€/año. Los subconjuntos L2-3 + T0-1 y «todo» se descartan en la criba, con cotas de 94,3 y 107,6.
+- **2050:** 23 de los 32 subconjuntos son infactibles; el resultado no depende del precio. Los otros 7 están dominados (+4,8 % a +19,1 %). «Todo salvo L3-8» queda en 240,5 (+10,7 %).
+- **Se retira el aviso 1** («margen pequeño, del 2 %»).
+
+**Texto propuesto (sustituye al de B7c):** «Enumerating all 2^n reinforcement subsets confirms that the sequential hybrid is the least-cost combination. In 2030 every subset without transformer 0-1 needs at least 170 k€/yr of storage, and the cheapest subset that includes it besides the hybrid (line 1-2 and transformer 0-1) costs at least 114.5 k€/yr, 24 % more than the hybrid (92.5 k€/yr). In 2050, 23 of the 32 subsets are infeasible with the available flexibility; the closest alternative, reinforcing line 3-8 together with both transformers, costs at least 227.7 k€/yr, 4.8 % more than the hybrid (217.2 k€/yr).»
+
+#### B8 — tasa del tercero y precio techo
+
+| Alternativa (k€/año) | 6,58 % | 8 % | 10 % |
+|---|---|---|---|
+| 2030, refuerzo | 137,3 | 137,3 | 137,3 |
+| 2030, baterías (precio plano) | 255,7 | 274,8 | 302,9 |
+| 2030, baterías (arbitraje) | 357,0 | 377,1 | 406,8 |
+| 2030, híbrido | 92,5 | 94,7 | 98,0 |
+| 2050, refuerzo | 254,9 | 254,9 | 254,9 |
+| 2050, flexibilidad + trafos | 217,2 | 217,2 | 217,2 |
+
+- **2050:** p\* = (254,91 − 173,26) / 1758 = **46,5 €/MWh** con pérdidas (antes 33,3) y 60,1 sin ellas (antes 46,9).
+- **2030:** techo de **75,5 k€/año** (antes 55,8). Coste del tercero 21,4 / 23,6 / 26,9 k€/año; m máx. **71,7 / 68,7 / 64,4 %**.
+
+**Texto propuesto (sustituye al de B8):** «With a third-party discount rate of 8–10 % instead of 6.58 %, the provider's net cost rises from 21.4 to 23.6–26.9 k€/yr and the maximum margin falls from 72 % to 64–69 %; the 2030 business case remains positive.»
+
+#### B15 — unidades y factor de captura
+
+| Año | k€/año | €/MW·año | €/MWh |
+|---|---|---|---|
+| 2030 (0,236 MW; 158,3 MWh descargados) | 75,5 | 319 746 (≈ 320 €/kW·año) | 476,7 (por MWh descargado) |
+| 2050 (pico de 2,635 MW; 1758 MWh) | 81,7 | 30 989 | 46,5 (por MWh reducido) |
+
+| Captura | Tercero al 6,58 %: coste / m máx. | Tercero al 10 %: coste / m máx. | Baterías con arbitraje, neto (k€/año) |
+|---|---|---|---|
+| 100 % | 21,4 / 71,7 % | 26,9 / 64,4 % | 115,5 |
+| 85 % | 23,4 / 69,0 % | 28,9 / 61,7 % | 151,8 |
+| 70 % | 25,4 / 66,3 % | 31,0 / 59,0 % | 188,0 |
+
+- **Aviso 1:** en el peor caso, m máx. = 59 % (antes 52 %).
+- **Aviso 2 (cambia):** con previsión perfecta, la batería sola con arbitraje (115,5) es **más barata que el refuerzo (137,3)**; antes era más cara (108,3 frente a 103,6).
+  - Deja de serlo si captura menos de un **91 %** del arbitraje. Cálculo: ingreso de 241,5 k€/año con captura del 100 %, el coste es lineal en la captura, y (357,0 − 137,3) / 241,5 = 0,91.
+  - Con captura del 85 % cuesta 151,8.
+  - §4.2 no puede decir que el arbitraje sea lo que la hace competitiva sin dar este umbral.
+
+**Texto propuesto (sustituye al de B15):** «The 2030 ceiling of 75.5 k€/yr corresponds to about 320 €/kW·yr of storage, or 477 €/MWh discharged; in 2050 it is 46.5 €/MWh of demand reduction (31.0 k€/MW·yr). Assuming that the arbitrage captures only 70–85 % of the perfect-foresight revenue, the third party's net cost rises to 23.4–25.4 k€/yr (28.9–31.0 k€/yr at a 10 % discount rate), so the maximum margin stays above 59 %. Stand-alone storage with arbitrage would cost 115.5 k€/yr with perfect foresight, below reinforcement (137.3 k€/yr), but only while it captures more than about 91 % of that revenue; at 85 % it costs 151.8 k€/yr.»
+
+#### B11 y Tabla 5 — curvas de conexión (2030)
+
+**Acceso flexible (k€/año):**
+
+| MW | Nudo 5, híbrido | Nudo 5, refuerzo | Nudo 10, híbrido | Nudo 10, refuerzo |
+|---|---|---|---|---|
+| 0 | 92,5 | 137,3 | 92,5 | 137,3 |
+| 0,25 | **97,8** | 139,2 | **98,0** | 139,4 |
+| 0,50 | **101,5** | 141,3 | **102,0** | 141,8 |
+| 0,75 | **106,0** | 143,6 | **107,0** | 144,5 |
+| 1,00 | 162,6 | **146,3** | 165,4 | **147,5** |
+| 1,25 | 226,5 | **149,1** | 229,8 | **150,8** |
+| 1,50 | 354,4 | **152,3** | 365,6 (n.f.) | **154,5** |
+| 1,75 | 1057,9 (n.f.) | **155,7** | 1123,3 (n.f.) | **158,5** |
+| 2,00 | 1141,5 (n.f.) | **159,4** | 1145,9 (n.f.) | **162,9** |
+
+**Acceso firme (k€/año):**
+
+| MW | Nudo 5, híbrido | Nudo 5, refuerzo | Nudo 10, híbrido | Nudo 10, refuerzo |
+|---|---|---|---|---|
+| 0,25 | **126,3** | 141,4 | **127,0** | 141,9 |
+| 0,50 | 173,1 | **145,9** | 174,6 | **147,0** |
+| 0,75 | 260,9 | **151,0** | 265,0 | **152,8** |
+
+- **Cambia el corte firme.** El híbrido gana ahora a 0,25 MW (antes empataba) y pierde a 0,5 MW. El corte queda **entre 0,25 y 0,5 MW**. El flexible sigue **entre 0,75 y 1,0 MW**.
+  - Interpolando linealmente, ≈ 0,34 y ≈ 0,92 MW, es decir, unas 2,7 veces. Es una interpolación, porque la batería crece a saltos; en el texto conviene dar los intervalos.
+- **Tabla 5:** 1 MW flexible en el nudo 10 = **165,4 k€/año** (antes 147,7, y 130,7 en el manuscrito), con la misma batería de 0,70 MW / 2,81 MWh.
+- No cambia que el refuerzo conecta hasta 2 MW sin obras nuevas; su coste extra (+1,9 a +25,6 k€/año) son las pérdidas del cliente.
+
+**Texto propuesto (§4.3, sustituye a los de B11):** «Fig. S8 extends the hidden-capacity analysis to buses 5 and 10 in 0.25 MW steps, with the hybrid re-optimised for each new customer and the losses it causes included. Under flexible access, the hybrid remains cheaper than reinforcement up to 0.75 MW (+5 to +14 k€/yr, with essentially the same battery). From 1 MW the battery must grow to 0.7–2.6 MW and reinforcement becomes cheaper (146–155 k€/yr against 163–366 k€/yr); from 1.5–1.75 MW the hybrid is no longer feasible within the storage limits. Reinforcement, by contrast, connects up to 2 MW with no further works. With firm access the hybrid is cheaper only up to between 0.25 and 0.5 MW, because every firm megawatt must be covered by storage at all hours; flexible access (CNMC type 0, pattern 0.1) raises this threshold to between 0.75 and 1.0 MW, roughly a threefold increase. The hybrid therefore buys the cheapest plan today at the price of most of the spare capacity that reinforcement would leave.»
+
+#### B9 (posicionamiento) y B12 (nota de la Tabla 3)
+
+- **B9, punto 2:** «del mismo orden que nuestro 21 %» → «… que nuestro 23 %» (B6, (d) frente a (b)).
+- **B12, aviso 1:** los costes que `costes.csv` asigna a los casos n.f. de 2050 son ahora 9,2 y 9,0 M€/año. Siguen sin publicarse («n.f.»).
+
+#### B3 — segunda red (CIGRE MV repartida), resultados (16-11-2026)
+
+`comparacion --sufijo _anual_rep`, en euros de 2025:
+- **2030:** los mismos costes que en la red original. Refuerzo 137,3; baterías planas 255,7; con arbitraje 357,0; híbrido 92,5 k€/año.
+  - Son las mismas actuaciones y los mismos diseños, y también la misma Δ pérdidas (−16,3 k€/año), aunque las pérdidas absolutas son mayores (1155 frente a 370 MWh/año con refuerzo).
+  - El reparto solo cambia el alimentador 2 (α1 = 0, α12 = 0,254).
+- **2050:**
+  - **Refuerzo:** 246,5 k€/año. Añade las líneas 12-13 y 13-14, que pasan a 400 mm². La inversión es de 4,82 M€ y la Δ pérdidas de −181,6 k€/año.
+  - **Híbrido con flexibilidad:** 215,7 k€/año, pero **no resuelve**. Las líneas 12-13 y 13-14 llegan al 156,7 % y al 147,4 %, con 2209 y 1955 h por encima del 80 %. La flexibilidad del escenario solo alivia el alimentador 1.
+- **DECISIÓN PENDIENTE (con Txisko):** presentarlo tal cual (en la segunda red, el híbrido necesita además reforzar 12-13 y 13-14, o flexibilidad en el alimentador 2) o lanzar esa variante (MILP nuevo). No hay texto en inglés hasta decidirlo.
+
+#### Mensaje del artículo (para hablarlo con Txisko)
+
+El IPC hace los ahorros estáticos mayores: −32,6 % en 2030 y −14,8 % en 2050. También refuerza el aplazamiento con flexibilidad (−23 % de VAN). Pero en 2030 la batería con arbitraje y previsión perfecta pasa a ser más barata que el refuerzo, y en la red repartida de 2050 la flexibilidad del alimentador 1 no basta. B6 y B11 ya cambiaban el titular, y esto también entra en esa conversación.
