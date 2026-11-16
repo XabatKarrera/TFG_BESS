@@ -39,6 +39,8 @@ def build_network(scenario: dict) -> pp.pandapowerNet:
     add_new_pv(net, (scenario.get("pv") or {}).get("new_total_mw", 0.0))
     if scenario.get("ev"):
         add_ev_loads(net, scenario["ev"], build_profiles(scenario), scenario["time"]["timestep_hours"])
+    if scenario.get("heat_pump"):   # la función valida la cuota (< 0 es error, 0 no añade nada)
+        add_heat_pump_loads(net, scenario["heat_pump"], build_profiles(scenario), scenario["time"]["timestep_hours"])
     if scenario.get("nueva_demanda"):
         add_nueva_demanda(net, scenario["nueva_demanda"])
     add_tap_controllers(net, scenario.get("oltc") or {})
@@ -215,6 +217,53 @@ def add_ev_loads(net: pp.pandapowerNet, ev: dict, profiles: pd.DataFrame,
             net.load.loc[idx, "q_ref_mvar"] = 0.0
         rows.append({"tipo": typ, "energia_mwh_dia": e_ev * f, "p_max_mw": p_peak})
     return pd.DataFrame(rows)
+
+
+def add_heat_pump_loads(net: pp.pandapowerNet, hp: dict, profiles: pd.DataFrame,
+                        timestep_hours: float) -> pd.DataFrame:
+    """Cargas de bombas de calor residenciales (B10). Devuelve un resumen.
+
+    ``heat_pump`` del escenario:
+
+    - ``energy_share_residential``: consumo eléctrico anual de las bombas de calor / energía
+      residencial anual (con las cargas residenciales ya crecidas y su perfil). Es la misma
+      definición que la del VE; la penetración (% de viviendas) se traduce a esta cuota fuera.
+    - ``profile`` / ``column``: perfil horario normalizado a máximo 1 (por defecto When2Heat ES 2015,
+      scripts/datos/when2heat_bomba_calor.py).
+    - ``residential_category`` (opcional): categoría de load.csv donde se ubican.
+
+    Se reparten entre los nudos en proporción a su carga residencial. ``p_ref_mw`` = energía /
+    suma del perfil. cos phi = 1 (como el VE).
+    """
+    res_cat = hp.get("residential_category", "residencial")
+    try:
+        share = float(hp.get("energy_share_residential"))
+    except (TypeError, ValueError):
+        raise ValueError(f"heat_pump.energy_share_residential debe ser un número "
+                         f"(valor: {hp.get('energy_share_residential')!r})")
+    if share < 0:
+        raise ValueError(f"heat_pump.energy_share_residential debe ser >= 0 (valor: {share})")
+    if share == 0:
+        return pd.DataFrame()
+    base = net.load.copy()
+    cats = base.categoria.astype(str).str.strip()
+    if not (cats == res_cat).any():
+        raise ValueError(f"heat_pump: no hay cargas de la categoría '{res_cat}'")
+    for col in (f"load_{res_cat}", "load_bomba_calor"):
+        if col not in profiles.columns:
+            raise ValueError(f"heat_pump: falta la columna de perfil '{col}'")
+    host = base[cats == res_cat]
+    e_res = host.p_ref_mw.sum() * profiles[f"load_{res_cat}"].sum() * timestep_hours
+    e_hp = share * e_res
+    p_peak = e_hp / (profiles["load_bomba_calor"].sum() * timestep_hours)
+    weights = host.groupby("bus").p_ref_mw.sum()
+    weights = weights[weights > 0] / weights[weights > 0].sum()
+    for bus, w in weights.items():
+        idx = pp.create_load(net, bus=int(bus), p_mw=0.0, q_mvar=0.0, name=f"bomba_calor_{bus}")
+        net.load.loc[idx, "categoria"] = "bomba_calor"
+        net.load.loc[idx, "p_ref_mw"] = p_peak * w
+        net.load.loc[idx, "q_ref_mvar"] = 0.0
+    return pd.DataFrame([{"tipo": "bomba_calor", "energia_mwh": e_hp, "p_max_mw": p_peak}])
 
 
 def apply_demand_growth(net: pp.pandapowerNet, growth: dict) -> None:
@@ -435,6 +484,14 @@ def build_profiles(scenario: dict) -> pd.DataFrame:
     data["pv_factor"] = np.clip(pv_factor, 0.0, 1.0)
     data.update({f"sgen_{k}": v for k, v in generation.items()})
     data["price_eur_mwh"] = price
+    hp = scenario.get("heat_pump") or {}
+    if float(hp.get("energy_share_residential") or 0) > 0:
+        perfil = hp.get("profile", "profiles/bomba_calor_es_2015.csv")
+        col = hp.get("column", "bomba_calor")
+        tabla = read_profile_table(perfil, n, dt, min_value=0.0)
+        if col not in tabla:
+            raise ValueError(f"heat_pump: {perfil} no tiene la columna '{col}' (tiene {sorted(tabla)})")
+        data["load_bomba_calor"] = tabla[col]
     nd = scenario.get("nueva_demanda")
     if nd:
         data["load_nueva_firme"] = np.ones(n)

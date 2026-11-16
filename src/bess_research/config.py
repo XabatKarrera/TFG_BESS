@@ -39,6 +39,7 @@ SCENARIO_ONLY_KEYS: dict[str, set[str] | None] = {
     "time": {"date"},
     "pv": {"buses", "new_total_mw"},
     "ev": None,                 # recarga de vehículo eléctrico (escenarios futuros)
+    "heat_pump": None,          # bombas de calor residenciales (B10)
     "nueva_demanda": None,      # cliente nuevo con acceso firme o flexible (capacidad de acogida)
     "battery": {"candidate_buses"},
 }
