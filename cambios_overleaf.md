@@ -1013,3 +1013,35 @@ Complementa la guía de cifras.
 **Opcional (§4.4, sensibilidades):**
 > Without the linearisation margin, the 2030 hybrid needs a 0.11 MW / 0.16 MWh battery and its cost falls to [PENDIENTE] k\euro{}/yr.
 
+
+
+### M2 — Frases de refuerzo que vienen del Artículo 2 (candidatas: antes de usarlas, comprobar las cifras con `results/articulo2/`)
+
+- **§4.2 o discusión, sobre la congestión de 2030:**
+> In 2030 the residual congestion after reinforcing transformer 0-1 lasts only six hours per year (winter weekday evenings), so the ceiling price of 75.5 k\euro{}/yr is worth about 216 \euro{} per kWh of service: flexibility is valued by the work it avoids, not by the energy it shifts.
+- **Sobre el apilamiento del arbitraje** (cifras del LP del Art. 2, con la batería de B):
+> Providing the network service costs the third party about 0.03 k\euro{}/yr of foregone arbitrage (0.15\% of its net cost), because congestion hours coincide with evening price peaks. Arbitrage alone, however, covers only 8.3 of the 29.6 k\euro{}/yr of capital and O\&M, so without the DSO payment the battery would not be built.
+- **Comprobación cruzada:** 8,3 k€/año = 13,56 de arbitraje − 5,22 de degradación (`costes.csv`, `baterias_hibrido_arbitraje`). Cuadra con el Artículo 1.
+
+### M3 — Sensibilidad al coste fijo del emplazamiento (aritmética sobre `costes.csv`, sin MILP)
+
+**Supuestos:**
+- Posición de MT de 125 556 € (€ de 2025) × (FRC15 0,1069 + O&M 0,025) = **16,56 k€/año por emplazamiento**.
+- Se resta (1 − f) × n.º de emplazamientos × 16,56 al coste anual, manteniendo el diseño fijo.
+- Con un coste fijo menor, el MILP podría elegir otro diseño, que solo podría salir más barato. Por eso las cifras de f < 1 son un límite superior del coste.
+- El refuerzo y el techo de 75,5 k€/año no cambian.
+
+| Plan 2030 (k€/año; frente al refuerzo 137,3) | f = 100 % | f = 50 % | f = 0 % |
+|---|---|---|---|
+| Híbrido (1 emplazamiento) | 92.5 (−33 %) | 84.2 (−39 %) | 75.9 (−45 %) |
+| Híbrido con arbitraje, neto | 83.2 (−39 %) | 74.9 (−45 %) | 66.7 (−51 %) |
+| Batería sola (1 emplazamiento) | 255.7 (+86 %) | 247.5 (+80 %) | 239.2 (+74 %) |
+| Batería con arbitraje, neto (2 emplazamientos) | 115.5 (−16 %) | 99.0 (−28 %) | 82.4 (−40 %) |
+
+**Lectura:**
+- El coste fijo del emplazamiento juega **en contra** de la flexibilidad. Suponer el 100 % es conservador y el orden entre alternativas no cambia.
+- Sí cambia el margen: si la batería se conectara a una posición que ya existe, el híbrido ahorraría un 45 %.
+- Lo que más se mueve es el arbitraje, porque usa 2 emplazamientos. Esto se suma a su dependencia del año de precios (B13).
+
+**Texto propuesto (§4.4):**
+> The fixed cost of the MV bay (126 k\euro{} per site, 16.6 k\euro{}/yr) is a large share of the cost of the small 2030 battery. Halving it, or removing it where an existing bay can be used, lowers the cost of the hybrid to 84.2 and 75.9 k\euro{}/yr (39\% and 45\% below reinforcement), so the base case is conservative for flexibility.
