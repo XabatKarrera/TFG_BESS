@@ -32,8 +32,20 @@ def it1(nombre: str, col: str):
     return pd.read_csv(f).iloc[0][col]
 
 
+def t3(anio: str, clave: str) -> float:
+    """Coste anual de red (k€/año, con Δ pérdidas) de la Tabla 3, de comparacion_anual/costes.csv."""
+    c = pd.read_csv(R / "comparacion_anual" / "costes.csv")
+    return float(c[(c.anio == f"{anio}_anual") & (c.clave == clave)].coste_anual_red_eur_anio.iloc[0]) / 1e3
+
+
 # (ID, descripción, función, valor en el texto, tolerancia)
 REGISTRO = [
+    ("T3", "2030 refuerzo (k€/año)", lambda: t3("2030", "refuerzo"), 137.3, 0.06),
+    ("T3", "2030 baterías precio plano", lambda: t3("2030", "baterias_plano"), 255.7, 0.06),
+    ("T3", "2030 baterías con arbitraje", lambda: t3("2030", "baterias"), 357.0, 0.06),
+    ("T3", "2030 híbrido", lambda: t3("2030", "baterias_hibrido"), 92.5, 0.06),
+    ("T3", "2050 refuerzo", lambda: t3("2050", "refuerzo"), 254.9, 0.06),
+    ("T3", "2050 flexibilidad + trafos", lambda: t3("2050", "flex_hibrido"), 217.2, 0.06),
     ("B14", "refuerzo 2030 B10 con Δ pérdidas (k€/año)", lambda: csv("B14/perdidas_sensibilidades.csv", caso="refuerzo_2030_anual_B10").coste_con_perdidas_keur, 107.9, 0.06),
     ("B14", "refuerzo 2030 B25 con Δ pérdidas", lambda: csv("B14/perdidas_sensibilidades.csv", caso="refuerzo_2030_anual_B25").coste_con_perdidas_keur, 62.8, 0.06),
     ("B14", "refuerzo 2050 B10 con Δ pérdidas", lambda: csv("B14/perdidas_sensibilidades.csv", caso="refuerzo_2050_anual_B10").coste_con_perdidas_keur, 254.9, 0.06),

@@ -2,7 +2,7 @@
 
 Coste para la red = trafos (anualidad + O&M de la repotenciación) + flexibilidad (precio × MWh reducidos)
 + baterías (anualidad + O&M). Sin Δ pérdidas: se compara con el refuerzo completo sin su ahorro de
-pérdidas (241 k€/año) y con él (187 k€/año, el de comparacion.py).
+pérdidas y con él (leídos de results/comparacion_anual/costes.csv).
 Uso: python scripts/analisis/resumen_flex.py
 """
 from bess_research.config import results_dir
@@ -40,4 +40,7 @@ for s in ESC:
                   "carga_max_%": max(a["max_line_loading_pct"], a["max_trafo_loading_pct"]),
                   "violaciones": a["loading_violations"]})
 print(pd.DataFrame(filas).to_string(index=False))
-print("\nReferencia: refuerzo completo 2050 = 241 k€/año (sin ahorro de pérdidas) / 187 k€/año (con él)")
+_c = pd.read_csv("results/comparacion_anual/costes.csv")
+_r = _c[(_c.anio == "2050_anual") & (_c.clave == "refuerzo")].iloc[0]
+print(f"\nReferencia: refuerzo completo 2050 = {(_r.coste_anual_red_eur_anio - _r.delta_perdidas_eur_anio) / 1e3:.1f} k€/año "
+      f"(sin ahorro de pérdidas) / {_r.coste_anual_red_eur_anio / 1e3:.1f} k€/año (con él), de comparacion_anual/costes.csv")
