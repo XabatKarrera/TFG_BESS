@@ -23,7 +23,7 @@ Criterio (09-11-2026): primero todo el código; `main.tex` no se toca hasta la F
 | B15 | Hecho: precio techo en €/MW·año y €/MWh; arbitraje con factor de captura | `scripts/revision/b14_b8_costes.py` (b15); `results/revision/B15/` | 4ec8abd |
 | B16 | Referencias y nomenclatura preparadas; Fig. 1 pendiente del fichero fuente | `referencias.bib`, nomenclatura, Ec. (4) | — |
 | R1-5 | Hecho: error de la Q fija cuantificado (≤ 0,42 pp en 16 h) | `scripts/revision/r1_5_reactiva.py`; `results/revision/R1-5/` | (pendiente) |
-| R1-6 | Pendiente | | |
+| R1-6 | Hecho: tiempos medidos en 40 casos anuales y texto de escalabilidad | `logs/ipc_lote.log` | (este commit) |
 
 ## Cambios de texto para la Fase 5
 
@@ -811,3 +811,32 @@ El mensaje se mantiene, y es incluso más claro: sin margen, la re-linealizació
 #### Mensaje del artículo (para hablarlo con Txisko)
 
 El IPC hace los ahorros estáticos mayores: −32,6 % en 2030 y −14,8 % en 2050. También refuerza el aplazamiento con flexibilidad (−23 % de VAN). Pero en 2030 la batería con arbitraje y previsión perfecta pasa a ser más barata que el refuerzo, y en la red repartida de 2050 la flexibilidad del alimentador 1 no basta. B6 y B11 ya cambiaban el titular, y esto también entra en esa conversación.
+
+### R1-6 — coste computacional y escalabilidad (16-11-2026)
+
+**Datos:** los 40 casos con batería del lote `ipc_lote.sh` (13/14-11), en `logs/ipc_lote.log`. El tiempo de cada caso es el que pasa entre su inicio y el del siguiente. Gurobi solo se usa en la comprobación cruzada final; el solver principal es HiGHS.
+
+**Máquina:** 13th Gen Intel(R) Core(TM) i9-13900H, 20 hilos, 30 GB de RAM. Python 3.13.15, Pyomo 6.10.1, HiGHS 1.15.1, Gurobi 13.0.3.
+
+**Tamaño del MILP anual** (CIGRE MV, 8760 h, 7 candidatos):
+- 849 794 restricciones, 727 108 variables y 7,9 millones de no nulos;
+- 7 binarias, una por emplazamiento candidato;
+- tras el presolve: unas 532–543 mil filas y unas 533 mil columnas;
+- son unas 97 restricciones y 83 variables por hora.
+
+**Tiempo total por caso** (linealización, MILP, comprobación con Gurobi y validación AC de 8760 h):
+
+| Iteraciones de re-linealización | Casos | Tiempo |
+|---|---|---|
+| 1 | 31 | mediana 12,4 min (10,8–16,1) |
+| 2 | 4 | 19,2–27,2 min |
+| 10 (oscilan, B12) | 2 | 85,8–94,0 min |
+| Días representativos (288 h) | 3 | 0,4–0,8 min |
+
+- **Gurobi**, en el modelo final: 98–122 s, 5–6 nodos de ramificación y gap del 0 %.
+- **Una validación AC de 8760 h** cuesta unos 42 s (dato medido en B14).
+- **Memoria:** todos los lotes corrieron con un límite de 20 GB sin quedarse sin memoria. El pico registrado fue de 11,5 GB, en B7b sin margen con 8 iteraciones.
+
+[PENDIENTE solo si el revisor pide el desglose por fases: `project_bess` no registra cuánto tardan la construcción del modelo, HiGHS y la validación AC. Habría que añadir `time.perf_counter()`.]
+
+**Texto propuesto (§2.4 o §5.4, y respuesta a R1-6):** «Each annual case is a MILP with about 0.85 million constraints, 0.73 million continuous variables and one binary per candidate site (seven here), built from the 8760-hour linearisation. On a workstation with a 13th Gen Intel(R) Core(TM) i9-13900H processor (20 threads) and 30 GB of RAM, a case that converges in one re-linearisation iteration takes about 12 min in total (10.8–16.1 min over 31 cases), including the full-year AC validation; two iterations take 19–27 min. The MILP itself is not the bottleneck, because the number of binaries is small: Gurobi 13 solves the final model in 98–122 s with 5–6 branch-and-bound nodes. The model size grows linearly with the number of hours, monitored elements and candidate sites, so larger feeders mainly increase the cost of building the model and of the AC validation. Representative days cut the run time to under a minute, but the resulting plans are not feasible over the full year (Section 4.x). Decomposition or rolling-horizon schemes for much larger networks are left for future work.»
