@@ -994,3 +994,21 @@ Complementa la guía de cifras.
 > Network losses matter for the value of flexibility. Including them lowers the ceiling price by 16--23\%, to 75.5 k\euro{}/yr for the 2030 battery service and 46.4 \euro{}/MWh for the 2050 demand reduction.
 
 **Conclusión 4 (línea 451)**: misma idea que el final del resumen (lose their advantage … except for a 0.5 MW flexible customer in 2050).
+
+
+### M1 — Tamaño de la batería del híbrido de 2030 y margen de linealización (respuesta a una pregunta previsible del revisor)
+
+**Hechos:**
+- **Medido con `scripts/revision/lin_vs_ac_2030.py`** (commit 23e89e7), en las 6 h con congestión de 2030 (14, 15, 16 y 20 de enero, a las 20–21 h):
+  - la restricción activa es la de la línea 2-3;
+  - lineal − AC = 0,05–0,09 puntos, y ≤ 0,14 en la línea 1-2, siempre del lado conservador.
+- **Con δ_e = 2,5 puntos** (escenario base, línea 183 del manuscrito), el límite lineal es del 77,5 %. La batería sale de 0,24 MW / 0,48 MWh y deja las líneas en el 77,4 % AC.
+- **Sin margen** (`results/2030/sensibilidades/baterias_hibrido_2030_anual_sin_margen`, ya calculado), la batería sale de **0,11 MW / 0,16 MWh**. Converge en 1 iteración, con un AC máximo del 79,999 % y 0 violaciones.
+- **Lectura:** en el híbrido de 2030 es el margen, no el error de linealización, lo que duplica la batería. El margen de 2,5 puntos se fijó por el error observado con baterías grandes (batería sola, del orden de 3 MW, ~2 puntos). Con 0,24 MW, el error es 30 veces menor.
+- **Coste:** sin margen, el híbrido bajaría ≈ 6–7 k€/año (≈ 86 k€/año, −37 % frente al refuerzo). [PENDIENTE: cifra exacta con `comparacion` o `costes`; es una estimación con 128 €/kWh, 75 €/kW, FRC15 + O&M.] El techo de 2030 (75,5 k€/año) no cambia.
+
+**Texto propuesto (línea 183, después de «The margin is applied identically to every alternative.»):**
+> The margin is conservative where the flexibility needed is small. In the 2030 hybrid plan the linear model overestimates the loading of the binding line by less than 0.15 points in the six congested hours, so the margin, not the linearisation error, sets the battery size: without it, the battery falls to 0.11 MW / 0.16 MWh and the AC loading peaks at 80.0\%. The margin was kept so that all plans are compared under the same criterion.
+
+**Opcional (§4.4, sensibilidades):**
+> Without the linearisation margin, the 2030 hybrid needs a 0.11 MW / 0.16 MWh battery and its cost falls to [PENDIENTE] k\euro{}/yr.
