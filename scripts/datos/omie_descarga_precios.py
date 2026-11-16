@@ -89,6 +89,8 @@ def agregar():
     idx = pd.date_range(f"{ANIO}-01-01", f"{ANIO + 1}-01-01", freq="1h", tz=TZ,
                         inclusive="left").tz_convert("UTC")
     horaria = horaria.reindex(idx)
+    local = idx.tz_convert(TZ)
+    horaria = horaria[~((local.month == 2) & (local.day == 29))]  # 8760 h también en bisiestos
     horaria.columns = ["price_eur_mwh", "n_periodos"]
     horaria["n_periodos"] = horaria["n_periodos"].fillna(0).astype(int)
     horaria.index.name = "timestamp_utc"
@@ -114,6 +116,15 @@ def agregar():
 
 
 if __name__ == "__main__":
-    if "--solo-agregar" not in sys.argv:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--anio", type=int, default=ANIO, help="año a descargar/agregar (por defecto 2025)")
+    ap.add_argument("--solo-agregar", action="store_true", help="no descarga; agrega los ficheros de data/omie/raw")
+    a = ap.parse_args()
+    ANIO = a.anio
+    RAW = Path(f"data/omie/raw/marginalpdbc_{ANIO}")
+    SALIDA = Path(f"data/omie/precio_es_{ANIO}_horario_utc.csv")
+    PERFIL = Path(f"data/omie/precio_es_{ANIO}_perfil.csv")
+    if not a.solo_agregar:
         descargar()
     agregar()

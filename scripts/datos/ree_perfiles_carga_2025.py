@@ -39,15 +39,21 @@ TZ = "Europe/Madrid"
 COLUMNAS = {"P2.0TD": "residencial", "P3.0TD": "comercial_industrial", "P3.0TDVE": "ve"}
 
 
-def leer_perfiles() -> pd.DataFrame:
+def sin_29_feb(idx: pd.DatetimeIndex) -> np.ndarray:
+    """Máscara que quita el 29 de febrero de los años bisiestos: el modelo trabaja con 8760 h."""
+    return ~((idx.month == 2) & (idx.day == 29))
+
+
+def leer_perfiles(anio: int = ANIO, entrada: Path | None = None) -> pd.DataFrame:
+    entrada = Path(entrada) if entrada else Path(f"data/ree/perfiles_finales_{anio}")
     ficheros = {}
-    for f in ENTRADA.glob(f"*PERFF_{ANIO}*.gz"):
-        m = re.search(rf"PERFF_{ANIO}(\d\d)", f.name)
+    for f in entrada.glob(f"*PERFF_{anio}*.gz"):
+        m = re.search(rf"PERFF_{anio}(\d\d)", f.name)
         if m:
             ficheros[int(m.group(1))] = f
     faltan = sorted(set(range(1, 13)) - set(ficheros))
     if faltan:
-        raise SystemExit(f"Faltan los meses {faltan} en {ENTRADA}")
+        raise SystemExit(f"Faltan los meses {faltan} en {entrada}")
     partes = []
     for mes in range(1, 13):
         texto = gzip.open(ficheros[mes]).read().decode("latin-1")
@@ -56,7 +62,7 @@ def leer_perfiles() -> pd.DataFrame:
         partes.append(d)
     df = pd.concat(partes, ignore_index=True)
 
-    idx = pd.date_range(f"{ANIO}-01-01", f"{ANIO + 1}-01-01", freq="1h", tz=TZ, inclusive="left")
+    idx = pd.date_range(f"{anio}-01-01", f"{anio + 1}-01-01", freq="1h", tz=TZ, inclusive="left")
     if len(df) != len(idx):
         raise SystemExit(f"Se esperaban {len(idx)} horas y hay {len(df)}")
     # Comprobación: la fecha de cada fila coincide con la fecha local de su hora
@@ -67,7 +73,7 @@ def leer_perfiles() -> pd.DataFrame:
     if not (fechas_ree.to_numpy() == fechas_idx.to_numpy()).all():
         raise SystemExit("Las fechas de los ficheros de REE no casan con el año local")
     df.index = idx
-    return df
+    return df[sin_29_feb(df.index)]
 
 
 def ajuste_datadis(serie: pd.Series, fichero: Path) -> pd.Series:
@@ -100,21 +106,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--con-ve", action="store_true", help="añade la columna 've' (P3.0TDVE)")
     ap.add_argument("--datadis", type=Path, help="CSV diario de Datadis para ajustar el residencial")
+    ap.add_argument("--anio", type=int, default=ANIO, help="año de los perfiles finales (data/ree/perfiles_finales_<año>)")
+    ap.add_argument("--salida", type=Path, help="por defecto profiles/perfil_<año>_anual.csv")
     args = ap.parse_args()
 
-    df = leer_perfiles()
+    df = leer_perfiles(args.anio)
     cols = ["P2.0TD", "P3.0TD"] + (["P3.0TDVE"] if args.con_ve else [])
     out = pd.DataFrame({COLUMNAS[c]: df[c].astype(float) for c in cols}, index=df.index)
     if args.datadis:
         out["residencial"] = ajuste_datadis(out["residencial"], args.datadis)
 
     out = out / out.max()
-    SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    salida = args.salida or Path(f"profiles/perfil_{args.anio}_anual.csv")
+    salida.parent.mkdir(parents=True, exist_ok=True)
     res = out.reset_index(drop=True)
     res.insert(0, "hour", np.arange(len(res)))
-    res.round(6).to_csv(SALIDA, index=False)
+    res.round(6).to_csv(salida, index=False)
 
-    print(f"Guardado {SALIDA} ({len(res)} horas)")
+    print(f"Guardado {salida} ({len(res)} horas)")
     for c in out.columns:
         punta = out[c].idxmax()
         print(f"  {c:21s} factor medio {out[c].mean():.3f} | punta {punta:%Y-%m-%d %H:%M} local")

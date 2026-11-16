@@ -16,6 +16,11 @@ hora LOCAL de cada paso: el 30-03 (23 h) salta la hora 2 y el 26-10 (25 h) la re
 La energía del VE la fija add_ev_loads sobre todo el horizonte (energy_share_residential
 x energía residencial del año), así que la forma solo reparte esa energía en el tiempo.
 """
+import sys as _sys
+if __name__ == "__main__" and "--forzar" not in _sys.argv:
+    _sys.exit("OBSOLETO: usa scripts/datos/ve_perfiles_anual.py. Este script sobrescribe "
+              "profiles/perfil_cargado_2025_anual.csv con formas diarias. Para ejecutarlo igualmente: --forzar")
+
 
 from pathlib import Path
 

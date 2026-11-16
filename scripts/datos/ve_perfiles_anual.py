@@ -55,6 +55,11 @@ USUARIOS = np.array([11_410, 6_504, 4_668, 830, 24])
 TIPOS = ("laborable", "sábado", "domingo/festivo")
 
 
+def dia_del_anio(idx: pd.DatetimeIndex) -> np.ndarray:
+    """Posición (0..364) del día local de cada hora. Coincide con dayofyear - 1 salvo en bisiestos sin el 29-02."""
+    return pd.factorize(idx.tz_localize(None).normalize())[0]
+
+
 def tipo_de_dia(fechas: pd.DatetimeIndex, festivos: set) -> np.ndarray:
     dow = fechas.dayofweek
     fest = np.array([d in festivos for d in fechas.date])
@@ -83,6 +88,7 @@ def sortear_sesiones(dft: pd.DataFrame, rng) -> pd.DataFrame:
     puntos = dft.groupby("mes").cpid.nunique()
     grupos = dft.groupby(["tipo", "mes"]).indices
     d25 = pd.date_range(f"{ANIO}-01-01", f"{ANIO}-12-31")
+    d25 = d25[~((d25.month == 2) & (d25.day == 29))]  # 365 días también en bisiestos
     tipos25 = tipo_de_dia(d25, set(holidays.ES(subdiv="PV", years=ANIO)))
     dia, fila = [], []
     for i, (t, m) in enumerate(zip(tipos25, d25.month)):
@@ -130,7 +136,7 @@ def columnas_hogar(s: pd.DataFrame, rng) -> dict:
 def trabajo_laborable(idx: pd.DatetimeIndex, tipos_dia: np.ndarray) -> np.ndarray:
     """Forma diaria de recarga en el trabajo (D7) en los días laborables; cero el resto."""
     forma = pd.read_csv(DIARIO).set_index("hour")["ve_trabajo"]
-    laborable = tipos_dia[idx.dayofyear - 1] == "laborable"
+    laborable = tipos_dia[dia_del_anio(idx)] == "laborable"
     return forma.reindex(idx.hour).to_numpy() * laborable
 
 
@@ -138,7 +144,7 @@ def p3tdve(idx: pd.DatetimeIndex) -> np.ndarray:
     spec = importlib.util.spec_from_file_location("ree", Path(__file__).with_name("ree_perfiles_carga_2025.py"))
     ree = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ree)
-    df = ree.leer_perfiles()
+    df = ree.leer_perfiles(ANIO)
     if not df.index.equals(idx):
         raise SystemExit("El índice horario de REE no coincide con el del año local")
     return df["P3.0TDVE"].astype(float).to_numpy()
@@ -146,7 +152,7 @@ def p3tdve(idx: pd.DatetimeIndex) -> np.ndarray:
 
 def resumen(out: pd.DataFrame, idx: pd.DatetimeIndex, tipos_dia: np.ndarray):
     hora, mes = idx.hour, idx.month
-    tipo = pd.Series(tipos_dia).reindex(idx.dayofyear - 1).to_numpy()
+    tipo = pd.Series(tipos_dia).reindex(dia_del_anio(idx)).to_numpy()
     print(f"{'columna':22s} {'00-08 h':>8s} {'17-22 h':>8s} {'inv/ver':>8s}  hora punta media (lab | sáb | dom)")
     for c in [c for c in out.columns if c.startswith("ve_")]:
         e = out[c].to_numpy()
@@ -159,17 +165,27 @@ def resumen(out: pd.DataFrame, idx: pd.DatetimeIndex, tipos_dia: np.ndarray):
 
 
 def main():
+    global ANIO
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--salida", type=Path, default=SALIDA)
+    ap.add_argument("--anio", type=int, default=ANIO, help="año del perfil de REE y del calendario (festivos)")
+    ap.add_argument("--semilla", type=int, default=SEMILLA, help="semilla del Monte Carlo de sesiones (42 = la del artículo)")
+    ap.add_argument("--entrada", type=Path, help="perfil anual de REE; por defecto profiles/perfil_<año>_anual.csv")
+    ap.add_argument("--salida", type=Path, help="por defecto profiles/perfil_cargado_<año>_anual[_s<semilla>].csv")
     ap.add_argument("--trabajo", choices=["laborable", "p3tdve"], default="laborable",
                     help="laborable: forma D7 solo en días laborables; p3tdve: perfil P3.0TDVE de REE")
     args = ap.parse_args()
+    ANIO = args.anio
+    entrada = args.entrada or Path(f"profiles/perfil_{ANIO}_anual.csv")
+    if args.salida is None:
+        args.salida = Path(f"profiles/perfil_cargado_{ANIO}_anual"
+                           + ("" if args.semilla == SEMILLA else f"_s{args.semilla}") + ".csv")
 
-    anual = pd.read_csv(ANUAL)[["hour", "residencial", "comercial_industrial"]]
+    anual = pd.read_csv(entrada)[["hour", "residencial", "comercial_industrial"]]
     idx = pd.date_range(f"{ANIO}-01-01", f"{ANIO + 1}-01-01", freq="1h", tz=TZ, inclusive="left")
+    idx = idx[~((idx.month == 2) & (idx.day == 29))]  # 8760 h también en bisiestos
     if len(idx) != len(anual):
-        raise SystemExit(f"{ANUAL}: {len(anual)} horas, se esperaban {len(idx)}")
-    rng = np.random.default_rng(SEMILLA)
+        raise SystemExit(f"{entrada}: {len(anual)} horas, se esperaban {len(idx)}")
+    rng = np.random.default_rng(args.semilla)
 
     dft = leer_dft()
     sesiones, tipos25 = sortear_sesiones(dft, rng)
@@ -177,7 +193,7 @@ def main():
           f"({len(sesiones) / N_VEHICULOS / 365:.2f} por vehículo y día, {sesiones.kwh.mean():.1f} kWh de media)")
     hogar = columnas_hogar(sesiones, rng)
 
-    reloj = (idx.dayofyear - 1) * 24 + idx.hour      # hora de reloj de cada paso (30-03 y 26-10)
+    reloj = dia_del_anio(idx) * 24 + idx.hour      # hora de reloj de cada paso (30-03 y 26-10)
     out = anual.copy()
     for c, serie in hogar.items():
         out[c] = serie[reloj]
