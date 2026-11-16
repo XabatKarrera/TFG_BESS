@@ -1045,3 +1045,45 @@ Complementa la guía de cifras.
 
 **Texto propuesto (§4.4):**
 > The fixed cost of the MV bay (126 k\euro{} per site, 16.6 k\euro{}/yr) is a large share of the cost of the small 2030 battery. Halving it, or removing it where an existing bay can be used, lowers the cost of the hybrid to 84.2 and 75.9 k\euro{}/yr (39\% and 45\% below reinforcement), so the base case is conservative for flexibility.
+
+
+### B13 — Robustez frente al año de datos y a la semilla del VE (€ de 2025)
+
+**Qué se ha hecho:**
+- `a24`: carga (REE), precio (OMIE) e irradiancia (Euskalmet) de 2024, con el 29-02 quitado y la irradiancia reubicada en las posiciones horarias de 2025.
+- `s1` y `s2`: perfiles del VE con las semillas Monte Carlo 1 y 2; el artículo usa la 42.
+- Para cada variante: repotenciación + 4 MILP + `comparacion --sufijo _anual_<tag>`.
+- Lote `scripts/revision/b13_lote.sh`, 0 fallos, terminado el 16-11 a las 18:00.
+- Resultados en `results/comparacion_anual_{a24,s1,s2}/costes.csv`.
+
+**Resultados (k€/año):**
+
+| Alternativa | Base 2025 (semilla 42) | a24 | s1 | s2 |
+|---|---|---|---|---|
+| 2030 refuerzo | 137.3 | 139.0 | 137.3 | 137.3 |
+| 2030 batería sola | 255.7 (nudo 10, 2.9 MW / 9.5 MWh) | 260.5 (**nudo 5**, 2.7 MW / 9.8 MWh) | 254.8 (nudo 10) | 254.4 (nudo 10) |
+| 2030 batería con arbitraje, bruto / neto | 357.0 / **115.5** | 348.3 / **188.1** | 355.7 / 115.2 | 355.2 / 115.0 |
+| 2030 híbrido | 92.5 (−33 %; 0.24 MW / 0.48 MWh) | 93.0 (−33 %; 0.25 / 0.50) | 92.4 (−33 %) | 92.7 (−33 %; 0.24 / 0.49) |
+| 2050 refuerzo | 254.9 | 261.0 | 255.0 | 255.0 |
+| 2050 híbrido flex | 217.2 (−15 %; 1758 MWh) | 215.6 (−17 %; 1476 MWh) | 217.3 (−15 %; 1757 MWh) | 217.2 (−15 %; 1751 MWh) |
+| 2050 precio techo (€/MWh, con pérdidas) | 46.4 | 55.7 | 46.5 | 46.6 |
+
+- El precio techo se calcula como (refuerzo − (híbrido − coste de la flexibilidad)) / Q.
+- Los diseños del refuerzo son iguales en todas las variantes.
+- Sin actuar: 86 / 92 / 85 elemento-hora en 2030 y 10424 / 9460 / 10449 en 2050.
+
+**Lectura:**
+1. **Semilla del VE (s1 y s2):** efecto despreciable. Todos los costes varían menos del 0,7 % (el máximo, −0,5 %, es el de la batería sola con s2), los diseños son los mismos y el precio techo de 2050 queda en 46,4–46,6 €/MWh.
+2. **Año 2024:**
+   - El refuerzo y el híbrido de 2030 varían menos del 1,5 %, con el mismo diseño, y el ahorro del híbrido se mantiene en el −33 %.
+   - En 2050 el híbrido necesita un 16 % menos de flexibilidad y el ahorro sube al −17 %. El precio techo sube a 55,7 €/MWh, así que la conclusión de 2050 es conservadora con los datos de 2025.
+3. **Arbitraje:**
+   - Es lo único que cambia el mensaje. Con los precios de 2024, el ingreso por arbitraje baja de 241,5 a 160,2 k€/año (el 66 % del de 2025).
+   - El coste neto pasa a 188,1 k€/año, un 35 % por encima del refuerzo.
+   - Esto confirma el umbral de captura del 91 %: el resultado del arbitraje depende del año de precios y no es robusto.
+4. **Ubicación de la batería sola en 2030:** pasa del nudo 10 al nudo 5 con datos de 2024. El coste varía poco (+1,9 %).
+
+**Texto propuesto (§4.4, sensibilidades; o material suplementario, Table S-B13):**
+> The results are robust to the data year and to the stochastic EV profiles. With 2024 demand, solar and price data, the costs of reinforcement and of the 2030 hybrid change by less than 1.5\% and their designs are unchanged; the 2030 hybrid remains 33\% cheaper than reinforcement. In 2050 the hybrid needs 16\% less demand reduction (1476 MWh/yr), its saving rises to 17\% and its ceiling price to 55.7 \euro{}/MWh, so the 2025 figures are conservative. Two further Monte Carlo seeds for the EV profiles change every cost by less than 0.7\%. The exception is arbitrage: with 2024 prices its revenue falls to 160.2 k\euro{}/yr, two thirds of the 2025 value, and the net cost of the arbitrage battery rises to 188.1 k\euro{}/yr, 35\% above reinforcement. This confirms that the arbitrage case rests on the price year as well as on perfect foresight.
+
+- Para Txisko: el resultado del arbitraje refuerza la decisión de presentarlo como un caso con condiciones (umbral del 91 %), no como una alternativa.

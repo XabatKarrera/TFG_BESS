@@ -1,0 +1,8 @@
+# B13 (s2): Monte Carlo del VE con la semilla 2 (datos de 2025).
+hereda: baterias_plano_2030_anual
+scenario:
+  name: baterias_plano_2030_anual_s2
+profiles:
+  load: profiles/perfil_cargado_2025_anual_s2.csv
+solver:
+  compare_gurobi: false

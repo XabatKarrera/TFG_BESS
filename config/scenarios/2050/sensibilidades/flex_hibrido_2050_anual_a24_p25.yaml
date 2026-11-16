@@ -1,0 +1,12 @@
+# B13 (a24): perfiles REE, precio OMIE e irradiancia Euskalmet de 2024 (reubicada en las posiciones horarias de 2025).
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_a24_p25
+network:
+  folder: networks/2050/cigre_mv_2050_a24_solo_trafos
+profiles:
+  load: profiles/perfil_cargado_2024_anual.csv
+pv:
+  irradiance_file: data/euskalmet/ghi_C03A_2024_horaria_utc_pos2025.csv
+solver:
+  compare_gurobi: false
