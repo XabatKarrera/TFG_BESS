@@ -944,3 +944,53 @@ Copia de solo lectura del manuscrito: `bibliografia/manuscrito/overleaf_2026-11-
 - Híbrido = 182,9 + 43,9 = **226,7** sin pérdidas; 226,7 − 28,4 = **198,3** con pérdidas.
 
 **Comprobación del 46,4:** `coherencia.py` y `b14_b8_costes.py` comparan con 46,5 ± 0,06, así que el valor real (≈ 46,44) pasa. No hace falta tocar código; el texto lleva 46,4.
+
+
+### Textos de sustitución para la Fase 5 (frases cuyo mensaje cambia, € de 2025)
+
+Complementa la guía de cifras.
+- Los textos en inglés están listos para pegar en Overleaf.
+- [B1] = poner la frase de B1 (sección B1 de este fichero).
+- [TXISKO] = depende de una decisión pendiente.
+
+**Resumen (línea 34), desde «In 2030, reinforcing…» hasta el final**
+> In 2030, reinforcing one transformer and adding a 0.24 MW / 0.48 MWh battery is 33\% cheaper than full reinforcement. In 2050, congestion becomes energy-driven: [B1], and only transformer reinforcement plus 1758 MWh/yr of demand reduction undercuts reinforcement (\ensuremath{-}15\%), provided that flexibility costs less than 46 \euro{}/MWh. Under the new Spanish pattern-based flexible access, hosting capacity for new demand rises up to 3.2-fold where a transformer binds. The cheaper hybrid plans, however, consume the capacity downstream of the relieved lines: re-optimised with a single new customer of 0.5–1 MW, they lose their advantage over reinforcement, except for a 0.5 MW flexible customer in 2050, which keeps a margin of about 2\%.
+
+- «about 2%» con el criterio propio de pérdidas (249,9 frente a 254,9). Con el criterio mixto sería «about 4%» (245,5). [TXISKO]
+
+**Línea 357 (2030), primera y tercera frases**
+> In 2030, a battery alone costs 1.9 times as much as reinforcement.
+
+> Operated for arbitrage by a third party, the battery grows and moves to the substation busbar. Its arbitrage revenue (241.5 k\euro{}/yr) brings its net cost to 115.5 k\euro{}/yr, 16\% below reinforcement, but this revenue rests on perfect price foresight: the plan stops beating reinforcement if it captures less than 91\% of it.
+
+> … which a 0.24 MW / 0.48 MWh battery at bus 10 resolves for 92.5 k\euro{}/yr, 33\% less than reinforcement.
+
+**Línea 359 (2050)**
+> At 25 \euro{}/MWh this hybrid costs 217.2 k\euro{}/yr, 15\% less than reinforcement.
+
+- Hay que revisar la frase siguiente («The advantage is smaller than in 2030…»): ahora es 15 % frente a 33 %, así que sigue siendo cierta.
+
+**Línea 365 (precio techo)**
+> In 2030 the avoided work is the reinforcement of lines 1-2 and 2-3, and the ceiling price is 75.5 k\euro{}/yr for the battery service. A third-party battery that stacks arbitrage covers its own cost with 21.4 k\euro{}/yr, so a wide negotiation window exists. […ENWL igual…] In 2050 the avoided work is the reinforcement of lines 1-2, 2-3 and 3-8, and the ceiling price is 46.4 \euro{}/MWh of reduction. Including losses lowers the ceiling by 16\% in 2030 (from 89.6 k\euro{}/yr) and by 23\% in 2050 (from 60.1 \euro{}/MWh), so ignoring them would overvalue flexibility.
+
+**Línea 386 (tab:4, 2030)**
+> In 2030, a 1 MW flexible customer at bus 10 requires the battery to grow from 0.24 MW / 0.48 MWh to 0.70 MW / 2.81 MWh, which adds 72.9 k\euro{}/yr, including the losses caused by the customer. The battery then costs 85.6 k\euro{}/yr, above the ceiling price of 75.5 k\euro{}/yr, and the hybrid costs 165.4 k\euro{}/yr, against 147.5 k\euro{}/yr for reinforcement, which connects the customer without further works. A firm customer of the same power needs at least 4.0 MW / 16.0 MWh; the iterations stall with the lines at 80.7--80.9\%, so this plan is not validated (Table S3).
+
+- Se quita la cifra «4.5 times» (B12).
+
+**Línea 388 (tab:4, 2050), con el criterio propio de pérdidas [TXISKO]**
+> In 2050, the hybrid connects the customer by contracting more reduction from the existing customers, mainly at buses 8--11. At 25 \euro{}/MWh, including the losses caused by the customer, this adds 33--113 k\euro{}/yr, against a saving of 37.7 k\euro{}/yr without the customer. Only the 0.5 MW flexible customer keeps the hybrid cheaper than reinforcement (249.9 against 254.9 k\euro{}/yr); a 0.5 MW firm or a 1.4 MW flexible customer cancels the saving. The ceiling price falls from 46.4 \euro{}/MWh to 26.7, 20.1 and 12.3 \euro{}/MWh with a 0.5 MW flexible, a 0.5 MW firm and a 1.4 MW flexible customer, respectively.
+
+- Con este criterio desaparece la última frase actual («These comparisons leave out the losses caused by the new customer…»), porque las pérdidas ya están incluidas.
+- Si Txisko prefiere el criterio mixto, el texto sería: «adds 28--105 k\euro{}/yr … more than 1508 MWh/yr … 28.3, 22.4 and 13.7 \euro{}/MWh». En ese caso la última frase actual se mantiene.
+
+**Conclusión 2 (línea 449)**
+> Flexibility cannot replace reinforcement when congestion is sustained. In 2050, energy-shifting resources fail on up to 125 days per element, and [B1], as a simple daily energy test predicts before any optimisation. Only demand reduction combined with transformer reinforcement is cheaper than full reinforcement, by 15\%, and only while it costs less than 46.4 \euro{}/MWh, well below British tender prices. It requires customers able to cut 30--50\% of their demand in the critical hours; EV charging shift covers at most 31\% of the need.
+
+- Hay que confirmar con las cifras de ENWL que 46 €/MWh sigue estando «well below British tender prices». [REF]
+- El dato de «30–50 %» viene de los cálculos en € de 2015. El volumen de flexibilidad no depende del precio, pero conviene confirmarlo.
+
+**Conclusión 3 (línea 451)**
+> Network losses matter for the value of flexibility. Including them lowers the ceiling price by 16--23\%, to 75.5 k\euro{}/yr for the 2030 battery service and 46.4 \euro{}/MWh for the 2050 demand reduction.
+
+**Conclusión 4 (línea 451)**: misma idea que el final del resumen (lose their advantage … except for a 0.5 MW flexible customer in 2050).
