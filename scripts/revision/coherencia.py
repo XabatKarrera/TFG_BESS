@@ -55,7 +55,7 @@ REGISTRO = [
     ("B7a", "rd24 en 8760 h: violaciones AC", lambda: csv("B7/dias_rep.csv", caso="baterias_plano_2030_anual_rd24").anual_violaciones_ac, 26, 0),
     ("B7a", "rd24 en 8760 h: carga AC máx. (%)", lambda: csv("B7/dias_rep.csv", caso="baterias_plano_2030_anual_rd24").anual_carga_ac_max, 85.8, 0.06),
     ("B7a", "rd8 en 8760 h: violaciones AC", lambda: csv("B7/dias_rep.csv", caso="baterias_plano_2030_anual_rd8").anual_violaciones_ac, 15, 0),
-    ("B7c", "2030: alternativas que pasan la criba (aparte del plan)", lambda: int(((d := pd.read_csv(R / "revision" / "B7" / "subconjuntos_2030.csv")).estado.eq("candidato") & ~d.es_plan_conocido.astype(bool)).sum()), 0, 0),
+    ("B7c", "2030: margen mínimo de las alternativas evaluadas (%)", lambda: float(pd.read_csv(R / "revision" / "B7" / "subconjuntos_evaluados.csv").query("anio == 2030 and estado == 'dominado'").diferencia_pct.min()), 23.8, 0.06),
     ("B7c", "2050: margen mínimo de las alternativas evaluadas (%)", lambda: float(pd.read_csv(R / "revision" / "B7" / "subconjuntos_evaluados.csv").query("anio == 2050 and estado == 'dominado'").diferencia_pct.min()), 4.8, 0.06),
     ("B11", "flexible n10 0,75 MW: híbrido", lambda: csv("B11/curvas.csv", nudo=10, acceso="flexible", mw=0.75).hibrido_keur, 107.0, 0.06),
     ("B11", "flexible n10 0,75 MW: refuerzo", lambda: csv("B11/curvas.csv", nudo=10, acceso="flexible", mw=0.75).refuerzo_keur, 144.5, 0.06),

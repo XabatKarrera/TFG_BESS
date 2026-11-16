@@ -44,7 +44,22 @@ CFG = Path("config/scenarios")
 TOL_MW = 0.1
 L_MAX = 80.0
 # Mejor coste conocido (k€/año, con Δ pérdidas; costes.csv) y plan que lo da
-MEJOR = {"2030": (74.82, {"Trafo 0-1"}), "2050": (172.64, {"Trafo 0-1", "Trafo 0-12"})}
+def _mejor() -> dict:
+    """Coste del mejor plan conocido de cada año (k€/año), leído de la comparación (mismos € que el resto).
+
+    Antes estaba escrito a mano (74,82 / 172,64, € de 2015) y quedó desfasado con el IPC (16-11).
+    """
+    import pandas as _pd
+    c = _pd.read_csv(Path("results/comparacion_anual/costes.csv"))
+    def v(anio, clave):
+        f = c[(c.anio == f"{anio}_anual") & (c.clave == clave)]
+        assert len(f) == 1, f"costes.csv: falta {clave} {anio}"
+        return round(float(f.coste_anual_red_eur_anio.iloc[0]) / 1e3, 2)
+    return {"2030": (v(2030, "baterias_hibrido"), {"Trafo 0-1"}),
+            "2050": (v(2050, "flex_hibrido"), {"Trafo 0-1", "Trafo 0-12"})}
+
+
+MEJOR = _mejor()
 ESC = {"2030": "baterias_hibrido_2030_anual", "2050": "flex_hibrido_2050_anual_p25"}
 
 
