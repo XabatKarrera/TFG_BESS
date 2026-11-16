@@ -72,7 +72,7 @@ def descargar():
 
 def agregar():
     filas = []
-    for fichero in sorted(RAW.glob("*.json")):
+    for fichero in sorted(RAW.glob(f"{ANIO}-*.json")):  # solo los días locales del año pedido
         for h in json.loads(fichero.read_text(encoding="utf-8")):
             if not h or "values" not in h:
                 continue
@@ -89,6 +89,16 @@ def agregar():
     idx = pd.date_range(f"{ANIO}-01-01", f"{ANIO + 1}-01-01", freq="1h", tz="Europe/Madrid",
                         inclusive="left").tz_convert("UTC")
     horaria = horaria.reindex(idx)
+    local = idx.tz_convert("Europe/Madrid")
+    horaria = horaria[~((local.month == 2) & (local.day == 29))]  # 8760 h también en bisiestos
+    if POSICIONES_DE:
+        # Cada hora toma la marca UTC de la misma posición del año local POSICIONES_DE (8760 h), para
+        # que case por posición con la carga y el precio (REE y OMIE se leen por posición).
+        dest = pd.date_range(f"{POSICIONES_DE}-01-01", f"{POSICIONES_DE + 1}-01-01", freq="1h",
+                             tz="Europe/Madrid", inclusive="left").tz_convert("UTC")
+        dest = dest[~((dest.tz_convert("Europe/Madrid").month == 2) & (dest.tz_convert("Europe/Madrid").day == 29))]
+        assert len(dest) == len(horaria), (len(dest), len(horaria))
+        horaria.index = dest
     horaria.columns = ["ghi_wm2", "n_valores_10min"]
     horaria["n_valores_10min"] = horaria["n_valores_10min"].fillna(0).astype(int)
     horaria.index.name = "timestamp_utc"
@@ -106,7 +116,18 @@ def agregar():
               + (" ..." if len(dias) > 20 else ""))
 
 
+POSICIONES_DE = None
+
 if __name__ == "__main__":
-    if "--solo-agregar" not in sys.argv:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--anio", type=int, default=ANIO, help="año local a descargar/agregar (por defecto 2025)")
+    ap.add_argument("--solo-agregar", action="store_true", help="no descarga; agrega los JSON de data/euskalmet/raw")
+    ap.add_argument("--posiciones-de", type=int, help="reubica las horas en las marcas UTC de este año (p. ej. 2025)")
+    a = ap.parse_args()
+    ANIO, POSICIONES_DE = a.anio, a.posiciones_de
+    SALIDA = Path(f"data/euskalmet/ghi_{ESTACION}_{ANIO}_horaria_utc"
+                  + (f"_pos{POSICIONES_DE}" if POSICIONES_DE else "") + ".csv")
+    if not a.solo_agregar:
         descargar()
     agregar()

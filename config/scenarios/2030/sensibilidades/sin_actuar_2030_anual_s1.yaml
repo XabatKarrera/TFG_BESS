@@ -1,0 +1,6 @@
+# B13 (s1): Monte Carlo del VE con la semilla 1 (datos de 2025).
+hereda: sin_actuar_2030_anual
+scenario:
+  name: sin_actuar_2030_anual_s1
+profiles:
+  load: profiles/perfil_cargado_2025_anual_s1.csv
