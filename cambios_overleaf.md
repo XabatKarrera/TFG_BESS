@@ -1087,3 +1087,9 @@ Complementa la guía de cifras.
 > The results are robust to the data year and to the stochastic EV profiles. With 2024 demand, solar and price data, the costs of reinforcement and of the 2030 hybrid change by less than 1.5\% and their designs are unchanged; the 2030 hybrid remains 33\% cheaper than reinforcement. In 2050 the hybrid needs 16\% less demand reduction (1476 MWh/yr), its saving rises to 17\% and its ceiling price to 55.7 \euro{}/MWh, so the 2025 figures are conservative. Two further Monte Carlo seeds for the EV profiles change every cost by less than 0.7\%. The exception is arbitrage: with 2024 prices its revenue falls to 160.2 k\euro{}/yr, two thirds of the 2025 value, and the net cost of the arbitrage battery rises to 188.1 k\euro{}/yr, 35\% above reinforcement. This confirms that the arbitrage case rests on the price year as well as on perfect foresight.
 
 - Para Txisko: el resultado del arbitraje refuerza la decisión de presentarlo como un caso con condiciones (umbral del 91 %), no como una alternativa.
+
+**M3, actualización (16-11, re-optimización `*_2030_anual_sitio0`, `scripts/revision/m3_lote.sh`):** con coste fijo del emplazamiento 0, el MILP elige **el mismo diseño**.
+- Híbrido: 0,236 MW / 0,484 MWh en el nudo 10.
+- Arbitraje: nudo 1 con 3,22 MW / 8,48 MWh y nudo 5 con 0,16 MW / 0,58 MWh.
+
+Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k€/año, −45 %) y para el arbitraje (82,4 k€/año neto, −40 %). La batería sola no se ha re-optimizado y sus cifras siguen siendo una cota. El tamaño de la batería lo fija la red (y el margen, M1), no el coste del emplazamiento. En el texto propuesto de M3 se puede añadir: «re-optimising with a zero site cost leaves the battery design unchanged».
