@@ -883,3 +883,64 @@ Se han leído los 8 artículos de la tabla (texto completo, sin la bibliografía
 - **tab:3:** batería con arbitraje −16 % neto frente al refuerzo (antes +5 %); híbrido −33 % (antes −28 %); flexibilidad 2050 −15 % (antes −8 %). Inversiones en M€ de 2025.
 - **tab:4:** la fila de 2030 incluye ahora las pérdidas del cliente (B11): 165,4 / 147,5. La fila «1.0 MW firm» pasa a «—», con remisión a la Tabla S3 (B12). El pie dice que 2050 no incluye las pérdidas del cliente.
 - **Hallazgo:** con 0,5 MW flexibles en 2050 el híbrido es ahora **más barato** que el refuerzo (245,5 frente a 254,9 k€/año; antes 200,8 frente a 187,2). Con 0,5 MW firmes (264,3) o 1,4 MW flexibles (322,3) gana el refuerzo. El texto de §4.3 que comenta esta tabla hay que revisarlo. Para Txisko.
+
+
+### Guía de cifras del manuscrito para la Fase 5 (main.tex del 16-11-2026, € de 2025)
+
+Copia de solo lectura del manuscrito: `bibliografia/manuscrito/overleaf_2026-11-16/main.tex` (ignorada por git). La tabla recoge todas las cifras en euros del texto, las líneas que las rodean y las frases cuyo mensaje cambia. Las tablas 3 y 4 se sustituyen enteras por `results/revision/latex/tab{3,4}.tex`.
+- «=» = no cambia.
+
+| Línea | Dice ahora | Pasa a | Fuente |
+|---|---|---|---|
+| 34 (resumen) | hybrid 2030 «28\% cheaper» | **33\%** | Tabla 3 |
+| 34 | 2050 «(−8\%)», «less than 33 €/MWh» | **−15\%**, **46 €/MWh** (46,4) | Tabla 3, B8 |
+| 34 | «storage-based plans are infeasible at any size» | frase de B1 (infactible con ciclo diario; estacional ≥ E_min) | B1 |
+| 34 | «re-optimised with a single new customer of 0.5–1 MW, they become more expensive than reinforcement» | **cambia**: salvo 0,5 MW flexible en 2050, que sigue más barato (245,5 frente a 254,9) | tab:4 |
+| 290 (costes) | «98 k€ per site» | **126 k€** (posición MT TI-102V, € de 2025) | IPC |
+| 290 | «a replaced cable is costed as a new one, which is conservative» + Orden IET sin año | quitar «conservative» y añadir la frase del IPC (sección IPC) | IPC |
+| 290 | 128 €/kWh, 75 €/kW, 25\%, 2,5\%, 33 €/MWh (degradación), 76,99 €/MWh (precio plano), 25–200 €/MWh | = | — |
+| 357 (2030) | «2.4 times as much as reinforcement» | **1.9 times** (255,7 / 137,3) | Tabla 3 |
+| 357 | −0,3 y 16,3 k€/año (pérdidas), 6–7 h, 83\%, 13,6 k€/año | = | — |
+| 357 | «brings its net cost to within 5\% of reinforcement» | **cambia**: coste neto 115,5 k€/año, un **16\% por debajo** del refuerzo con previsión perfecta; deja de ganar con una captura < 91\% | B15 |
+| 357 | «resolves for 74.8 k€/yr, 28\% less» | **92.5 k€/yr, 33\% less** | Tabla 3 |
+| 359 (2050) | «costs 172.6 k€/yr, 8\% less» | **217.2 k€/yr, 15\% less** | Tabla 3 |
+| 359 | 3348, 525, 94\%, 1758 MWh, 2624 h, 2,63 MW, 845/698 MWh, 54,0 y 29,9 k€/año | = | — |
+| 361 | «(172.7 k€/yr)» con f = 0,5 | **217.2 k€/yr** | `results/articulo/mejoras.csv` (f50) |
+| 365 (precio techo) | 2030 «55.8 k€/yr»; tercero «17.7 k€/yr» | **75.5**; **21.4** | B8, B15 |
+| 365 | 2050 «33.3 €/MWh» | **46.4 €/MWh** (81.7 k€/yr) | B8 (`precio_corte.csv`) |
+| 365 | «lowers the ceiling by 20\% in 2030 (from 70.0 k€/yr) and by 29\% in 2050 (from 46.9 €/MWh)» | **by 16\% in 2030 (from 89.6 k€/yr) and by 23\% in 2050 (from 60.1 €/MWh)** | `precio_corte.csv` |
+| 365 | £14 000–174 000 (ENWL) | = | — |
+| 386 (tab:4, 2030) | «adds 55.9 k€/yr» | **72.9 k€/yr** (con las pérdidas del cliente) | B11 |
+| 386 | «battery then costs 82.0 k€/yr, above the ceiling of 55.8» | battery **85.6** k€/yr, por encima del techo de **75.5** | B11 / B8 |
+| 386 | «hybrid costs 130.7 k€/yr, against 103.6» | **165.4 against 147.5** (los dos con las pérdidas del cliente) | B11 |
+| 386 | «its cost is already 4.5 times that of reinforcement» (firme 1 MW) | **quitar la cifra** (no convergido; B12, Tabla S3) | B12 |
+| 388 (tab:4, 2050) | «adds 28–105 k€/yr, against a saving of 14.6 k€/yr … more than 584 MWh/yr … cancels the saving» | **28–105 k€/yr, against a saving of 37.7 k€/yr: more than 1508 MWh/yr cancels it**; el de 0,5 MW flexible (+1132 MWh) ya no lo cancela | Tabla 3, tab:4 |
+| 388 | techo «from 33.3 to 20.2, 16.1 and 9.8 €/MWh» | **from 46.4 to** criterio mixto 28.3 / 22.4 / 13.7 o criterio propio 26.7 / 20.1 / 12.3 €/MWh (ver la nota de tab:4) | B8, `mejoras.csv` |
+| 411 (§4.4) | «costs without the change in losses» | pasar a la base con pérdidas (B14) o mantener: decidir | B14 |
+| 411 | B = 25: «50.0 k€/yr» | **64.0** (sin pérdidas) / **62.8** (con pérdidas) | B14 |
+| 411 | B = 50 2050: «186.6 against 212.7» | **226.7 against 272.5** (sin pérdidas) / **198.3 against 221.7** (con pérdidas) | B14, `precio_corte.csv` (derivado, ver nota) |
+| 411 | techo «from 33.3 to 27.1 €/MWh» | **from 46.4 to 38.3** (sin pérdidas: 60.1 → 51.1) | `precio_corte.py` |
+| 411 | VE libre «42\% more (169.9 k€/yr)» | 42\% = (**217.6**, sin pérdidas) | `resumen_sensibilidades` |
+| 411 | margen en todos los elementos +4\%; C/I +60\% +3\% | = (266,3 / 256,1; 318,9 / 308,9) | `resumen_sensibilidades` |
+| 411 | «At 50 €/MWh … reinforcement is the cheaper plan in 2050» | cierto solo **con pérdidas** (techo 46,4 < 50); sin pérdidas el híbrido sigue ganando (291,1 frente a 308,9) → coherente si §4.4 pasa a la base con pérdidas | B14, `resumen_flex` |
+| 419 (§5.1) | «cheaper only below 33.3 €/MWh» | **46.4 €/MWh** | B8 |
+| 449 (conclusión 1) | «costs 28\% less»; «2.4 times» | **33\%**; **1.9 times** | Tabla 3 |
+| 449 (conclusión 2) | «infeasible at any size»; «by 8\%»; «33.3 €/MWh» | frase de B1; **15\%**; **46.4 €/MWh** | B1, Tabla 3, B8 |
+| 451 (conclusión 3) | «lowers the ceiling price by 20–29\%, to 55.8 k€/yr … and 33.3 €/MWh» | **16–23\%**, **75.5 k€/yr** y **46.4 €/MWh** | B8 |
+| 451 (conclusión 4) | «re-optimised with a single new customer of 0.5–1 MW, they become more expensive than reinforcement» | **cambia** como en el resumen (excepción: 0,5 MW flexible en 2050) | tab:4 |
+
+**Nota 46,4 frente a 46,5:** `precio_corte.csv`, calculado con todos los decimales, da 46,4 €/MWh (81,7 k€/año / 1758 MWh). Usar 46,4 en todo el texto. Revisar la referencia 46,5 de `b14_b8_costes.py` y de `coherencia.py`.
+
+**tab:4 de 2050 (criterio de pérdidas, a decidir con Txisko):**
+- Las cifras actuales (245,5 / 264,3 / 322,3) aplican la Δ pérdidas del caso base (−29,9). Con la Δ pérdidas propia de cada caso, como en 2030, salen 249,9 / 272,8 / 330,6 (`mejoras.csv`). La línea 388 cambia así:
+  - criterio mixto: «adds 28–105 k€/yr», techos 28,3 / 22,4 / 13,7 €/MWh, «more than 1508 MWh/yr»;
+  - criterio propio, el recomendado por coherencia con 2030: «adds 33–113 k€/yr», techos **26,7 / 20,1 / 12,3 €/MWh** ((254,9 − 203,2 − Δp) / Q).
+- En los dos casos, 0,5 MW flexible sigue más barato que el refuerzo (249,9 < 254,9), así que el cambio del resumen y de la conclusión 4 se mantiene.
+
+**Nota B = 50 (2050):**
+- El híbrido con B = 50 no tiene fila de coste en `perdidas_sensibilidades.csv`; su coste se deduce del techo de `precio_corte.csv`.
+- Red sin flexibilidad = refuerzo − techo × Q = 272,48 − 89,6 = 182,9 k€/año. Con pérdidas sale lo mismo: 221,68 − 67,2 + 28,38 = 182,9.
+- Flexibilidad a 25 €/MWh: 1754 MWh × 25 €/MWh = 43,9 k€/año.
+- Híbrido = 182,9 + 43,9 = **226,7** sin pérdidas; 226,7 − 28,4 = **198,3** con pérdidas.
+
+**Comprobación del 46,4:** `coherencia.py` y `b14_b8_costes.py` comparan con 46,5 ± 0,06, así que el valor real (≈ 46,44) pasa. No hace falta tocar código; el texto lleva 46,4.
