@@ -1005,13 +1005,13 @@ Complementa la guía de cifras.
 - **Con δ_e = 2,5 puntos** (escenario base, línea 183 del manuscrito), el límite lineal es del 77,5 %. La batería sale de 0,24 MW / 0,48 MWh y deja las líneas en el 77,4 % AC.
 - **Sin margen** (`results/2030/sensibilidades/baterias_hibrido_2030_anual_sin_margen`, ya calculado), la batería sale de **0,11 MW / 0,16 MWh**. Converge en 1 iteración, con un AC máximo del 79,999 % y 0 violaciones.
 - **Lectura:** en el híbrido de 2030 es el margen, no el error de linealización, lo que duplica la batería. El margen de 2,5 puntos se fijó por el error observado con baterías grandes (batería sola, del orden de 3 MW, ~2 puntos). Con 0,24 MW, el error es 30 veces menor.
-- **Coste:** sin margen, el híbrido bajaría ≈ 6–7 k€/año (≈ 86 k€/año, −37 % frente al refuerzo). [PENDIENTE: cifra exacta con `comparacion` o `costes`; es una estimación con 128 €/kWh, 75 €/kW, FRC15 + O&M.] El techo de 2030 (75,5 k€/año) no cambia.
+- **Coste** (`scripts/revision/m1_coste_sin_margen.py`, con las fórmulas de `cost_table`): sin margen, el híbrido cuesta **84,2 k€/año (−39 % frente al refuerzo)**, frente a 92,5 (−33 %). Δ batería −8,28, Δ degradación −0,02 y Δ pérdidas +0,01 k€/año. El techo de 2030 (75,5 k€/año) no cambia.
 
 **Texto propuesto (línea 183, después de «The margin is applied identically to every alternative.»):**
 > The margin is conservative where the flexibility needed is small. In the 2030 hybrid plan the linear model overestimates the loading of the binding line by less than 0.15 points in the six congested hours, so the margin, not the linearisation error, sets the battery size: without it, the battery falls to 0.11 MW / 0.16 MWh and the AC loading peaks at 80.0\%. The margin was kept so that all plans are compared under the same criterion.
 
 **Opcional (§4.4, sensibilidades):**
-> Without the linearisation margin, the 2030 hybrid needs a 0.11 MW / 0.16 MWh battery and its cost falls to [PENDIENTE] k\euro{}/yr.
+> Without the linearisation margin, the 2030 hybrid needs a 0.11 MW / 0.16 MWh battery and its cost falls to 84.2 k\euro{}/yr (39\% below reinforcement, against 33\% with the margin).
 
 
 
