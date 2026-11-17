@@ -1177,3 +1177,66 @@ Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k�
 
 - Comprobar que el «30–50 %» de la conclusión cuadra con el 52 % agregado. El 30–50 % es por cliente en los nudos 10–11; el 52 % es el agregado aguas abajo.
 - Las cifras de 2050 de este texto ya incluyen la poda: el refuerzo cuesta 240,5 y el híbrido sale un 10 % más barato.
+
+
+### B9b — Cinco trabajos más para el estado del arte y la discusión (propuestos por el chat del Artículo 2, leídos el 17-11)
+
+- Los PDF los subió el usuario a este chat.
+- **Ninguno está en el `.bib`.** El `Martinez2024` que ya se cita es *J. Energy Storage* 100, 113404 (baterías distribuidas); el de abajo es otro artículo del mismo grupo.
+- Las filas usan columnas genéricas. Hay que adaptarlas a las de la tabla B9 al pasarlas a Overleaf.
+
+| Clave | Red | Recurso y método | Hallazgo útil para nosotros |
+|---|---|---|---|
+| `Martinez2024b` | MT real de i-DE, 500 nudos (datos confidenciales) | Flexibilidad explícita comprada en mercado frente a refuerzos candidatos; PSO binario (inversión) + LP (compra de flexibilidad por nudo); escenario de demanda punta | Planes que combinan flexibilidad y refuerzo. **Umbral de 71 €/kW·año** a partir del cual conviene reforzar. La flexibilidad disponible se barre entre el 0 y el 50 % de la demanda de cada nudo. Coste de referencia de 41 €/MWh × 57 h (licitaciones británicas). |
+| `Valarezo2025` | Red de distribución de prueba, días representativos | Co-optimización de inversión, **reconfiguración** y flexibilidad de terceros (CAPEX + OPEX) | Con crecimiento moderado **basta la reconfiguración**. Con más flexibilidad disponible se aplaza o sustituye el refuerzo. La reconfiguración cambia qué proveedores pueden prestar el servicio (elegibilidad geográfica). |
+| `Lustenberger2024` | Distribución con cargas flexibles (VE) | Herramienta de la distribuidora: coste plurianual de los servicios de limitación de capacidad con realimentación de precios de un mercado local de flexibilidad, con incertidumbre | **El coste crece rápido con el número de cargas flexibles; por encima de un umbral conviene reforzar.** |
+| `Messias2025` | Marco general (E-REDES, Portugal) | Planificación con flexibilidad como «capacidad virtual»; **valor contrafactual** (refuerzo evitado) para los mercados de flexibilidad | Respalda la definición de nuestro precio techo (Ec. 8) como valor contrafactual. El servicio de alivio no es lineal con la capacidad nodal de los recursos. |
+| `vanderHolst2024` | BT neerlandesa con FV y VE | Contratos de limitación de capacidad y de redespacho de los códigos de red neerlandeses; presupuesto de la distribuidora; SOCP binivel | Combinar los dos contratos es lo más barato. Si los parámetros del contrato están mal elegidos, los precios del mercado diario e intradiario pueden impedir gestionar la congestión. Es análogo al acceso flexible por patrones español. |
+
+**Entradas del `.bib`** (comprobar el formato con el resto):
+```bibtex
+@article{Martinez2024b,
+  author  = {Mart\'inez, Miguel and Mateo, Carlos and G\'omez, Tom\'as and Alonso, Beatriz and Fr\'ias, Pablo},
+  title   = {A hybrid particle swarm optimization approach for explicit flexibility procurement in distribution network planning},
+  journal = {International Journal of Electrical Power \& Energy Systems}, volume = {161}, pages = {110215}, year = {2024},
+  doi     = {10.1016/j.ijepes.2024.110215}}
+@article{Valarezo2025,
+  author  = {Valarezo, Orlando and G\'omez, Tom\'as and Chaves-\'Avila, Jos\'e Pablo and Alcarruz, Cristian and Mancarella, Pierluigi},
+  title   = {Co-optimizing network investment, reconfiguration, and third-party flexibility for congestion management in active distribution networks},
+  journal = {International Journal of Electrical Power \& Energy Systems}, volume = {172}, pages = {111094}, year = {2025},
+  doi     = {10.1016/j.ijepes.2025.111094}}
+@article{Lustenberger2024,
+  author  = {Lustenberger, Michael and Bellizio, Federica and Cai, Hanmin and Heer, Philipp and Ziras, Charalampos},
+  title   = {Introducing price feedback of local flexibility markets into distribution network planning},
+  journal = {Electric Power Systems Research}, volume = {236}, pages = {110686}, year = {2024},
+  doi     = {10.1016/j.epsr.2024.110686}}
+@article{Messias2025,
+  author  = {Messias, Ricardo and Carvalho, Pedro M. S. and Sousa, Jorge},
+  title   = {Hybrid distribution network planning to incorporate virtual capacity from distributed flexibility resources},
+  journal = {Utilities Policy}, volume = {93}, pages = {101892}, year = {2025},
+  doi     = {10.1016/j.jup.2025.101892}}
+@article{vanderHolst2024,
+  author  = {van der Holst, Bart and Verhoeven, Gijs and Nguyen, Phuong H. and Morren, Johan and Kok, Koen},
+  title   = {The activation of congestion service contracts for budget-constrained congestion management},
+  journal = {Electric Power Systems Research}, volume = {235}, pages = {110664}, year = {2024},
+  doi     = {10.1016/j.epsr.2024.110664}}
+```
+
+**Texto propuesto:**
+
+1. **Estado del arte** (después de la frase de `Martinez2024`, línea 94):
+> The same group later treated market-based flexibility as an explicit alternative to candidate reinforcements on a real 500-bus Spanish MV network and found a cost threshold of 71 \euro{}/kW$\cdot$yr above which reinforcement is preferred~\cite{Martinez2024b}. Valarezo et al.~\cite{Valarezo2025} add network reconfiguration and show that it alone may suffice under moderate growth, while Lustenberger et al.~\cite{Lustenberger2024} find that the cost of capacity-limitation services rises quickly with the number of flexible loads, so that reinforcement becomes preferable beyond a threshold. Messias et al.~\cite{Messias2025} value flexibility counterfactually, as the network capacity it replaces, and van der Holst et al.~\cite{vanderHolst2024} formalise the capacity-restriction contracts of the Dutch grid codes.
+
+   [Verificar la frase de la brecha que viene después: ninguno de estos trabajos valida en AC las 8760 h ni separa la congestión de punta de la de energía con un test diario. Comprobar que es cierto para Valarezo, que usa días representativos.]
+
+2. **Discusión del precio techo** (§4.3 o §5):
+> Expressed per unit of peak relief, our ceiling prices are about 195 \euro{}/kW$\cdot$yr for the 2030 battery service (46.1 k\euro{}/yr for 0.24 MW) and 26 \euro{}/kW$\cdot$yr for the 2050 demand reduction (67.2 k\euro{}/yr for 2.63 MW), bracketing the 71 \euro{}/kW$\cdot$yr threshold found on a real Spanish network~\cite{Martinez2024b}. A short, localised congestion makes flexibility valuable per kW; a sustained one makes it cheap per kW but requires a volume that the customers cannot provide (Section~\ref{sec:4-2}), consistent with~\cite{Lustenberger2024}.
+
+   - Cuentas: 46,1 / 0,236 = 195; 67,2 / 2,63 = 25,6. Las dos cifras del techo están en `precio_corte.csv`, ya con la poda.
+   - Martínez barre la disponibilidad hasta el 50 % de la demanda de cada nudo. Nuestra necesidad de 2050 (52 % agregado) queda en el extremo de su barrido.
+
+3. **Trabajo futuro** (§5 o conclusiones):
+> Network reconfiguration, which may defer reinforcement under moderate growth~\cite{Valarezo2025} and which the CIGRE network allows through its tie switches (used here only for the N-1 check, Section~\ref{sec:B4}), is left for future work.
+
+4. **Acceso flexible por patrones** (sección de capacidad de acogida, opcional):
+> Pattern-based access is akin to the capacity-restriction contracts introduced in the Netherlands~\cite{vanderHolst2024}, whose effectiveness depends on how the contracted parameters are set.
