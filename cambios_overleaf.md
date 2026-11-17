@@ -1240,3 +1240,84 @@ Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k�
 
 4. **Acceso flexible por patrones** (sección de capacidad de acogida, opcional):
 > Pattern-based access is akin to the capacity-restriction contracts introduced in the Netherlands~\cite{vanderHolst2024}, whose effectiveness depends on how the contracted parameters are set.
+
+
+## GUÍA DE CIFRAS v2 — con la poda del refuerzo (17-11-2026, € de 2025)
+
+**Sustituye** a la «Guía de cifras del manuscrito» (16-11) y a los «Textos de sustitución» (16-11). Donde haya conflicto, las cifras de B13, M1, M3 y B14 de este fichero también quedan sustituidas por las de aquí.
+- Todas las cifras están comprobadas con `coherencia.py` (45/45, commit 39e7fe3), salvo las marcadas [PENDIENTE].
+- Las tablas 3 y 4 se sustituyen enteras por `results/revision/latex/tab{3,4}.tex`, regeneradas el 17-11. **Revisar la tab:4 de 2050:** ver [P-T4].
+- Copia del manuscrito: `bibliografia/manuscrito/overleaf_2026-11-16/main.tex`.
+
+### 0. Frases nuevas de metodología (poda), obligatorias
+**Sección del refuerzo** (donde se describe la repotenciación, junto a la línea 290):
+> Each iteration replaces every overloaded element at once. Because reinforcing a line changes the currents in the others, a final pruning step reverts each reinforced line, one at a time and from the most to the least expensive, and keeps the original line if the AC power flow still meets the 80\% limit over the whole year. The reinforcement plan is therefore minimal: in 2030 only line 2-3 and transformer 0-1 are reinforced, and in 2050 line 3-8 is not needed once the head lines are reinforced.
+
+**Resultados o sensibilidades** (después de la Tabla 3, o en §4.4):
+> The two pruned lines sit at the limit (line 1-2 at 79.8\% in 2030 and line 3-8 at 79.97\% in 2050). With the 2024 data or other EV profile seeds, line 3-8 is needed in 2050; reinforcement then costs 255.0--261.0 k\euro{}/yr and the saving of the hybrid plan rises to 15--17\%. The base-case figures are thus the conservative end for flexibility.
+
+### 1. Tabla de cifras
+
+| Línea | Dice ahora | Pasa a | Fuente |
+|---|---|---|---|
+| 34 (resumen) | «28\% cheaper» (2030) | **14\%** | Tabla 3 |
+| 34 | «(−8\%)», «less than 33 €/MWh» | **−10\%**, **38 €/MWh** | Tabla 3, B8 |
+| 34 | «storage-based plans are infeasible at any size» | frase de B1 | B1 |
+| 34 | última frase (cliente de 0,5–1 MW) | ver §2, resumen [P-T4] | tab:4 |
+| 290 | «98 k€ per site» | **126 k€** (€ de 2025) + frase del IPC | IPC |
+| 290 | «which is conservative» | quitar; añadir la frase de la poda (§0) | poda |
+| 357 | «2.4 times as much as reinforcement» | **2.4 times** (255,7 / 107,9). No cambia el número, pero ahora frente a 107,9 | Tabla 3 |
+| 357 | «larger cables and transformer save 16.3 k€/yr» | **10.8 k€/yr** (2-3 + T0-1) | Tabla 3 |
+| 357 | «net cost to within 5\% of reinforcement» | **cambia**: neto 115,5, **un 7\% por encima** del refuerzo **incluso con previsión perfecta**; 188,1 con los precios de 2024 | Tabla 3, B13 |
+| 357 | «74.8 k€/yr, 28\% less» | **92.5 k€/yr, 14\% less** | Tabla 3 |
+| 357 | «revenue (13.6 k€/yr)» | = | — |
+| 359 | «172.6 k€/yr, 8\% less» | **217.2 k€/yr, 10\% less** | Tabla 3 |
+| 359 | «reinforcing the lines saves 54.0 k€/yr in losses, against 29.9» | **52.3** frente a 29,9 | Tabla 3 |
+| 359 | detrás de «…buses 11 (845 MWh) and 10 (698 MWh).» | añadir el texto 2 de B3b (volumen frente al potencial social) | B3b |
+| 361 | f = 0,5 «(172.7 k€/yr)» | **217.2** | `mejoras.csv` |
+| 365 | techo 2030 «55.8 k€/yr»; tercero «17.7» | **46.1 k€/yr**; **21.4** | B8 |
+| 365 | 2050 «33.3 €/MWh» | **38.3 €/MWh** | B8 |
+| 365 | «lowers the ceiling by 20\% (from 70.0) and 29\% (from 46.9)» | **by 16\% in 2030 (from 54.7 k€/yr) and by 25\% in 2050 (from 51.0 €/MWh)** | B8 |
+| 365 | ENWL £14 000–174 000 | = (46,1 k€ cae dentro) | — |
+| 386 | «adds 55.9 k€/yr» | **72.9** (con las pérdidas del cliente) | B11 |
+| 386 | «battery then costs 82.0, above the ceiling of 55.8» | **85.6, above the ceiling of 46.1** | B11, B8 |
+| 386 | «hybrid costs 130.7 against 103.6» | **165.4 against 147.5** | B11 |
+| 386 | «4.5 times» (firme) | quitar (B12) | B12 |
+| 388 | todo el párrafo de 2050 | [P-T4] | tab:4 |
+| 411 | B = 25: «50.0 k€/yr» | **62.8** (con pérdidas). Con B = 10 sale ahora lo mismo: la poda quita la 2-3 | B14 |
+| 411 | «In 2050, B = 50 removes line 3-8 … 186.6 against 212.7 … from 33.3 to 27.1» | **cambia**: con la poda la base ya no lleva la 3-8. B = 50 solo deja el T0-12 en 40 MVA: refuerzo 221.7 frente a 240.5; híbrido 198.3; el techo no cambia (38.3) | B14 |
+| 411 | VE libre «42\% more (169.9)» | **85\% more (199.5 k€/yr, with losses)** | B14 |
+| 411 | «margin to all elements raises the battery cost by 4\%» | = (266,3 / 256,1) | — |
+| 411 | «C/I +60\% raises the reinforcement cost by 3\%» | **barely changes it (241.2 against 240.5, with losses)**: la carga extra también ahorra más pérdidas. Sin pérdidas, +9 % | B14 |
+| 411 | «At 50 €/MWh … reinforcement is the cheaper plan in 2050» | = (techo 38,3 < 50; 261,2 frente a 240,5) | B8 |
+| 419 | «cheaper only below 33.3 €/MWh» | **38.3 €/MWh** | B8 |
+| 449 (concl. 1) | «28\%», «2.4 times» | **14\%**, **2.4 times** | Tabla 3 |
+| 449 (concl. 2) | «by 8\%», «33.3 €/MWh», «30–50\%» | **10\%**, **38.3 €/MWh** + texto 3 de B3b | B3b |
+| 451 (concl. 3) | «20–29\%, to 55.8 k€/yr … and 33.3 €/MWh» | **16–25\%, to 46.1 k€/yr … and 38.3 €/MWh** | B8 |
+| 451 (concl. 4) | «become more expensive than reinforcement» | 2030: cierto desde 1 MW flexible (165,4 frente a 147,5); por debajo (0,25–0,5 MW flexibles) el híbrido sigue ganando (98–102 frente a 110–114); 2050: [P-T4] | B11 |
+
+### 2. Entradas ya escritas que cambian con la poda
+- **Arbitraje** (textos de sustitución, línea 357): **ya no hay umbral de captura**, porque no gana al refuerzo ni con el 100 %.
+  > Operated for arbitrage by a third party, the battery grows and moves to the substation busbar; even with perfect price foresight its arbitrage revenue (241.5 k\euro{}/yr) leaves a net cost of 115.5 k\euro{}/yr, 7\% above reinforcement, and with 2024 prices the revenue falls to 160.2 k\euro{}/yr.
+- **B13:**
+  - 2030 robusto: el híbrido sale entre −14 y −15 % en todas las variantes.
+  - 2050: ahorro de −10 % (base, sin 3-8) a −15 % (s1, s2) y −17 % (a24, con 3-8); techo de 38,3 a 55,7 €/MWh.
+  - Hay que sustituir en el texto de B13 «todos los costes varían < 0,7 %» por «en 2030 < 1,5 %; en 2050 la variación la marca la necesidad de la línea 3-8 (±16 k€/año)».
+- **M1:** sin margen, el híbrido cuesta 84,2 k€/año: **−22 %** frente a 107,9 (antes −39 %).
+- **M3:**
+  - coste fijo del emplazamiento 0: híbrido 75,9 (**−30 %**) y arbitraje neto 82,4 (**−24 %**);
+  - con el 50 %: 84,2 (−22 %) y 99,0 (−8 %).
+  - **Con el emplazamiento gratis, el arbitraje sí ganaría al refuerzo.**
+- **M2:** «≈ 216 €/kWh» pasa a **≈ 132 €/kWh** (46,1 k€ / 0,35 MWh).
+- **B9b, B3b y B6:** ya escritos con las cifras podadas.
+- **B7c:** el híbrido sigue siendo el mejor. El margen mínimo frente a los subconjuntos es **27,0 %** en 2030 y **7,4 %** en 2050 (antes 23,8 y 4,8).
+  - Hay que matizar el supuesto «radial»: *«the excess of an element barely changes when others are reinforced; the interaction between lines in series is captured by the pruning step»*.
+- **B4:** N-1 de 2030 sin T0-1, con el T0-12 al **168,0 %** (antes 167,6); 2050 sin cambio (141,0 %).
+- **B15** (unidades del techo): 2030 → 195 €/kW·año y 291 €/MWh descargado; 2050 → 25,5 €/kW·año.
+
+### 3. Pendientes
+- **[P-T4] tab:4 de 2050 y conclusión 4.** La referencia de refuerzo con el cliente nuevo de 2050 era el refuerzo completo (254,9), que conectaba al cliente sin más obras. Con la poda, el refuerzo sin cliente cuesta 240,5, y con un cliente de 0,5–1,4 MW en el nudo 10 es probable que la 3-8 vuelva a hacer falta.
+  - Hacen falta 3 repotenciaciones de 2050 con cliente, como `b11_refuerzo.py` en 2030: unos 4 min cada una, sin MILP.
+  - Con ellas se recalculan las filas de 2050 de la tab:4 (híbrido 249,9 / 272,8 / 330,6 con las pérdidas propias), el párrafo de la línea 388 y la conclusión 4.
+- **B1** (frase de la infactibilidad del almacenamiento) en el resumen y en la conclusión 2.
+- **[REF]:** 5 % residencial; companion study; claves `Gils2014`, `Gils2016` y `Hu2025`; las cinco de B9b.
