@@ -226,12 +226,12 @@ def precio_techo(costes: pd.DataFrame, ipc: float | None) -> tuple[pd.DataFrame,
     b = t[(t.ipc == 1.0)]
     p50 = b[(b.anio == 2050)].set_index("perdidas").p_techo
     c30 = b[(b.anio == 2030) & (b.tasa_tercero == RATE_NET)].iloc[0]
-    for txt, mio, ref_v, tol in (("2050 p* con pérdidas", p50[True], 46.5, 0.06),
-                                 ("2050 p* sin pérdidas", p50[False], 60.1, 0.06),
-                                 ("2030 techo", c30.techo_keur, 75.5, 0.06),
-                                 ("2030 coste del tercero", c30.coste_tercero_keur, 21.4, 0.06),
-                                 ("2030 m máximo", c30.m_max_pct, 71.7, 0.6)):
-        msgs.append(f"{txt}: {mio} vs {ref_v} (referencia 16-11, € de 2025) → {'OK' if abs(mio - ref_v) <= tol else 'NO CUADRA'}")
+    for txt, mio, ref_v, tol in (("2050 p* con pérdidas", p50[True], 38.25, 0.06),
+                                 ("2050 p* sin pérdidas", p50[False], 50.99, 0.06),
+                                 ("2030 techo", c30.techo_keur, 46.07, 0.06),
+                                 ("2030 coste del tercero", c30.coste_tercero_keur, 21.36, 0.06),
+                                 ("2030 m máximo", c30.m_max_pct, 53.6, 0.6)):
+        msgs.append(f"{txt}: {mio} vs {ref_v} (referencia 17-11, con poda, € de 2025) → {'OK' if abs(mio - ref_v) <= tol else 'NO CUADRA'}")
     return t, msgs
 
 
