@@ -11,6 +11,10 @@ Método iterativo y reproducible:
    manteniendo su tensión de cortocircuito en %.
 3. Se repite el diagnóstico con la red reforzada hasta que no quedan sobrecargas
    (máximo ``max_iter`` vueltas): cambiar un elemento redistribuye corrientes y pérdidas.
+   Poda (``reinforcement.prune_lines``, activa por defecto): como cada vuelta refuerza a la vez
+   todo lo que está sobrecargado, al final se intenta deshacer cada línea reforzada, de una en
+   una y de la más cara a la más barata. Si la red sigue sin sobrecargas, el refuerzo se quita.
+   Ejemplo: en 2050, al reforzar 1-2 y 2-3 la línea 3-8 baja al 79,97 % y no hace falta.
 4. Las actuaciones se valoran con ``costes.py`` (Orden IET/2660/2015) y se anualizan con la
    vida útil regulatoria (40 años) y la tasa de ``costs.discount_rate``.
 
@@ -56,6 +60,9 @@ def pick_trafo(s_peak_mva: float, limit_pct: float, sizes, current_mva: float):
     return None
 
 
+LINE_COLS = ["r_ohm_per_km", "x_ohm_per_km", "c_nf_per_km", "max_i_ka", "std_type"]   # las de apply_cable
+
+
 def _overloads(tables):
     s = tables["resumen"]
     return s[s.problema == "sobrecarga"]
@@ -73,6 +80,7 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
     catalog = load_cable_catalog(reinforcement=reinf)
     net = build_network(scenario)
     actions: dict = {}
+    originals: dict = {}   # línea -> parámetros antes de reforzarla (para la poda)
 
     for it in range(1, max_iter + 1):
         tables = diagnose(scenario, net=net)
@@ -92,6 +100,7 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
                 key = ("línea", i)
                 before = actions.get(key, {}).get(
                     "antes", f"{net.line.at[i, 'max_i_ka'] * 1000:.0f} A ({net.line.at[i, 'std_type']})")
+                originals.setdefault(i, list(net.line.loc[i, LINE_COLS]))
                 apply_cable(net, i, cable)
                 length = float(net.line.at[i, "length_km"])
                 actions[key] = {"tipo": "línea", "elemento": i, "nombre": net.line.at[i, "name"],
@@ -117,12 +126,32 @@ def plan_reinforcement(scenario: dict, max_iter: int = 5):
         if not _overloads(tables).empty:
             raise RuntimeError(f"Quedan sobrecargas tras {max_iter} iteraciones de refuerzo")
 
+    if reinf.get("prune_lines", True):
+        tables = _prune_lines(scenario, net, actions, originals, tables)
+
     acts = pd.DataFrame(list(actions.values()),
                         columns=["tipo", "elemento", "nombre", "antes", "despues", "longitud_km",
                                  "capex_eur", "om_eur_year"])
     acts["anual_eur"] = [annualized_cost(c, o, rate, reinf["lifetime_years"])
                          for c, o in zip(acts.capex_eur, acts.om_eur_year)]
     return net, acts, tables, it
+
+
+def _prune_lines(scenario: dict, net, actions: dict, originals: dict, tables: dict) -> dict:
+    """Deshace, de una en una y de la más cara a la más barata, las líneas reforzadas que ya no
+    hacen falta. Modifica ``net`` y ``actions``; devuelve el diagnóstico de la red final."""
+    lineas = sorted((k for k in actions if k[0] == "línea"), key=lambda k: -actions[k]["capex_eur"])
+    for key in lineas:
+        i = key[1]
+        reforzada = list(net.line.loc[i, LINE_COLS])
+        net.line.loc[i, LINE_COLS] = originals[i]
+        t = diagnose(scenario, net=net)
+        if _overloads(t).empty:
+            del actions[key]
+            tables = t
+        else:
+            net.line.loc[i, LINE_COLS] = reforzada
+    return tables
 
 
 def save_reinforced_network(net: pp.pandapowerNet, acts: pd.DataFrame, src_folder, out_folder) -> Path:
