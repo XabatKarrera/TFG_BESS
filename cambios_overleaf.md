@@ -1093,3 +1093,44 @@ Complementa la guía de cifras.
 - Arbitraje: nudo 1 con 3,22 MW / 8,48 MWh y nudo 5 con 0,16 MW / 0,58 MWh.
 
 Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k€/año, −45 %) y para el arbitraje (82,4 k€/año neto, −40 %). La batería sola no se ha re-optimizado y sus cifras siguen siendo una cota. El tamaño de la batería lo fija la red (y el margen, M1), no el coste del emplazamiento. En el texto propuesto de M3 se puede añadir: «re-optimising with a zero site cost leaves the battery design unchanged».
+
+
+### B6 (rehecho con la poda) — trayectoria 2026–2050 con flexibilidad realista
+
+**Cambios en `scripts/revision/b6_van.py`** (parche de la poda, 17-11):
+- **Poda:** las líneas salen de los `acciones.csv` podados, así que la 3-8 no se refuerza nunca.
+- **Interacción:** con la 2-3 reforzada, la carga de la 1-2 se escala por F12, la relación AC entre refuerzo y sin actuar: 0,967 en 2030 y 0,959 en 2050.
+- **Pérdidas** del refuerzo podado, sacadas de `comparacion_anual`.
+- **Estrategias nuevas:**
+  - (e): flexibilidad limitada al 14 % de la demanda de cada nudo y hora, la cota optimista del potencial social;
+  - (e7): igual, con el 7 % del caso central.
+  - Las dos sin tolerancia en la comprobación horaria. La (d) conserva la tolerancia de 0,1 MW.
+- Resultados antiguos en `results/revision/PODA/antes/B6`.
+
+**Resultados** (VAN 2026–2050, k€):
+
+| Estrategia | Antes | Ahora | Frente a (b) | Año en que se refuerza la 2-3 |
+|---|---|---|---|---|
+| (a) reforzar ya | 3663.5 | 3503.5 | +28 % | 2026 |
+| (b) por etapas | 2758.7 | **2740.0** | — | 2029 (disparo); la 1-2, más tarde |
+| (c) batería y luego refuerzo | 2860.8 (Y = 2033) | 2871.6 | +5 % | 2030 |
+| (d) flexibilidad sin tope (cota) | 2120.9 | 2115.4 | **−23 %** | después de 2050 |
+| (e) flexibilidad social, 14 % | — | **2470.9** | **−10 %** | **2035** |
+| (e7) flexibilidad social, 7 % | — | **2702.9** | **−1 %** | **2030** |
+
+**Otros datos:**
+- Disparos: las líneas en 2029 y los trafos en 2034 y 2036.
+- Flexibilidad social disponible en punta: 0,54 MW en 2030 y 0,90 MW en 2050 (cota del 14 %).
+- La batería mínima de 2030 por sequent-peak sale de 0,29 MW, frente a los 0,24 del MILP. Es conservadora: las series `sin_actuar` llevan el trafo sin reforzar, con la 2-3 al 83,0 % frente al 82,3 %.
+
+**Lectura:**
+- Con flexibilidad sin límite, la (d) aplazaría las líneas más allá de 2050, con un VAN un 23 % menor. Ese es el valor del aplazamiento **si la flexibilidad existiera**.
+- Con el potencial social, la 2-3 solo se aplaza hasta **2035 con la cota optimista** (VAN −10 %) y hasta **2030 con el caso central** (−1 %, un año).
+- Coincide con el companion study (Artículo 2, `claude/nota_art1_trayectoria_b6_2026-11-17.md`). Allí sale 2030–2031, con fiabilidad del proveedor y ofertas por categoría.
+- La batería de un tercero ya no compensa como puente (+5 %).
+
+**Texto propuesto** (§4.x, trayectoria; sustituye la frase de la estrategia (d)):
+> Over 2026--2050, staged reinforcement has a present cost of 2.74 M\euro{}. Unlimited demand reduction at 25 \euro{}/MWh would defer the line works beyond 2050 and cut the present cost by 23\%. This is the value of deferral if the flexibility existed, not a plan the DSO can rely on. With demand reduction limited to the socially available potential (Section~\ref{sec:4-2}), line 2-3 can only be deferred to 2035 under an optimistic 14\% bound (present cost $-$10\%) and to 2030, one year after it first overloads, under the central 7\% estimate ($-$1\%), in line with a companion study that adds provider reliability~[REF companion]. A third-party battery used as a bridge does not pay off ($+$5\%).
+
+- Las líneas de la tabla de B6 del manuscrito (si la hay) se sustituyen por esta tabla.
+- En la conclusión que habla del aplazamiento, cambiar «defers the lines to 2050» por la frase de las estrategias (d) y (e).

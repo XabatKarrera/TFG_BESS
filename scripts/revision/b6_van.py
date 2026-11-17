@@ -13,7 +13,12 @@ Método (aprobado el 13-11; declarar en el texto):
     (b) por etapas: cada elemento sube un escalón en su año de disparo;
     (c) híbrido y luego refuerzo: trafos como (b); las líneas se alivian con una batería desde su
         disparo hasta el año Y en que se refuerzan; Y se elige minimizando el VAN;
-    (d) híbrido con flexibilidad: trafos como (b); las líneas con flexibilidad a precio_flex hasta Y.
+    (d) híbrido con flexibilidad: trafos como (b); las líneas con flexibilidad a precio_flex hasta Y
+        (flexibilidad sin tope de participación: cota del valor del aplazamiento);
+    (e) como (d), con la flexibilidad limitada al potencial social (SHARE_SOCIAL de la demanda de cada
+        nudo y hora; Gils 2014/2016, Hu et al. 2025): lo que se puede aplazar de verdad.
+- Poda (como la repotenciación): solo se refuerzan las líneas de los acciones.csv podados; tras
+  reforzar la 2-3, la carga de la 1-2 se escala por la relación AC refuerzo/sin actuar (F12).
 - Batería: P y E mínimas por sequent-peak (como B1) del exceso combinado de las líneas, compradas al
   disparo para el peor año hasta Y; reposición a los 15 años. Flexibilidad: precio × MWh de exceso del año,
   con comprobación horaria de que cabe en la flexibilidad disponible.
@@ -120,12 +125,40 @@ def ratio_linea(n: str) -> float:
     return float(f.loc[f.name == n, "max_i_ka"].iloc[0] / o.loc[o.name == n, "max_i_ka"].iloc[0])
 
 
+LINEAS = tuple(n for n in LINEAS if fila(A50, n) is not None)   # con la poda, la 3-8 no se refuerza
+assert LINEAS == ("Line 1-2", "Line 2-3"), f"líneas inesperadas en acciones.csv de 2050: {LINEAS}"
+PODA_12_2030 = fila(A30, "Line 1-2") is None                     # 2030: la 1-2 sobra si se refuerza la 2-3
+SHARE_SOCIAL = 0.14                                               # (e): cota optimista del potencial social
+SHARE_SOCIAL_CENTRAL = 0.07                                       # (e7): caso central (VE al 10 %, Hu et al. 2025)
 T31 = fila(A30, "Trafo 0-1")
 ESCALERA = {n: [(31.5 / 25, float(T31.capex_eur), float(T31.om_eur_year), "31,5 MVA"),
                 (50 / 25, float(fila(A50, n).capex_eur), float(fila(A50, n).om_eur_year), "50 MVA")] for n in TRAFOS}
 for n in LINEAS:
     r = fila(A50, n)
     ESCALERA[n] = [(ratio_linea(n), float(r.capex_eur), float(r.om_eur_year), "cable nuevo")]
+
+
+def _cmax(anio: int, alt: str, n: str) -> float:
+    x = pd.read_csv(C / f"{anio}_anual" / alt / "lineas.csv")
+    return float(x.loc[x.nombre == n, "carga_pct"].max())
+
+
+# Carga de la 1-2 con la 2-3 reforzada / sin actuar (máximos AC). En 2050 la 1-2 del refuerzo lleva
+# cable nuevo: se pasa a % del cable original con ratio_linea.
+F12 = {2030: _cmax(2030, "refuerzo", "Line 1-2") / _cmax(2030, "sin_actuar", "Line 1-2"),
+       2050: _cmax(2050, "refuerzo", "Line 1-2") * ratio_linea("Line 1-2") / _cmax(2050, "sin_actuar", "Line 1-2")}
+assert all(0.9 < v <= 1.0 for v in F12.values()), f"F12 fuera de rango: {F12}"
+
+
+def f12(t: int) -> float:
+    return F12[2030] if t <= 2030 else F12[2030] + (F12[2050] - F12[2030]) * (t - 2030) / 20
+
+
+def disparo_12(desde: int, t23: int | None) -> int | None:
+    """Primer año >= desde en que la 1-2 pasa del 80 %, escalada por f12 desde que se refuerza la 2-3."""
+    ts = [t for t in AN if t >= desde
+          and carga_max("Line 1-2", t, 1.0) * (f12(t) if t23 is not None and t >= t23 else 1.0) > LIM]
+    return ts[0] if ts else None
 
 
 # ---------------------------------------------------------------- pérdidas (B7(c))
@@ -139,8 +172,16 @@ def dperd(anio: int, reforzados: str) -> float:
 
 
 DL_TRAFO = {2030: dperd(2030, "Trafo 0-1"), 2050: dperd(2050, "Trafo 0-1 + Trafo 0-12")}
-DL_LINEAS = {2030: dperd(2030, "Line 1-2 + Line 2-3 + Trafo 0-1") - DL_TRAFO[2030],
-             2050: dperd(2050, "Line 1-2 + Line 2-3 + Line 3-8 + Trafo 0-1 + Trafo 0-12") - DL_TRAFO[2050]}
+ET30, ET50 = " + ".join(A30.nombre), " + ".join(A50.nombre)   # subconjuntos de B7(c) del refuerzo podado
+def dperd_refuerzo(anio: int) -> float:
+    """Δ pérdidas del refuerzo (podado) frente a sin actuar, de comparacion_anual/costes.csv (€/año)."""
+    c = pd.read_csv(C / "costes.csv")
+    return float(c[(c.anio == f"{anio}_anual") & (c.clave == "refuerzo")].delta_perdidas_eur_anio.iloc[0])
+
+
+# B7(c) no evaluó todos los subconjuntos (poda por coste): las del refuerzo podado salen de comparacion
+DL_LINEAS = {2030: dperd_refuerzo(2030) - DL_TRAFO[2030], 2050: dperd_refuerzo(2050) - DL_TRAFO[2050]}
+assert abs(dperd_refuerzo(2050) - dperd(2050, ET50)) < 500, "las pérdidas del refuerzo 2050 no cuadran con B7(c)"
 DL_FLEX_2050 = float(EVJ["2050_perdidas_extra_alivio_keur"]) * 1e3
 
 
@@ -151,7 +192,7 @@ def lin(d: dict, t: int) -> float:
 
 
 # ---------------------------------------------------------------- flexibilidad disponible
-def flex_disponible() -> dict[int, np.ndarray]:
+def flex_disponible(share: float | None = None) -> dict[int, np.ndarray]:
     out = {}
     for anio in (2030, 2050):
         sc = load_scenario(yaml_de(f"sin_actuar_{anio}_anual"))
@@ -159,7 +200,8 @@ def flex_disponible() -> dict[int, np.ndarray]:
         cands = [int(b) for b in load_scenario(yaml_de("flex_hibrido_2050_anual_p25"))["battery"]["candidate_buses"]]
         fbus = {int(b) for b in (FX.get("buses") or cands)}
         dem = bus_demand_mw(net, pr, cands, FX.get("load_categories") or None)
-        cap = np.minimum(float(FX["max_mw"]), float(FX.get("max_share_of_load", 1.0)) * dem)
+        f = float(FX.get("max_share_of_load", 1.0)) if share is None else share
+        cap = np.minimum(float(FX["max_mw"]), f * dem)
         out[anio] = cap[:, [i for i, b in enumerate(cands) if b in fbus]].sum(axis=1)   # cota: todos aguas abajo de 1-2
     return out
 
@@ -215,15 +257,23 @@ def disparo_lineas() -> int | None:
 
 
 def lineas_refuerzo(flujos, t=None) -> None:
-    """Refuerza las líneas que se sobrecargan antes de 2050: en t (si se da) o en su propio disparo."""
+    """Refuerza las líneas que se sobrecargan antes de 2050: en t (si se da) o en su propio disparo.
+    Con la poda, la 1-2 se refuerza cuando lo pide su carga ya escalada por la 2-3 reforzada."""
+    td23 = disparo("Line 2-3")
+    t23 = None if td23 is None else (2026 if t == 2026 else (td23 if t is None else max(t, 2026)))
     for n in LINEAS:
         td = disparo(n)
         if td is None:
             continue
         kk, cx, om, et = ESCALERA[n][0]
-        cuando = td if (t is None or n not in LINEAS[:2]) else max(t, 2026)   # L3-8 en su propio disparo
+        cuando = td if t is None else max(t, 2026)
         if t == 2026:
             cuando = 2026                                   # (a): todo ya
+        elif n == "Line 1-2" and PODA_12_2030:
+            # (b): disparo propio antes de la 2-3, o escalado después; (c)-(e): desde Y, ya escalado
+            cuando = disparo_12(2026 if t is None else max(t, 2026), t23)
+            if cuando is None:
+                continue
         obra(flujos, cuando, cx, om, VIDA_RED, f"{n} → {et}")
 
 
@@ -286,13 +336,15 @@ def estrategia(nombre: str, Y: int | None = None) -> tuple[float, list[str], dic
             lineas_refuerzo(f, Y)
         perdidas(f, tt, Y if Y <= 2050 else None)
         info = dict(bateria_mw=round(p, 3), bateria_mwh=round(e, 3))
-    elif nombre == "d_hibrido_flex":
+    elif nombre in ("d_hibrido_flex", "e_flex_social", "e_flex_social_7"):
         tt = trafos(f)
         mwh, horas_no = {}, 0
+        D = {"d_hibrido_flex": DISP, "e_flex_social": DISP_S, "e_flex_social_7": DISP_S7}[nombre]
+        tol = 0.1 if nombre == "d_hibrido_flex" else 0.0   # (e): sin tolerancia (sería un 20 % de la oferta)
         for t in range(t1, min(Y, 2051)):
             d, _ = exceso_lineas(t, LIM_FLEX)
-            disp = DISP[2030] + (DISP[2050] - DISP[2030]) * max(t - 2030, 0) / 20
-            horas_no += int((d > disp + 0.1).sum())
+            disp = D[2030] + (D[2050] - D[2030]) * max(t - 2030, 0) / 20
+            horas_no += int((d > disp + tol).sum())
             mwh[t] = float(d.sum())
             f.append((t, PRECIO_FLEX * mwh[t], None))
         if horas_no:
@@ -305,11 +357,13 @@ def estrategia(nombre: str, Y: int | None = None) -> tuple[float, list[str], dic
 
 
 def main() -> None:
-    global DISP, FLEX_2050_MWH
+    global DISP, DISP_S, DISP_S7, FLEX_2050_MWH
     global PRECIO_FLEX, RECUPERAR_BATERIA
     out = R / "revision" / "B6"
     out.mkdir(parents=True, exist_ok=True)
     DISP = flex_disponible()
+    DISP_S = flex_disponible(SHARE_SOCIAL)
+    DISP_S7 = flex_disponible(SHARE_SOCIAL_CENTRAL)
     d50, _ = exceso_lineas(2050, LIM_FLEX)
     FLEX_2050_MWH = float(d50.sum())
     disparos = []
@@ -322,13 +376,17 @@ def main() -> None:
     p30, e30 = bateria_minima(2030)
     chequeo = dict(limite_bateria=LIM_BAT, limite_flex=LIM_FLEX,
                    bateria_cota_2030=dict(mw=round(p30, 3), mwh=round(e30, 3), milp_mw=0.236, milp_mwh=0.484),
-                   flex_cota_2050_mwh=round(FLEX_2050_MWH, 1), flex_milp_2050_mwh=1758.0, disparo_lineas=t1)
+                   flex_cota_2050_mwh=round(FLEX_2050_MWH, 1), flex_milp_2050_mwh=1758.0, disparo_lineas=t1,
+                   poda_12_2030=PODA_12_2030, f12={k: round(v, 4) for k, v in F12.items()},
+                   share_social=SHARE_SOCIAL,
+                   flex_social_pico_mw={a: round(float(v.max()), 2) for a, v in DISP_S.items()},
+                   subconjuntos_perdidas=dict(a2030=ET30, a2050=ET50))
     filas = []
     for nombre in ("a_reforzar_ya", "b_por_etapas"):
         v, ev, info = estrategia(nombre)
         filas.append(dict(estrategia=nombre, Y=None, van_keur=round(v / 1e3, 1), anualidad_keur=round(v * crf(RATE, 25) / 1e3, 1),
                           eventos="; ".join(ev), **info))
-    for nombre in ("c_hibrido_bateria", "d_hibrido_flex"):
+    for nombre in ("c_hibrido_bateria", "d_hibrido_flex", "e_flex_social", "e_flex_social_7"):
         res = []
         for Y in range(t1 + 1, 2052):
             v, ev, info = estrategia(nombre, Y)
