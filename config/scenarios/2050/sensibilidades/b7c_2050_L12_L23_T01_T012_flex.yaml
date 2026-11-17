@@ -1,8 +1,0 @@
-# B7(c): competidor más cercano en 2050: todo reforzado salvo L3-8, con flexibilidad.
-hereda: flex_hibrido_2050_anual_p25
-scenario:
-  name: b7c_2050_L12_L23_T01_T012_flex
-network:
-  folder: networks/2050/b7c/L12_L23_T01_T012
-solver:
-  compare_gurobi: false

@@ -1,5 +1,5 @@
 index,name,std_type,from_bus,to_bus,length_km,r_ohm_per_km,x_ohm_per_km,c_nf_per_km,g_us_per_km,max_i_ka,df,parallel,type,in_service,geo
-0,Line 1-2,HEPRZ1 12/20 kV 1x150 Al,1,2,2.82,0.277,0.112,329.0,0.0,0.255,1.0,1,cs,True,
+0,Line 1-2,CABLE_CIGRE_MV,1,2,2.82,0.501,0.716,151.1749,0.0,0.145,1.0,1,cs,True,
 1,Line 2-3,CABLE_CIGRE_MV,2,3,4.42,0.501,0.716,151.1749,0.0,0.145,1.0,1,cs,True,
 2,Line 3-4,CABLE_CIGRE_MV,3,4,0.61,0.501,0.716,151.1749,0.0,0.145,1.0,1,cs,True,
 3,Line 4-5,CABLE_CIGRE_MV,4,5,0.56,0.501,0.716,151.1749,0.0,0.145,1.0,1,cs,True,
