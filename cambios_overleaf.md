@@ -1134,3 +1134,46 @@ Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k�
 
 - Las líneas de la tabla de B6 del manuscrito (si la hay) se sustituyen por esta tabla.
 - En la conclusión que habla del aplazamiento, cambiar «defers the lines to 2050» por la frase de las estrategias (d) y (e).
+
+
+### B3b — Volumen de reducción de demanda en 2050 frente al potencial social
+
+**Hechos:**
+- **Tope del escenario `flex_hibrido_2050_anual_p25`:**
+  - `max_mw: 2.0` por nudo y hora, en los nudos 3–11. Es un supuesto sin fuente (el YAML dice «hipótesis, pendiente del tutor»).
+  - `max_share_of_load: 1.0`: la reducción puede llegar al 100 % de la demanda del nudo.
+  - En la práctica el volumen no tiene tope.
+- **Necesidad:** punta de 2,63 MW (1758 MWh/año). Es el **52 %** de la demanda aguas abajo de las líneas 1-2 y 2-3 en punta (≈ 5,0 MW a las 20 h del 15-01: residencial 3,39, C/I 0,72 y recarga libre del VE 0,89).
+- **Potencial social** (nota `claude/nota_art1_flexibilidad_2050_volumen_2026-11-17.md`):
+  - comercial ≈ 11 % (Gils 2014, Tabla 6 × Gils 2016, Tabla 6);
+  - residencial ≈ 5 % [provisional: confirmar la fuente];
+  - participación del VE: 10 % en un programa real y 51 % en la encuesta (Hu et al. 2025).
+  - Total: **≈ 0,70 MW (14 %)** en la cota optimista y **≈ 0,34 MW (7 %)** con el VE central. Ni con todo el VE y el potencial teórico comercial se llega a 2,6 MW (≈ 1,4 MW).
+- **Sensibilidad b′** (`flex_hibrido_2050_anual_p25_cabecera_s14`; cabecera y trafos reforzados, flexibilidad ≤ 14 %): sale **0 MWh de flexibilidad, 0 violaciones y una carga máxima del 79,97 %**.
+  - La línea 3-8 no hace falta ni con flexibilidad ni sin ella.
+  - Esto llevó a la **poda del refuerzo** (`claude/nota_poda_refuerzo_2026-11-17.md`), con el refuerzo de 2050 en 240,5 k€/año, sin la 3-8.
+  - La primera prueba, sobre la red B50 con el trafo 0-12 a 40 MVA, se conserva en `…_red_B50_trafo40`.
+- **Por tanto, el valor de la flexibilidad en 2050 está en evitar las líneas 1-2 y 2-3.**
+  - Eso exige 2,63 MW de reducción en punta.
+  - El potencial social da como mucho 0,9 MW en punta (cota del 14 %, B6) y ≈ 0,35–0,7 MW en el caso central.
+  - **Con flexibilidad realista, el plan de 2050 es el refuerzo** (240,5 k€/año). No hace falta otro MILP: no cabe por aritmética.
+- **B6** (rehecho, commit 296bf45): con el potencial social, la 2-3 se aplaza hasta 2035 (14 %) o hasta 2030 (7 %). La estrategia (d), sin tope, queda como cota.
+
+**Bibliografía que hay que añadir** (claves propuestas; comprobar los datos completos en `bibliografia/articulos/`):
+- `Gils2014` (*Energy* 67);
+- `Gils2016` (*Applied Energy* 162);
+- `Hu2025` (*Environ. Res. Lett.* 20, 124067).
+
+**Texto propuesto:**
+
+1. **Metodología** (donde se define la reducción de demanda, junto a la Ec. del coste de la flexibilidad):
+> Demand reduction is bounded only by the bus demand and by 2 MW per bus and hour; no participation limit is imposed. The optimal volume is therefore the one the network needs, and the results measure the value of flexibility, not its availability. Section~\ref{sec:4-2} compares that volume with the potential reported in the literature.
+
+2. **Resultados 2050** (línea 359, después de «…mainly at buses 11 (845 MWh) and 10 (698 MWh).»):
+> This volume is optimistic. The 2.63 MW peak is 52\% of the demand downstream of lines 1-2 and 2-3 at the critical hour (about 5.0 MW, of which 0.9 MW is uncontrolled EV charging), whereas the socially acceptable potential reported in the literature is about 14\% of that demand: 11\% of commercial load~\cite{Gils2014,Gils2016}, 5\% of residential load [REF] and half of EV charging under survey-based participation~\cite{Hu2025}, or about 7\% with the 10\% participation observed in a real programme. The 2050 hybrid should thus be read as an upper bound on the value of demand reduction rather than as a plan the DSO can count on. With demand reduction limited to 14\% of each bus's demand (at most 0.9 MW at the peak), the head lines cannot be relieved, and reinforcement (240.5 k\euro{}/yr) remains the 2050 plan.
+
+3. **Conclusión 2** (línea 449), en lugar de «It requires customers able to cut 30--50\% of their demand in the critical hours»:
+> It requires customers able to cut 30--50\% of their demand in the critical hours, about four times the potential that the literature finds available (7--14\%), so it is an upper bound on what flexibility is worth, not a forecast of what it can deliver.
+
+- Comprobar que el «30–50 %» de la conclusión cuadra con el 52 % agregado. El 30–50 % es por cliente en los nudos 10–11; el 52 % es el agregado aguas abajo.
+- Las cifras de 2050 de este texto ya incluyen la poda: el refuerzo cuesta 240,5 y el híbrido sale un 10 % más barato.
