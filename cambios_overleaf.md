@@ -1321,3 +1321,37 @@ Las cifras de la tabla M3 son, por tanto, **exactas** para el híbrido (75,9 k�
   - Con ellas se recalculan las filas de 2050 de la tab:4 (híbrido 249,9 / 272,8 / 330,6 con las pérdidas propias), el párrafo de la línea 388 y la conclusión 4.
 - **B1** (frase de la infactibilidad del almacenamiento) en el resumen y en la conclusión 2.
 - **[REF]:** 5 % residencial; companion study; claves `Gils2014`, `Gils2016` y `Hu2025`; las cinco de B9b.
+
+
+### [P-T4] resuelto — tab:4 de 2050 con su referencia de refuerzo podada (17-11)
+
+**Qué se ha hecho:**
+- `scripts/revision/tab4_2050_refuerzo.py`: para cada cliente nuevo de la tab:4 de 2050, sin actuar 2050 + el cliente, repotenciación con poda y diagnóstico AC.
+- Coste = anualidad + O&M + Δ pérdidas frente a sin actuar 2050, igual que la Tabla 3 y el criterio propio de pérdidas del híbrido.
+- Resultados en `results/revision/B11/tab4_2050_refuerzo.csv`.
+
+| Cliente (nudo 10) | Obras del refuerzo | Refuerzo (k€/año) | Híbrido re-optimizado | Híbrido frente a refuerzo | Techo (€/MWh) |
+|---|---|---|---|---|---|
+| ninguno | 1-2, 2-3, T0-1, T0-12 | 240.5 | 217.2 | −10 % | 38.3 |
+| 0,5 MW flexible | 1-2, 2-3, T0-1, T0-12 | 248.0 | 249.9 | **+0,7 %** | 24.3 |
+| 0,5 MW firme | **+ 3-8** | 257.4 | 272.8 | +6 % | 20.8 |
+| 1,4 MW flexible | 1-2, 2-3, T0-1, T0-12 (mayor inversión: 302,8) | 250.5 | 330.6 | +32 % | 11.6 |
+
+- El techo con cliente es (refuerzo − (híbrido − 25 €/MWh × Q)) / Q, con Q = 2890, 3642 y 5960 MWh/año.
+- **Un solo cliente nuevo hace que el refuerzo cueste lo mismo o menos que el híbrido.** El refuerzo absorbe al cliente con poco coste extra (+7,5 a +16,9 k€/año). Al híbrido le cuesta 32,7–113,4 k€/año más de flexibilidad.
+- **Cae el «hallazgo» del 16-11** (0,5 MW flexible seguía siendo más barato): con la poda, la referencia sin cliente es más baja y con el cliente queda en un empate técnico.
+- El de 0,5 MW firme necesita la 3-8, por la carga nocturna aguas abajo de la 3-8.
+- 2030 (B11, sin cambios con la poda): con 1 MW flexible, el híbrido cuesta 165,4 frente a 147,5. Con 0,25–0,5 MW flexibles el híbrido sigue ganando (98–102 frente a 110–114).
+
+**Hay que revisar `results/revision/latex/tab4.tex`:** sus filas de 2050 tienen que comparar con el refuerzo **con el cliente** de esta tabla (248,0 / 257,4 / 250,5), no con 254,9 ni con 240,5. Si `tablas_latex.py` no lo hace, corregir las tres celdas a mano en Overleaf.
+
+**Texto propuesto:**
+
+1. **Línea 388** (sustituye todo el párrafo de 2050):
+> In 2050, the hybrid connects the customer by contracting more reduction from the existing customers, mainly at buses 8--11, which adds 33--113 k\euro{}/yr at 25 \euro{}/MWh, including the losses caused by the customer. Reinforcement absorbs the same customer for 7--17 k\euro{}/yr (line 3-8 is needed again for a 0.5 MW firm customer). The saving of 23.3 k\euro{}/yr without the customer is lost in every case: the hybrid ties with reinforcement for a 0.5 MW flexible customer (249.9 against 248.0 k\euro{}/yr) and costs 6\% and 32\% more for a 0.5 MW firm and a 1.4 MW flexible customer. The ceiling price falls from 38.3 \euro{}/MWh to 24.3, 20.8 and 11.6 \euro{}/MWh, respectively.
+
+2. **Resumen, última frase, y conclusión 4:**
+> The cheaper hybrid plans, however, consume the capacity downstream of the relieved lines: re-optimised with a single new customer of 0.5--1 MW, they lose their advantage over reinforcement in both years, except for small flexible customers (up to 0.5 MW) in 2030.
+
+- Con esto queda resuelto el [P-T4] de la Guía v2, §3.
+- En la tabla de la Guía v2 (§1), las filas 388, 34 (última frase) y 451 (concl. 4) pasan a usar este texto.
