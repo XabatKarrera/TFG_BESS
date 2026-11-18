@@ -164,7 +164,7 @@ def fig4_costs(res: Path, out: Path):
         for k, (key, label) in enumerate(plans):
             r = c[(c["anio"] == year) & (c["clave"] == key)].iloc[0]
             if not bool(r["resuelve"]):
-                ax.text(k, 40, "Infeasible\nat any size", ha="center", va="bottom", fontsize=7,
+                ax.text(k, 40, "Infeasible within\nthe sizes tested", ha="center", va="bottom", fontsize=7,
                         color="#555555", style="italic")
                 continue
             bottom = 0.0
@@ -199,7 +199,7 @@ def fig4_costs(res: Path, out: Path):
 
 # --------------------------------------------------------------------------- Fig. 5
 def fig5_pattern(res: Path, out: Path, year=2030,
-                 elements=(("Trafo 0-12", ORANGE), ("Line 3-8", BLUE), ("Line 3-4", TEAL))):
+                 elements=(("Trafo 0-12", ORANGE), ("Line 1-2", BLUE))):
     d = res / f"comparacion_anual/{year}_anual/refuerzo"  # diagnóstico vigente (20-10)
     t = pd.read_csv(d / "trafos.csv", usecols=["hora", "nombre", "carga_pct"])
     l = pd.read_csv(d / "lineas.csv", usecols=["hora", "nombre", "carga_pct"])

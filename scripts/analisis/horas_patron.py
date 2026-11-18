@@ -27,7 +27,7 @@ COLORES = ["#104281", "#3987e5", "#b8860b", "#1baf7a"]
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--escenario", default="refuerzo_2030_anual")
-    ap.add_argument("--elementos", nargs="+", default=["Line 3-4", "Line 3-8", "Trafo 0-12"])
+    ap.add_argument("--elementos", nargs="+", default=["Line 1-2", "Trafo 0-12"])
     ap.add_argument("--patron", default="0.1")
     args = ap.parse_args()
 
