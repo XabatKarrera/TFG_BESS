@@ -82,7 +82,10 @@ S = {2025: serie(C / "2030_anual" / "base"), 2030: serie(C / "2030_anual" / "sin
 def interp(n: str, t: int) -> pd.DataFrame:
     a, b = (2025, 2030) if t <= 2030 else (2030, 2050)
     w = (t - a) / (b - a)
-    return S[a][n] * (1 - w) + S[b][n] * w
+    x = S[a][n] * (1 - w) + S[b][n] * w
+    if n in LINEAS and T01 is not None and t >= T01:
+        x = x.assign(c=x.c * KTR)        # T0-1 ya a 31,5 MVA: misma corrección K que el Artículo 2
+    return x
 
 
 def exceso(n: str, t: int, k: float, lim: float = LIM) -> tuple[np.ndarray, np.ndarray]:
@@ -93,6 +96,18 @@ def exceso(n: str, t: int, k: float, lim: float = LIM) -> tuple[np.ndarray, np.n
 
 def carga_max(n: str, t: int, k: float) -> float:
     return float(interp(n, t).c.max() / k)
+
+
+# ---------------------------------------------------------------- T0-1 reforzado en la trayectoria
+# Las series sin actuar llevan el T0-1 a 25 MVA. Desde su disparo (25 -> 31,5 MVA), la carga de las
+# líneas se corrige por K = máx. AC del híbrido 2030 sin batería (T0-1 a 31,5) / máx. de las series en 2030,
+# la misma hipótesis que el Artículo 2 (a2_trayectoria.py).
+KTR, T01 = 1.0, None
+T01 = next((t for t in AN if carga_max("Trafo 0-1", t, 1.0) > LIM), None)
+_AC = pd.read_parquet("results/2030/baterias_hibrido_2030_anual/ac_comparison.parquet")[("sin_bess", "max_line_loading_pct")].to_numpy(float)
+KTR = float(_AC.max() / max(S[2030][n].c.max() for n in ("Line 1-2", "Line 2-3")))
+assert T01 is not None and 0.95 < KTR <= 1.0, f"T01={T01}, KTR={KTR}"
+print(f"T0-1 a 31,5 MVA en {T01}; corrección de las líneas K = {KTR:.4f}")
 
 
 # ---------------------------------------------------------------- costes y escaleras
@@ -157,7 +172,7 @@ def f12(t: int) -> float:
 def disparo_12(desde: int, t23: int | None) -> int | None:
     """Primer año >= desde en que la 1-2 pasa del 80 %, escalada por f12 desde que se refuerza la 2-3."""
     ts = [t for t in AN if t >= desde
-          and carga_max("Line 1-2", t, 1.0) * (f12(t) if t23 is not None and t >= t23 else 1.0) > LIM]
+          and carga_max("Line 1-2", t, 1.0) * (f12(t) / (KTR if T01 is not None and t >= T01 else 1.0) if t23 is not None and t >= t23 else 1.0) > LIM]
     return ts[0] if ts else None
 
 
