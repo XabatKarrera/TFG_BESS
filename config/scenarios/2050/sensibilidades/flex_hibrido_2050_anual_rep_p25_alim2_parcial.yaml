@@ -1,0 +1,11 @@
+# B3, variante viable (Txisko 26-11): red repartida 2050 con trafos reforzados y líneas 12-13 y 13-14
+# reforzadas como en el refuerzo podado; reducción de demanda a 25 €/MWh solo en el alimentador 1.
+hereda: flex_hibrido_2050_anual_rep_p25
+scenario:
+  name: flex_hibrido_2050_anual_rep_p25_alim2_parcial
+network:
+  folder: networks/2050/cigre_mv_2050_rep_parcial
+battery:
+  candidate_buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]
+flexibility:
+  buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]
