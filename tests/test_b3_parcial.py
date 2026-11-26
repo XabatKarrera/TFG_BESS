@@ -29,3 +29,14 @@ def test_solo_cambian_las_dos_lineas(tmp_path):
 def test_yaml_solo_alimentador_1(tmp_path):
     t = b3.escribir_yaml(tmp_path / "x.yaml")
     assert "buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]" in t and "13" not in t.split("flexibility:")[1]
+
+
+def test_coste_lineas_suma_solo_las_dos():
+    spec2 = importlib.util.spec_from_file_location("b3c", Path("scripts/revision/b3_parcial_coste.py"))
+    m = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(m)
+    acts = pd.DataFrame({"nombre": ["Trafo 0-1", "Line 12-13", "Line 13-14"], "capex_eur": [1e6, 2e5, 1e5],
+                         "om_eur_year": [10.0, 2.0, 1.0]})
+    capex, anual, om = m.coste_lineas(acts, 0.05, 10)
+    crf = 0.05 / (1 - 1.05 ** -10)
+    assert capex == 3e5 and om == 3.0 and abs(anual - (3e5 * crf + 3.0)) < 1e-6
