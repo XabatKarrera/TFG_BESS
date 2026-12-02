@@ -1,0 +1,137 @@
+%% Article 2 -- SEGAN -- Section 4 (Case study). Draft of Phase 6.3, v2 01-12-2026 (window row in Table params).
+%% Figures quoted here come from the logs of a2_figuras.py v3-v4 (30-11) and zona2_param.json.
+
+\section{Case study}
+\label{sec:case}
+We apply the method to two congestion zones of the CIGRE medium-voltage (MV) benchmark network \cite{CIGRE575}
+(Fig.~\ref{fig:network}), with the hourly demand scenarios of the companion paper \cite{Articulo1} from 2025 to
+2050. Both zones are congested by electrification of demand; they differ in how fast the need grows relative to
+the flexibility available downstream, which is what Section~\ref{sec:res_transfer} exploits. All monetary
+figures are in 2025 euros, discounted to 2026 at $r=6.58\%$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figuras/fig2}
+\caption{CIGRE MV network with the two congestion zones. Zone~1: buses 3--11, downstream of line 2--3, congested
+from 2029. Zone~2: buses 13--14, downstream of line 12--13 (congested from 2032) and line 13--14 (from 2033).
+Labels give the providers modelled at each bus: residential (R), commercial and industrial (C\&I) and EV
+charging. Dotted lines are open switches. Feeder~2 is drawn shifted to the right for legibility; the layout is
+schematic.}
+\label{fig:network}
+\end{figure}
+
+\subsection{Zones and reinforcements}
+\paragraph{Zone 1} Line 2--3 first exceeds the 80\% limit in 2029. Nine buses (3--11) lie downstream, with
+residential, C\&I and EV providers (Fig.~\ref{fig:network}). Reinforcing the line costs $I=\SI{669.3}{\keur}$ with
+$\mathrm{O\&M}=\SI{6.95}{\keur/yr}$ \cite{Articulo1}. The sensitivity of the line loading to downstream demand,
+used only to select candidate hours and for the linear comparison, is \SI{19.55}{\%/MW}.
+
+\paragraph{Zone 2} The base network has no second congestion within the horizon, so we use the variant of the
+companion paper in which \todo{describe the \_rep variant in one clause, as in Art.~1}. In this variant line 12--13
+is congested from 2032 and line 13--14, in series with it, from 2033; both constraints are imposed together in
+Eq.~\eqref{eq:need}. Only buses 13 and 14 lie downstream: bus 13 hosts a C\&I load and workplace EV charging, and
+bus 14 residential, C\&I and EV charging. The reinforcements cost \SI{905.0}{\keur} (line 12--13,
+O\&M \SI{9.39}{\keur/yr}) and \SI{553.4}{\keur} (line 13--14, O\&M \SI{5.74}{\keur/yr}). The linear sensitivity is
+\SI{19.22}{\%/MW}.
+
+The transformer factor $K=0.9919$, which aligns the loading of the scenarios with the AC power flow of the network
+with the HV/MV transformer T0-1 at 31.5\,MVA, is the same in both zones \cite{Articulo1}.
+
+\subsection{Need and reserve}
+Table~\ref{tab:need} and Fig.~\ref{fig:need} summarise the two zones. In zone~1 the need grows slowly, from
+\SI{0.02}{MW} in 2029 to \SI{0.57}{MW} in 2037, while the reserve falls from 40.1 to \SI{28.7}{\keur/yr} as the
+losses that the reinforcement would avoid increase. In zone~2 the need appears in 2032 and grows more than three times faster (about 0.23 against 0.07\,MW per year),
+to \SI{1.32}{MW} in 2037; the reserve is higher (78.1 to \SI{62.6}{\keur/yr}) because it includes two lines from
+2032. The firm downstream flexibility is similar in both zones (about 0.40--0.50\,MW in zone~1 and 0.53\,MW in
+zone~2), so the zones differ mainly in the speed of $V_t/F_t$: about $+0.13$ per year in zone~1 and $+0.43$ in
+zone~2.
+
+\begin{table}[!htbp]
+\centering
+\caption{Need, hours with need and reserve in selected years (AC power flow, central demand).}
+\label{tab:need}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{Zone 1 (line 2--3)} & \multicolumn{3}{c}{Zone 2 (lines 12--13, 13--14)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Year & $V_t$ (MW) & Hours & $R_t$ (\keur/yr) & $V_t$ (MW) & Hours & $R_t$ (\keur/yr)\\
+\midrule
+2029 & 0.02 & 2   & 40.1 & --   & --  & --\\
+2032 & 0.21 & 16  & 35.9 & 0.19 & 11  & 78.1\\
+2034 & 0.32 & 56  & 33.0 & 0.64 & 47  & 71.9\\
+2037 & 0.57 & 157 & 28.7 & 1.32 & 181 & 62.6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig3}
+\caption{Need and reserve in the two zones. (a) Maximum hourly need $V_t$ with AC power flow (solid) and with the
+linear sensitivity (dashed); (b) hours with need (AC); (c) reserve $R_t$, shown only in years with need. The
+reserve of zone~2 jumps in 2032 when line 13--14 enters it, one year before it is congested.}
+\label{fig:need}
+\end{figure}
+
+\subsection{Parameters}
+Table~\ref{tab:params} lists the parameters of the providers, the battery, delivery and the decision rule. The
+ranges of all random parameters, with their central values, are in Supplementary~S2.
+
+\begin{table}[!htbp]
+\centering
+\caption{Parameters. All random parameters are drawn from uniform distributions, once per draw.}
+\label{tab:params}
+\small
+\begin{tabular}{@{}p{0.36\linewidth}p{0.40\linewidth}p{0.18\linewidth}@{}}
+\toprule
+Parameter & Value or range & Source\\
+\midrule
+\multicolumn{3}{l}{\emph{Providers}}\\
+Reducible share, C\&I / residential & 5--25\% / 5--15\% & \cite{Gils2014,Gils2016}\\
+Cost, C\&I, 198-h window (\keur/MW$\cdot$yr) & 1.5--8.4 & \cite{Gils2016,REE2026SRAD}\\
+Cost, residential, 198-h window (\keur/MW$\cdot$yr) & 16.9--37.6 & \cite{REE2026SRAD,Gils2016}\\
+Window $W_t$ (Eq.~\eqref{eq:window}) & 198\,h to 1703\,h (zone~1) and 1827\,h (zone~2) in 2037; SRAD-based bounds $\times H_t/198$; residential range inverts above 441\,h & Sec.~\ref{sec:need}, \ref{sec:auction}\\
+EV enrolment and cost & 10\% at \$40/month to 51\% at $\approx$\$34/yr & \cite{Hu2025}\\
+Reliability, C\&I / residential / EV & 0.80--0.95 / 0.80--1.00 / 0.80--0.95 & \cite{SPEN2023,NGED2025insights}\\
+\multicolumn{3}{l}{\emph{Bids}}\\
+Pivotal margin $\theta$ & $U(0,1)$; 2/3 and 1 as cases & Sec.~\ref{sec:auction}\\
+Non-pivotal margins $\psi$ / $\mu$ & $U(0,1)$, $U(1,2)$ as sensitivity / 0--0.10 & Sec.~\ref{sec:auction}, S4\\
+\multicolumn{3}{l}{\emph{Third-party battery}}\\
+Required return / arbitrage capture & 6.58--12\% / 70--100\% & \cite{CNMCcircular92025,ACER2026CONE,Articulo1}\\
+Availability $a$ / maximum event duration & 0.95--0.99 / 2\,h & \cite{Modo2024ercot,ESN2026dnv}\\
+\multicolumn{3}{l}{\emph{Demand and delivery}}\\
+Demand-growth factor $\varepsilon$ & $U(-0.2,0.2)$ & assumption\\
+Delivery correlation $\rho$ & $U(0,0.3)$ & assumption\\
+Delivery target $p_{\mathrm{del}}$ & 0.95 & assumption\\
+Draws / delivery simulations per draw & 2000 / 100 & S3\\
+\multicolumn{3}{l}{\emph{Decision rule}}\\
+Required reliability $p_{\min}$ & 0.50--0.95 & Sec.~\ref{sec:rule}\\
+Overload cost $c$ (\keur/MWh) & 0, 3, 10, 22.9 (VoLL) & \cite{MITECO2025VoLL}\\
+Fixed cost per failed year $K_f$ (\keur) & 0, 10, 50 & assumption\\
+Lead time of the reinforcement $L$ (years) & 2, 3 & assumption\\
+Delivered share in a failed delivery $1-\varphi$ & 0.5 & assumption\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Consistency with the companion paper}
+The companion paper \cite{Articulo1} asks what the least-cost plan is when flexibility is available at a given
+price; this paper asks what the DSO obtains when it must buy that flexibility from the providers actually
+downstream. Table~\ref{tab:companion} lists the figures the two papers share and why they differ.
+
+\begin{table}[!htbp]
+\centering
+\caption{Figures shared with the companion paper \cite{Articulo1}.}
+\label{tab:companion}
+\small
+\begin{tabular}{p{0.24\linewidth}p{0.2\linewidth}p{0.2\linewidth}p{0.26\linewidth}}
+\toprule
+Item & Companion paper & This paper & Reason\\
+\midrule
+First overload, line 2--3 & 2029 & 2029 & Same series and factor $K$.\\
+Loading limit & \todo{77.4 or 77.5}\% effective (linearised); 80\% AC & 80\% AC & The need is computed in AC (Section~\ref{sec:need}).\\
+Deferral of line 2--3 & to 2050 with unlimited flexibility & 3--5 years for $p_{\min}=0.95$--0.70 & The market is limited by the firm flexibility downstream and by reliability.\\
+\bottomrule
+\end{tabular}
+\end{table}

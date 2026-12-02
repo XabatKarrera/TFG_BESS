@@ -34,3 +34,11 @@ data/tyndp/
 logs/
 data/when2heat/
 bibliografia/
+paper/articulo2/respuesta_revisores_r2.md
+paper/articulo2/cover_letter.md
+paper/articulo2/checklist_fase9.md
+scripts/articulo2/*.antes*
+paper/**/*.log
+paper/**/*.blg
+paper/**/*.pdf
+paper/articulo2/archivo/

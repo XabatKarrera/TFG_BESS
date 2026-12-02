@@ -1,0 +1,122 @@
+%% Article 2 -- SEGAN -- Sections 1 (Introduction) and 2 (Related work). Draft of Phase 6.3, 30-11-2026.
+
+\section{Introduction}
+\label{sec:intro}
+Electrification of transport, heating and industry is congesting medium-voltage (MV) networks faster than
+reinforcements can be built \cite{Scrocca2026}. Distribution system operators (DSOs) increasingly bridge the gap
+with local flexibility: they pay customers downstream of a congestion to reduce demand in the critical hours and
+defer the reinforcement. British DSOs already do so at scale. SSEN reports having managed over \pounds236\,m of
+reinforcement investment through flexibility by March 2026 \cite{SSEN2026roadmap}, and NGED awarded 196\,GWh of
+availability in its 2025 long-term tender \cite{NGED2026statement}. E-REDES sets a reserve price for flexibility in
+its 2026--2030 investment plan \cite[\S2.2]{EREDES2024PDIRD}, and the Electricity Directive requires DSOs to
+consider flexibility as an alternative to network expansion \cite[Art.~32]{Directiva2019944}.
+
+Planning with flexibility raises a question that planning with copper does not: the market may fail to deliver.
+Downstream of a single MV congestion there are few providers. In the CoordiNet demonstration at i-DE there was a
+single participant \cite{CoordiNetD37}, in E-REDES' FIRMe pilot one to seven providers bid per zone
+\cite{EREDES2026FIRMe}, and DSOs report being exposed to opportunistic suppliers when flexibility is the only
+alternative to a slow reinforcement \cite{Sayfutdinov2025}. The flexibility actually delivered in each event is
+uncertain, and the need grows every year until it exceeds what the providers can offer. A DSO that defers a
+reinforcement must therefore decide for how long, knowing that the longer it waits, the more likely the market
+fails before the reinforcement is in service.
+
+This paper gives the DSO a method for that decision: reliability-constrained deferral planning with strategic
+procurement. For a given reinforcement, it computes the hourly need in AC power flow, sets the auction reserve
+from the value of deferring the reinforcement, clears a yearly availability auction among the providers located
+downstream, with strategic bids and random delivery, and turns the resulting coverage probabilities into a
+deferral plan. Its outputs are the number of years of deferral as a function of the reliability the DSO requires,
+and the price of that reliability.
+
+We apply the method to two congestion zones of the CIGRE MV network, with demand scenarios to 2037 from a companion
+planning study \cite{Articulo1}. The contributions are:
+\begin{enumerate}
+\item \textbf{A reliability--deferral curve.} The deferral that a local market can deliver depends on the reliability
+the DSO requires: in the main zone, five years for a 0.70 coverage target and three for 0.95, with the need
+computed in AC, delivery drawn event by event and a product window that the DSO sets each year from its high
+demand forecast. With the fixed evening window of current products the deferral falls to three years whatever
+the target. The linear estimate of the need is wrong by 12--18\% in either direction depending on the zone.
+\item \textbf{The price of reliability.} Valued as energy, a failure is cheap, so the economic optimum accepts a low
+reliability. Requiring a joint reliability of 0.9 costs 22--32\% of the expected benefit, depending on the cost of
+failure, up to the value of lost load. The reliability target is a security decision, and the method gives its
+price.
+\item \textbf{Market power and the storage hedge.} With independent providers, market power barely changes the
+deferral. One aggregator that controls the residential and EV supply and bids up to the reserve cuts the deferral
+to one year and keeps most of its value; a third-party battery restores three to four years, but only under a
+long contract.
+\item \textbf{What transfers between zones.} In a second zone, where the need grows three and a half times
+faster relative to the firm downstream flexibility and reaches the morning peak, the market defers the
+reinforcement by one or two years, and only with a window that includes that peak. Coverage falls below one half
+at a similar ratio of need to firm flexibility in both zones, but high reliability is reached at very different
+ratios; what transfers is the speed at which that ratio grows, which a DSO can estimate before running any market
+model.
+\end{enumerate}
+
+Section~\ref{sec:lit} reviews related work. Section~\ref{sec:method} presents the method and
+Section~\ref{sec:case} the case study. Section~\ref{sec:results} reports the results,
+Section~\ref{sec:discussion} discusses them and Section~\ref{sec:limitations} lists the limitations.
+Section~\ref{sec:conclusions} concludes.
+
+%% ===================================================================
+\section{Related work}
+\label{sec:lit}
+Table~\ref{tab:lit} positions this paper against the closest studies on six criteria.
+
+\paragraph{Flexibility versus reinforcement} Martínez et al.\ \cite{Martinez2024}, Valarezo et al.\
+\cite{Valarezo2025} and Lustenberger et al.\ \cite{Lustenberger2024} decide when to reinforce and when to buy
+flexibility, taking the flexibility price as given; Valarezo et al.\ also co-optimise reconfiguration with an AC
+network model. Messias et al.\ \cite{Messias2026} derive the price the DSO can pay from the deferral value but split
+the surplus with a fixed share, and extend the valuation to real options under demand and cost uncertainty
+\cite{Messias2026ro}. Cheilas et al.\ \cite{Cheilas2025} evaluate the benefit of flexibility services under load
+uncertainty with a thermal model of the transformer, and Ruiz et al.\ \cite{RuizHernandez2026} show how the
+remuneration scheme shapes the choice between capital and flexibility. None of these studies models who supplies
+the flexibility and at what price.
+
+\paragraph{Reliability and delivery uncertainty} Hashmi et al.\ \cite{Hashmi2023} assess flexibility needs with a
+chance constraint whose level is the risk the DSO accepts in operation. Essayeh et al.\ \cite{Essayeh2025} select
+providers with stochastic availability through a chance constraint within a contract period. Both work at the
+operational or contract scale; we carry delivery uncertainty into a multi-year deferral decision and price the
+reliability target.
+
+\paragraph{Market design and market power} Sayfutdinov et al.\ \cite{Sayfutdinov2022} model strategic bidding on
+physical offer curves in a liquid market with a given price cap, and later propose drawing flexibility from local
+energy markets to reduce the DSO's exposure to opportunistic suppliers \cite{Sayfutdinov2025}. Ziras et al.\
+\cite{Ziras2025} and Heinrich et al.\ \cite{Heinrich2021} design local markets for capacity limitation, and
+Marques and Sanjab \cite{Marques2024} compute equilibria in coordinated TSO--DSO markets under a given cap. Fei et
+al.\ \cite{Fei2026} show that an inactive supply channel can act as a credible threat, in a model without a network.
+Market power in electricity is usually screened with structural indices such as the pivotal supplier indicator
+\cite{Twomey2005,Newbery2008}, and auction theory shows that the reserve price binds when bidders are few
+\cite{Myerson1981,Riley1981}. Reviews of European local flexibility markets report thin participation and prices
+that rise where liquidity is low \cite{Scrocca2026,Nolden2025}.
+
+No study links the reliability a DSO requires to the deferral a thin, strategic local market can deliver, with the
+need computed in AC and the reserve derived from the reinforcement it defers.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison with the closest studies. \checkmark: yes; $\circ$: partly; --: no.
+\todo{check the new rows (Sayfutdinov 2025, Cheilas, Hashmi, Essayeh, Messias SSRN) against the full papers.}}
+\label{tab:lit}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Study & \shortstack{Reserve from\\deferral value} & \shortstack{Strategic bids /\\market power} &
+\shortstack{Delivery uncertainty /\\reliability target} & \shortstack{Multi-year\\deferral} &
+\shortstack{Need from\\AC network} & \shortstack{Third-party\\storage}\\
+\midrule
+Messias et al.\ \cite{Messias2026} & \checkmark & -- & -- & $\circ$ & -- & --\\
+Messias et al.\ \cite{Messias2026ro} & \checkmark & -- & $\circ$ & \checkmark & -- & --\\
+Cheilas et al.\ \cite{Cheilas2025} & $\circ$ & -- & \checkmark & $\circ$ & -- & --\\
+Martínez et al.\ \cite{Martinez2024} & $\circ$ & -- & -- & \checkmark & $\circ$ & --\\
+Valarezo et al.\ \cite{Valarezo2025} & $\circ$ & -- & -- & \checkmark & \checkmark & --\\
+Lustenberger et al.\ \cite{Lustenberger2024} & $\circ$ & -- & -- & \checkmark & -- & --\\
+Hashmi et al.\ \cite{Hashmi2023} & -- & -- & \checkmark & -- & $\circ$ & --\\
+Essayeh et al.\ \cite{Essayeh2025} & -- & -- & \checkmark & -- & -- & --\\
+Sayfutdinov et al.\ \cite{Sayfutdinov2022} & $\circ$ & \checkmark & -- & -- & -- & --\\
+Sayfutdinov et al.\ \cite{Sayfutdinov2025} & -- & $\circ$ & -- & -- & $\circ$ & --\\
+Marques \& Sanjab \cite{Marques2024} & -- & \checkmark & -- & -- & $\circ$ & --\\
+Fei et al.\ \cite{Fei2026} & -- & \checkmark & -- & -- & -- & \checkmark\\
+This work & \checkmark & $\circ$ (reduced form) & \checkmark & \checkmark & \checkmark & \checkmark\\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,279 @@
+%% Article 2 -- SEGAN -- Section 3 (Method). Draft of Phase 6.3, v2 01-12-2026 (year-specific window, T0).
+%% \todo{...} marks items to confirm against the code or the run settings before submission.
+%% Labels used later: eq:need, eq:demand, eq:cover, eq:reserve, eq:pay, eq:bids, eq:pivotal, eq:batt,
+%% eq:window, eq:Tmarg, eq:T0, eq:Pjoint, eq:mnpv, eq:benefit, eq:price; sec:need ... sec:rule.
+
+\section{Method}
+\label{sec:method}
+The method answers a planning question: for how many years can a DSO defer a given reinforcement by tendering
+local flexibility, if it requires the need to be covered with a given probability, and what does that
+requirement cost? It has five steps (Fig.~\ref{fig:method}). Steps~1 and~2 turn the network and the
+reinforcement into a yearly need and a yearly reserve price. Step~3 clears a yearly availability auction among
+the providers located downstream of the congestion. Step~4 repeats the auction in a Monte Carlo simulation over
+providers' costs, volumes, reliabilities, strategic margins and demand growth, and draws delivery event by event.
+Step~5 turns the resulting coverage probabilities and payments into a deferral plan.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig1_metodo}
+\caption{Method. Grey: inputs; blue: the five steps; green: outputs. Step~3 is solved once per year and draw,
+Step~4 repeats it over $n$ draws, and Step~5 uses the whole set of draws.}
+\label{fig:method}
+\end{figure}
+
+%% -----------------------------------------------------------------
+\subsection{Step 1: hourly need in AC power flow}
+\label{sec:need}
+Let $\mathcal{Z}$ be the set of buses downstream of the congested line (or chain of lines) $\ell\in\mathcal{L}$,
+and $\bar L$ the loading limit (80\% of the rating). For every year $t$ and every hour $h$ in which the linear
+estimate of the loading is within two points of the limit, we solve an AC power flow and find, by bisection, the
+smallest total demand reduction $V_t(h)$ that brings every monitored line back to the limit:
+\begin{equation}
+\begin{gathered}
+V_t(h)=\min\Bigl\{x\geq0:\ \max_{\ell\in\mathcal{L}} L_\ell\bigl(\mathbf{P}_t(h)-x\,\boldsymbol{\pi}_t(h)\bigr)\leq\bar L\Bigr\},\\
+\pi_{t,b}(h)=\frac{P_{t,b}(h)}{\sum_{k\in\mathcal{Z}}P_{t,k}(h)},\quad b\in\mathcal{Z},
+\end{gathered}
+\label{eq:need}
+\end{equation}
+where $\mathbf{P}_t(h)$ is the vector of bus demands and the reduction is spread over the downstream buses in
+proportion to their demand, at constant power factor. The network of year $t$ is interpolated hour by hour
+between the demand scenarios of the companion paper \cite{Articulo1}. We use AC rather than a linear sensitivity
+because the error of the latter has no fixed sign (Section~\ref{sec:res_need}). In the few hours in which a zone
+exports power (3 of 768 candidate hours in zone~2), reducing demand does not relieve the line and the need is
+zero.
+
+\paragraph{Demand-growth uncertainty}
+The load increase with respect to the base year is scaled by a factor drawn once per draw,
+\begin{equation}
+L'_t(h)=L_{2025}(h)+\bigl(L_t(h)-L_{2025}(h)\bigr)(1+\varepsilon),\qquad \varepsilon\sim U(-\delta,\delta),
+\label{eq:demand}
+\end{equation}
+and the hourly need is rescaled accordingly; $\delta=0.2$ in the central case.
+
+\paragraph{Events and product}
+An event $e$ is a run of consecutive hours with $V_t(h)>0$; it has a need $V_e=\max_{h\in e}V_t(h)$ and a
+duration $d_e$. The need tendered in year $t$ is $V_t=\max_h V_t(h)$. The product is availability within a
+window. The standard window $W^{\mathrm{std}}$ covers working days from December to February, 19:00--22:00
+(198\,h per year), as in the products of British DSOs \cite{NGED2025insights,UKPN2025}. A fixed window, however,
+leaves out the events that the growth of demand moves to other months or hours, and in zone~2 the morning peak
+falls outside it altogether (Section~\ref{sec:res_curve}). The DSO therefore designs the product of each year
+from its high forecast, the need $\bar V_t(h)$ of Eq.~\eqref{eq:demand} with $\varepsilon=+\delta$:
+\begin{equation}
+W_t=W^{\mathrm{std}}\cup\bigl(\mathcal{M}_t\times\mathcal{H}_t\,[\times\,\text{working days}]\bigr),
+\label{eq:window}
+\end{equation}
+where $\mathcal{M}_t$ and $\mathcal{H}_t$ are the months and clock hours that contain an hour with
+$\bar V_t(h)>0$, and the restriction to working days applies if all those hours fall on working days. We call
+$W_t$ the year-specific window: it is set once a year, when the product is tendered, and does not change within
+the year. By construction no event of a draw with $\varepsilon\leq\delta$ falls outside $W_t$. This is the best case for the
+product, since a DSO does not know the support of its forecast error; Section~\ref{sec:res_curve} builds the window
+from lower forecasts ($\varepsilon=+\delta/2$ and the central forecast, $\varepsilon=0$) while the draws keep $\delta=0.2$. A longer window is dearer:
+the costs that are paid per hour of availability scale with the number of hours $H_t$ of $W_t$ (Section~\ref{sec:auction}).
+As a sensitivity we keep the fixed window $W^{\mathrm{std}}$ in every year.
+
+%% -----------------------------------------------------------------
+\subsection{Step 2: reserve from the deferral value}
+\label{sec:reserve}
+The reserve is what the DSO saves for each year it defers the reinforcement: the financial cost of bringing the
+investment $I$ forward one year, plus its operation and maintenance, minus the losses that the reinforcement
+would avoid in that year:
+\begin{equation}
+R_t=\sum_{j\in\mathcal{J}_t}\Bigl(I_j\,\frac{r}{1+r}+\mathrm{O\&M}_j\Bigr)-\Delta P_t ,
+\label{eq:reserve}
+\end{equation}
+with $r$ the regulated rate of return (6.58\% for 2026--2031 \cite{CNMCcircular92025}) and $\mathcal{J}_t$ the
+lines whose reinforcement year~$t$ defers. In zone~1, $\mathcal{J}_t$ is line 2--3. In zone~2 it is line 12--13
+from the first year, and also line 13--14 from the year its linear loading first reaches 78\% (two points below
+the limit); the avoided losses of zone~2 are scaled from zone~1 by the ratio of the active investment to that of
+line 2--3. This is
+the reserve that E-REDES sets in its investment plan: the benefits exclusive to flexibility minus those
+exclusive to the investment \cite[pp.~42--43]{EREDES2024PDIRD}. The DSO share of the value is always measured
+against $R_t$.
+
+%% -----------------------------------------------------------------
+\subsection{Step 3: yearly auction and bids}
+\label{sec:auction}
+\paragraph{Offers}
+Each provider block $i$ offers a volume $q_i$ (MW), a price $b_i$ (\keur/MW$\cdot$yr) and has a reliability
+$f_i$. Downstream demand comprises commercial and industrial (C\&I) loads, residential loads and EV charging,
+with reduction potentials and costs from \cite{Gils2014,Gils2016,Hu2025,REE2026SRAD} and reliabilities from
+British trials \cite{SPEN2023,NGED2025insights} (Table~\ref{tab:params}). Two of the cost bounds are prices of
+availability: the Spanish active demand response service, 42.62\,EUR/MW per hour of availability
+\cite{REE2026SRAD}, is the upper bound of the C\&I cost and twice that price the lower bound of the residential
+cost. Both are multiplied by $H_t$, so that a window of $H_t$ hours costs $H_t/198$ times the standard one; the bounds
+from Gils et al.\ are annualised enabling costs and are not scaled. Above $H_t=441$\,h the residential lower
+bound therefore exceeds the upper one (\SI{37.6}{\keur/MW.yr}), and the residential cost is drawn between the two
+values, so it still grows with the window; the C\&I range only widens upwards. Section~\ref{sec:res_curve} tests
+two consistent alternatives: no bound scaled, and all bounds scaled by $H_t/198$. The
+third-party battery is described in Section~\ref{sec:battery}; its offer curve is computed for the standard
+window, which understates its cost when $W_t$ is longer (Section~\ref{sec:limitations}).
+
+\paragraph{Clearing}
+The DSO selects the least-cost set of offers that covers $V_t$ with firm volume $f_iq_i$, among offers whose
+price per useful firm MW does not exceed $R_t/V_t$. Demand blocks are divisible; the battery is not. Let
+$a_i\in[0,1]$ be the accepted fraction of block $i$ and $u_i$ its useful firm volume ($f_iq_i$ for demand,
+$\min(f_iq_i,V_t)$ for the battery). Under pay-as-bid (PAB) each block is paid its offer; under uniform pricing
+all are paid the price per firm MW of the last accepted block, $p^*$:
+\begin{equation}
+\mathrm{pay}_t^{\mathrm{PAB}}=\sum_i a_iq_ib_i,\qquad
+\mathrm{pay}_t^{\mathrm{U}}=p^*\sum_i a_iu_i,\qquad
+m_t=1-\frac{\mathrm{pay}_t}{R_t}.
+\label{eq:pay}
+\end{equation}
+Here $p^*$ is the highest price per useful firm MW among the accepted blocks: when the indivisible battery is the
+marginal block, its offer divided by $\min(f_iq_i,V_t)$ sets $p^*$, and every accepted block is paid $p^*$ for its
+useful firm volume. If the payment needed to reach the delivery target of Step~4 exceeds $R_t$, there is no
+market that year.
+
+\paragraph{Strategic bids and information}
+We use reduced-form bids rather than an equilibrium, because the number of pivotal and non-pivotal bidders
+changes from draw to draw and from year to year. An owner is pivotal if, without all its blocks, the credible
+offers of the others (cost per firm MW below the reserve) cannot cover $V_t$. Its offer is
+\begin{equation}
+b_i=\begin{cases}
+c_i+\theta\,(R_t/V_t-c_i) & \text{pivotal (both rules)},\\
+c_i+\psi\,(\hat p-c_i) & \text{non-pivotal, PAB},\\
+c_i(1+\mu) & \text{non-pivotal, uniform},
+\end{cases}
+\label{eq:bids}
+\end{equation}
+where $c_i$ is its cost and $\hat p$ the expected price of the marginal offer. Each bidder knows its own cost and
+reliability and the distribution of the others', but not their volumes or reliabilities; whether it is pivotal
+is therefore uncertain to the bidder, and we read $\theta<1$ as that uncertainty. With a single pivotal supplier
+the DSO keeps
+\begin{equation}
+m_t=(1-\theta)\Bigl(1-\frac{c_iV_t}{R_t}\Bigr).
+\label{eq:pivotal}
+\end{equation}
+If the reserve is published and the bidder knows it is pivotal, its best response is to bid just below the
+reserve ($\theta\to1$); if the reserve is secret and the bidder believes it uniform within $\pm\delta_R$ of its
+value, the best response bounds $\theta$ to $[2/3,1)$ \cite{Myerson1981,Riley1981} (derivation in
+Supplementary~S4). We therefore draw $\theta\sim U(0,1)$ in the central case and report $\theta=2/3$ and
+$\theta=1$ as the secret- and published-reserve cases. The PAB margin $\psi$ is calibrated against the symmetric
+Bayes--Nash equilibrium of a multi-unit PAB auction with private costs (Supplementary~S4). For three units and
+one to nine non-pivotal bidders beyond them, the equilibrium implies $\psi\approx1.7$ (median 1.67--1.79), above
+our central range $\psi\sim U(0,1)$; with that range the reduced form overstates the DSO share by 0.7--1.9 points
+with respect to the equilibrium, and we test $\psi\sim U(1,2)$ as a sensitivity. The equilibrium is computed for the reserve of 2030; the
+equilibrium bid is homogeneous of degree one in costs and reserve, so $\psi$ does not change when both scale
+together, but the later fall of the reserve relative to costs is only bracketed by that sensitivity
+(Supplementary~S4). Finally, $\mu\sim U(0,0.1)$.
+
+\paragraph{Ownership}
+We compare independent blocks with a single aggregator that owns all residential and EV blocks, the structure
+observed in British tenders \cite{ENWL2025}, with and without a third-party battery.
+
+%% -----------------------------------------------------------------
+\subsection{Third-party battery}
+\label{sec:battery}
+The DSO may not own storage save for exceptions \cite[Art.~36]{Directiva2019944}, so the battery belongs to a
+third party. It commits $q=V_t$ and bids its missing money: the annuity of its investment and fixed costs at a
+required return of 6.58--12\% \cite{CNMCcircular92025,ACER2026CONE}, minus the arbitrage margin it keeps while
+serving the DSO (70--100\% of its potential, net of degradation). With a contract of $L_c$ years and residual
+value $v$, the cost is multiplied by
+\begin{equation}
+k_c=\frac{\mathrm{CRF}(L_c)\,\bigl(1-v(1+r_b)^{-L_c}\bigr)}{\mathrm{CRF}(\tau_b)},\qquad
+\mathrm{CRF}(n)=\frac{r_b(1+r_b)^n}{(1+r_b)^n-1},
+\label{eq:batt}
+\end{equation}
+where $\tau_b$ is the battery lifetime and $r_b$ its required return; $k_c=1$ for a contract over the whole
+lifetime ($\tau_b=15$ years). The battery is available in an event with probability $a\sim U(0.95,0.99)$, the
+range of fleet availabilities reported in practice \cite{Modo2024ercot,ESN2026dnv}, and only for events of at most
+two hours.
+
+%% -----------------------------------------------------------------
+\subsection{Step 4: Monte Carlo with random delivery}
+\label{sec:mc}
+Each draw samples all provider parameters, $\theta$, $\psi$, $\mu$, $\varepsilon$ and a delivery correlation
+$\rho\sim U(0,0.3)$, and clears the auction for every year of 2029--2037 with common random numbers across
+years and payment rules. Delivery is drawn event by event with a one-factor Gaussian copula of correlation
+$\rho$: each C\&I block delivers all or nothing (Bernoulli with mean $f_i$), aggregated residential and EV
+blocks deliver a fraction drawn from a Beta distribution with mean $f_i$ and coefficient of variation 0.15, and
+the battery delivers fully with probability $a$. Year $t$ is covered if
+\begin{equation}
+e\subseteq W_t\quad\text{and}\quad\sum_i a_iq_i\,x_{ie}\;\geq\;V_e\qquad\text{for every event } e \text{ of year } t,
+\label{eq:cover}
+\end{equation}
+where $x_{ie}$ is the delivered fraction of block $i$ in event $e$. An event with hours outside the window counts
+as uncovered, since the product does not call for delivery in those hours; with the year-specific window this happens
+only in the sensitivity with the fixed window. For each draw and year we estimate the probability of
+Eq.~\eqref{eq:cover} with 100 delivery simulations.
+
+\paragraph{Procurement to a delivery target}
+Buying the firm volume $V_t$ does not guarantee delivery. The DSO first clears the least-cost portfolio and,
+if its probability of delivering in every event is below a target $p_{\mathrm{del}}=0.95$, adds offers in merit
+order until the target is met. To prevent the battery from crowding out cheaper demand, it builds two
+portfolios, with and without the battery, and keeps the one that meets the target at the lowest payment, or,
+if neither does, the one with the higher probability of delivery. The coverage of a draw in a year is then the
+realised outcome of Eq.~\eqref{eq:cover}, so $P_t(\text{cover})$ already includes the auction failing, the
+payment exceeding the reserve and delivery failing.
+
+The central case uses $n=2000$ draws; three further seeds with $n=2000$ measure Monte Carlo variability
+(Supplementary~S3). We report $P_t(\text{cover})$ with Wilson 95\% intervals and the median of $m_t$ over
+covered draws.
+
+%% -----------------------------------------------------------------
+\subsection{Step 5: decision rule and the price of reliability}
+\label{sec:rule}
+\paragraph{Reliability--deferral curve}
+The DSO tenders flexibility in every year up to a planned year $T$ and puts the reinforcement in service in
+$T+1$. With the marginal criterion it chooses
+\begin{equation}
+T^*(p_{\min})=\max\bigl\{T:\ P_t(\text{cover})\geq p_{\min}\ \ \forall\,t\in[2029,T]\bigr\},
+\label{eq:Tmarg}
+\end{equation}
+and with the joint criterion it requires the plan as a whole to be covered,
+\begin{equation}
+P_{\mathrm{joint}}(T)=\Pr\bigl(\text{covered in every year } t\leq T\bigr)\geq p_{\min}.
+\label{eq:Pjoint}
+\end{equation}
+Deferral is measured against a DSO without a market that applies the same reliability requirement. Because
+demand growth is uncertain, such a DSO need not reinforce before the first year with need; it can wait until
+\begin{equation}
+T_0(p_{\min})=\max\bigl\{T:\ \Pr\bigl(V_t=0\ \ \forall\,t\leq T\bigr)\geq p_{\min}\bigr\}.
+\label{eq:T0}
+\end{equation}
+The years of deferral are $T^*-T_0$, and as a function of $p_{\min}$ they form the reliability--deferral curve.
+Because $T_0$ itself moves with $p_{\min}$ at low targets, the years of deferral need not fall monotonically
+there; the figures and the tables of the price of reliability therefore give the year in which the
+reinforcement enters service, which does.
+In zone~1 there is need from 2029 in most draws and $T_0=2028$; in zone~2 the need appears in 2031--2033 and
+$T_0=2030$ for $p_{\min}\geq0.6$, so that counting from 2029 would credit the market with years in which there
+was nothing to defer. The share of the planned deferral value that the DSO keeps is
+\begin{equation}
+m_{\mathrm{NPV}}=\frac{\sum_{t\in\mathcal{C}}(R_t-\mathrm{pay}_t)(1+r)^{-(t-2026)}}{\sum_{t\in\mathcal{P}}R_t(1+r)^{-(t-2026)}},
+\label{eq:mnpv}
+\end{equation}
+where, in each draw, $\mathcal{P}$ is the set of planned years up to $T^*$ from the first year with need and
+$\mathcal{C}\subseteq\mathcal{P}$ the consecutive covered years among them.
+
+\paragraph{Lead time, failure cost and the value of a plan}
+A failure does not leave the DSO without options, but it has a cost. If the auction fails in year $t$ the DSO
+learns it in $t-1$; if delivery fails, in $t$. A failed year costs
+\begin{equation}
+F_t=c\,\varphi_t E_t+K_f,\qquad
+\varphi_t=\begin{cases}1&\text{no market},\\ 0.5&\text{market, but delivery fails},\end{cases}
+\label{eq:fail}
+\end{equation}
+where $E_t$ is the energy above the loading limit in year $t$ (MWh), $c$ a cost per MWh of overload (from 0 to
+the Spanish value of lost load, 22.9\,\keur/MWh \cite{MITECO2025VoLL}) and $K_f$ a fixed cost per failed year
+(emergency measures, switching, regulatory exposure). The DSO commits ex ante to one of two policies: to
+\emph{follow} the plan and pay every failure, or to \emph{advance} the reinforcement after the first failure,
+which then enters service in $\min(T+1,\ t_{\mathrm{det}}+L)$, with $L$ the lead time of the reinforcement.
+The benefit of plan $T$ in a draw, against reinforcing now, is
+\begin{equation}
+B(T)=\sum_{t=2029}^{\min(T,\ t_{\mathrm{arr}}-1)}\bigl(R_t-\mathrm{pay}_t-F_t\bigr)(1+r)^{-(t-2026)},
+\label{eq:benefit}
+\end{equation}
+counting only years from the first year with need in that draw. We call price of reliability the expected benefit the DSO gives up to meet a
+joint reliability target:
+\begin{equation}
+\Pi(p_{\min})=\max_T\,\mathbb{E}[B(T)]-\max_{T:\ P_{\mathrm{joint}}(T)\geq p_{\min}}\mathbb{E}[B(T)].
+\label{eq:price}
+\end{equation}
+If $\Pi$ is small, reliability is cheap and a high target is the obvious choice; if it is large, the target is a
+security decision that the DSO, or the regulator, has to take explicitly.
+
+\paragraph{Transferability}
+To compare zones we normalise the need by the firm downstream flexibility $F_t$, the median over draws of
+$\sum_i f_iq_i$ over all downstream demand offers (battery excluded), and the need by the median of $V_t$ over
+draws; we report $P_t(\text{cover})$ against $V_t/F_t$ (Section~\ref{sec:res_transfer}).

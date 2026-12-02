@@ -1,0 +1,462 @@
+%% Article 2 -- SEGAN -- Supplementary material. Draft of Phase 6.5, 01-12-2026.
+%% Sections S1--S10 follow the plan of Phase 5. \todo{...}: pending a run or a check.
+%% Sensitivities: tanda_sens (01-12-2026).
+%% \todo{revisar}: content from runs before the year-specific window (fixed window, single portfolio); to be
+%% rerun or relabelled before submission.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,float,graphicx,eurosym,xcolor,siunitx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\keur}{\text{k\euro}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thesection}{S\arabic{section}}
+
+\title{Supplementary material for ``How long can local flexibility markets defer reinforcement? Reliability,
+market power and product design in distribution planning''}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+%% ==================================================================
+\section{Network, zones and product windows}
+\label{sec:S1}
+\paragraph{Zones}
+Table~\ref{tab:S1zones} summarises the two congestion zones of the CIGRE MV network used in the main text
+(Section~4). Both use the transformer factor $K=0.9919$ of the companion paper \cite{Articulo1}.
+
+\begin{table}[H]
+\centering
+\caption{Congestion zones.}
+\label{tab:S1zones}
+\small
+\begin{tabular}{lll}
+\toprule
+& Zone 1 & Zone 2\\
+\midrule
+Congested line(s) & 2--3 & 12--13 and 13--14 (in series)\\
+Downstream buses & 3--11 & 13--14\\
+First year above 80\% (central demand) & 2029 & 2032 (12--13), 2033 (13--14)\\
+Reinforcement $I$ (\keur) / O\&M (\keur/yr) & 669.3 / 6.95 & 905.0 / 9.39 and 553.4 / 5.74\\
+Linear sensitivity (\%/MW) & 19.55 & 19.22\\
+Network variant & base & \todo{\_rep variant, as in the companion paper}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Year-specific windows}
+Table~\ref{tab:S1win} gives the window $W_t$ of each year (Section~3.1 of the main text) and the
+SRAD-based upper bound of the C\&I cost, $42.62\,\text{EUR/MW per hour}\times H_t$. In zone~1 the window stops
+being restricted to working days in 2033; in zone~2 all hours with need in the high forecast fall on working days.
+
+\begin{table}[H]
+\centering
+\caption{Year-specific windows (hours $H_t$, months, clock hours) and availability cost bound (\keur/MW$\cdot$yr).}
+\label{tab:S1win}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllll}
+\toprule
+& \multicolumn{3}{c}{Zone 1} & \multicolumn{3}{c}{Zone 2}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Year & $H_t$ & Months / hours & Bound & $H_t$ & Months / hours & Bound\\
+\midrule
+2029--2030 & 198 & 12, 1, 2 / 19--21 & 8.4 & 198 & 12, 1, 2 / 19--21 & 8.4\\
+2031 & 198 & 12, 1, 2 / 19--21 & 8.4 & 264 & 12, 1, 2 / 9, 19--21 & 11.3\\
+2032 & 264 & 12, 1, 2 / 9, 19--21 & 11.3 & 264 & 12, 1, 2 / 9, 19--21 & 11.3\\
+2033 & 360 & 12, 1, 2 / 9, 19--21 (all days) & 15.3 & 642 & 11, 12, 1--3 / 8--10, 19--21 & 27.4\\
+2034 & 540 & 12, 1, 2 / 8--10, 19--21 & 23.0 & 780 & 11, 12, 1--3, 7 / 8--10, 19--21 & 33.2\\
+2035 & 840 & 11, 12, 1, 2 / 8--10, 18--21 & 35.8 & 1296 & 1--4, 6--9, 11, 12 / 8--10, 19--21 & 55.2\\
+2036 & 1274 & 11, 12, 1--3, 7 / 8--10, 18--21 & 54.3 & 1566 & all / 8--10, 19--21 & 66.7\\
+2037 & 1703 & 11, 12, 1--3, 7, 8 / 2, 8--10, 18--21 & 72.6 & 1827 & all / 8--10, 18--21 & 77.9\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Diagnostic of the high forecast in zone~2}
+The hours that have need in the high forecast but not in the central one are hours slightly below the 80\% limit
+that exceed it with $\varepsilon=+0.2$. All of them carry power in the same direction as the hours with central
+need (none is a reverse-flow hour), so they are genuine need of a faster demand growth
+(\texttt{a2\_diag\_fantasma\_z2.py}). An earlier version of the zone~2 window took the union of all months and hours
+with need over the whole horizon, without the working-day restriction (1818\,h from 2029); it is not used.
+
+\paragraph{AC check of the awarded portfolio}
+\todo{revisar: 2030/2034 static check (a2\_chequeo\_ac.py), kept from the previous version.} The 2030 network has
+T0-1 at 31.5\,MVA and reproduces a peak loading of 82.29\% on line 2--3. For 2034 all loads are scaled by
+$\alpha=1.052$ until the peak loading equals $80+19.55\,V(2034)=87.07\%$. In every hour of need, the reduction
+that brings line 2--3 to 80\% is found by bisection, at constant power factor, either at one bus or spread over
+buses 3--11 in proportion to demand. Relative to the linear fit, the AC need is $-12.6$ to $-15.6\%$ at single
+buses in 2030 and $-13.2$ to $-16.4\%$ in 2034, $-14.5\%$ and $-15.2\%$ with proportional spreading, and $-22\%$ at
+bus 9. Bus 7 cannot cover the need alone because its load is smaller than $V$. Line 1--2 ends at 79.56--79.61\%
+and the minimum voltage is at least 0.967\,pu in all feasible cases.
+
+%% ==================================================================
+\section{Providers and parameter ranges}
+\label{sec:S2}
+\begin{table}[H]
+\centering
+\caption{Monte Carlo parameters. All are drawn from uniform distributions once per draw. Costs are for the
+standard 198-h window; the SRAD-based bounds scale with $H_t/198$ (Section~\ref{sec:S1}).}
+\label{tab:S2}
+\small
+\begin{tabular}{llll}
+\toprule
+Parameter & Range & Central & Source\\
+\midrule
+Reducible share, C\&I & 5--25\% & 11\% & \cite{Gils2014,Gils2016}\\
+Reducible share, residential & 5--15\% & 10\% & \cite{Gils2014,Gils2016}\\
+C\&I cost (\keur/MW$\cdot$yr) & 1.5--8.4 & 8.4 (SRAD) & \cite{Gils2016,REE2026SRAD}\\
+Residential cost (\keur/MW$\cdot$yr) & 16.9--37.6 & 16.9 ($2\times$SRAD) & \cite{REE2026SRAD,Gils2016}\\
+EV enrolment and cost & 10\%, \$40/month $\to$ 51\%, $\approx$\$34/yr & 10\%, \$40/month & \cite{Hu2025}\\
+Reliability, C\&I & 0.80--0.95 & 0.90 & \cite{SPEN2023,NGED2025insights}\\
+Reliability, residential & 0.80--1.00 & 0.90 & \cite{NGED2025insights,SPEN2023}\\
+Reliability, EV & 0.80--0.95 & 0.90 & \cite{NGED2025insights}\\
+Third-party return (battery) & 6.58--12\% & 10\% & \cite{CNMCcircular92025,ACER2026CONE}\\
+Arbitrage capture (battery) & 70--100\% & 85\% & \cite{Articulo1}\\
+Battery availability $a$ & 0.95--0.99 & -- & \cite{Modo2024ercot,ESN2026dnv}\\
+Pivotal margin $\theta$ & 0--1 (cases 2/3 and 1) & -- & Section~\ref{sec:S4}\\
+Non-pivotal PAB margin $\psi$ & 0--1 (sensitivity 1--2) & -- & Section~\ref{sec:S4}\\
+Uniform-price margin $\mu$ & 0--0.10 & -- & assumption\\
+Demand-growth factor $\varepsilon$ & $-0.2$--$0.2$ & 0 & assumption\\
+Delivery correlation $\rho$ & 0--0.3 & -- & assumption\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ==================================================================
+\section{Monte Carlo: seeds and sample size}
+\label{sec:S3}
+The central case uses $n=2000$ draws and 100 delivery simulations per draw and year. Three further seeds with the
+same settings give the reliability--deferral curve of zone~1 in Table~\ref{tab:S3}: it changes only at
+$p_{\min}=0.80$, by one year. The half-width of the Wilson 95\% interval of $P_t(\text{cover})$ is at most about 0.02
+with $n=2000$ (0.901--0.923 in 2032, for example). \todo{revisar: convergence with $n$ (400 vs 2000), from the previous version.}
+
+\begin{table}[H]
+\centering
+\caption{Reliability--deferral curve of zone~1 for four seeds (years of deferral against $T_0$; PAB, no battery,
+year-specific window, $n=2000$).}
+\label{tab:S3}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Seed & 0.70 & 0.75 & 0.80 & 0.85 & 0.90 & 0.95\\
+\midrule
+2026 (central) & 5 & 5 & 4 & 4 & 4 & 3\\
+2027 & 5 & 5 & 5 & 4 & 4 & 3\\
+2028 & 5 & 5 & 5 & 4 & 4 & 3\\
+2029 & 5 & 5 & 4 & 4 & 4 & 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ==================================================================
+\section{Bids: secret reserve and equilibrium benchmark}
+\label{sec:S4}
+\paragraph{Pivotal bidder and secret reserve}
+Let a pivotal bidder have cost $c$ per firm MW and let the reserve per firm MW be $R$, with $\kappa=c/R$. If the
+reserve is published, its best response is to bid just below $R$, so $\theta\to1$ and the DSO keeps nothing
+beyond the bidder's cost. If the reserve is secret and the bidder believes it uniform,
+$\tilde R\sim U[(1-\delta_R)R,(1+\delta_R)R]$, it maximises $(b-c)\Pr(\tilde R\geq b)$, which gives
+\begin{equation}
+b^*=\max\Bigl\{(1-\delta_R)R,\ \tfrac{1}{2}\bigl(c+(1+\delta_R)R\bigr)\Bigr\},\qquad
+\theta_{\mathrm{ef}}=\frac{b^*/R-\kappa}{1-\kappa}.
+\end{equation}
+$\theta_{\mathrm{ef}}$ is minimised at $\delta_R^*=(1-\kappa)/3$, where $\theta_{\mathrm{ef}}=2/3$ for any $\kappa$;
+for example, with $\kappa=0.07$, $\delta_R=0.2$, 0.3 and 0.5 give $\theta_{\mathrm{ef}}=0.78$, 0.68 and 0.77. With an
+unbiased belief $b^*\leq R$ as long as $\delta_R<1-\kappa$, so the offer is always accepted; if the bidder
+overestimates the reserve, $b^*$ can exceed $R$ and the year is not covered. A secret reserve therefore bounds
+$\theta$ to $[2/3,1)$, which raises the DSO share by at most $(1-\kappa)/3$, at the risk of no cover.
+
+\paragraph{Equilibrium benchmark for non-pivotal bidders}
+We compare the reduced-form bids with the canonical multi-unit procurement auction (\texttt{a2\_equilibrio\_referencia.py}).
+The DSO buys $K$ identical units of firm flexibility from $N\geq K$ bidders with one unit each; costs are
+independent and uniform on $[c_{\mathrm{lo}},c_{\mathrm{hi}}]$, the residential range of Table~\ref{tab:S2}
+(16.9--\SI{37.6}{\keur/MW.yr}), and the reserve per firm MW is $r=\SI{322}{\keur/MW.yr}$, the reserve of 2030 over
+its need. Under PAB the symmetric Bayes--Nash equilibrium bid of a bidder with cost $c<r$ is
+\begin{equation}
+b(c)=c+\frac{\int_c^r G(x)\,\mathrm{d}x}{G(c)},\qquad
+G(x)=\sum_{j=0}^{K-1}\binom{N-1}{j}F(x)^j\bigl(1-F(x)\bigr)^{N-1-j},
+\label{eq:S4bid}
+\end{equation}
+where $F$ is the cost distribution and $G(x)$ the probability of winning with cost $x$, that is, of at most $K-1$ of
+the other $N-1$ bidders having a lower cost. Under uniform pricing at the first rejected bid, bidding the cost is
+dominant and the price is $\min(c_{(K+1)},r)$; by revenue equivalence both rules give the same expected payment. If
+$N=K$ every bidder is pivotal and, with a published reserve, all bid $r$ and $m=0$. We draw $2\times10^4$ cost
+vectors for $K=3$ and $N=3$--12 and compare the DSO share in equilibrium with that of the reduced form
+($\theta\sim U(0,1)$ if $N=K$; $\psi\sim U(0,1)$ under PAB if $N>K$, with $\hat p$ the cost of the last accepted
+unit). The margin implied by the equilibrium is $\psi_{\mathrm{eq}}(c)=(b(c)-c)/(\hat p-c)$.
+
+The results, used in Section~3.3 of the main text, are (Table~\ref{tab:S4}): when all bidders are pivotal, $m=0$ in
+equilibrium against 0.46 with the reduced form; with one to nine bidders beyond the $K$ units the reduced form
+overstates $m$ by 0.7--1.9 points; PAB and uniform pricing give the same $m$, as revenue equivalence requires; and
+the median implied margin is $\psi_{\mathrm{eq}}\approx1.7$ (1.67--1.79), which motivates the sensitivity
+$\psi\sim U(1,2)$.
+
+\begin{table}[H]
+\centering
+\caption{DSO share $m$ in equilibrium and with the reduced form ($K=3$, $r=\SI{322}{\keur/MW.yr}$, $2\times10^4$ draws).
+The last column is the liquid-market benchmark with bids at cost; $N=3$: all bidders pivotal.}
+\label{tab:S4}
+\small
+\begin{tabular}{lccccc}
+\toprule
+$N$ & $m$ PAB, equilibrium & $m$ uniform, equilibrium & $m$ reduced form (PAB) & $\psi_{\mathrm{eq}}$ (median) & $1-\bar c/r$\\
+\midrule
+3 & 0 & 0 & 0.459 & -- & 0.915\\
+4 & 0.896 & 0.896 & 0.916 & 1.67 & 0.915\\
+5 & 0.905 & 0.905 & 0.921 & 1.69 & 0.915\\
+6 & 0.911 & 0.911 & 0.925 & 1.72 & 0.915\\
+7 & 0.915 & 0.915 & 0.927 & 1.74 & 0.915\\
+8 & 0.919 & 0.919 & 0.930 & 1.76 & 0.915\\
+9 & 0.922 & 0.922 & 0.931 & 1.77 & 0.915\\
+10 & 0.924 & 0.924 & 0.933 & 1.79 & 0.915\\
+11 & 0.926 & 0.926 & 0.934 & 1.78 & 0.915\\
+12 & 0.928 & 0.928 & 0.935 & 1.77 & 0.915\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The setting of Sayfutdinov et al.}
+With the figures of Sayfutdinov et al.\ \cite{Sayfutdinov2022}, the DSO cap is 50\,\pounds/(MW\,h) $\times$ 2.5\,MW
+$\times$ 2\,h $=250$\,\pounds/day. Their equilibrium payments leave savings of 188--205\,\pounds/day, that is,
+$m\approx0.75$ under PAB, 0.81 under uniform pricing and 0.82 under VCG, the same order as our liquid-market
+results.
+
+\paragraph{Later years}
+The equilibrium is computed for the reserve of 2030, $r=\SI{322}{\keur/MW.yr}$. The equilibrium bid
+$b(c)$ of Eq.~\eqref{eq:S4bid} is homogeneous of degree one in the costs and the reserve: scaling
+both by the same factor scales $b$, $c$ and $\hat p$ alike and leaves $\psi$ unchanged. In later years the reserve
+falls while the availability-priced costs rise with the window, so the ratio changes; the sensitivity
+$\psi\sim U(1,2)$ (Table~\ref{tab:S6}) brackets that change rather than computing it.
+
+%% ==================================================================
+\section{Third-party battery}
+\label{sec:S5}
+\paragraph{Offer curve}
+The battery's offer is almost entirely missing money. A linear programme sizes the battery and optimises its
+arbitrage subject to keeping the commitment $q$ available during the standard window; costs split into a fixed
+part (the MV bay) and a variable part (power and energy). The offer is the cost minus arbitrage net of
+degradation, plus the arbitrage lost to the obligation. In 2030 the commitment is $q=V=0.12$\,MW for 2\,h
+(Table~\ref{tab:S5}). Along the trajectory the commitment follows the need, $q=V_t$, and the offer is recomputed
+each year. The curve is computed for the standard window; with longer year-specific windows it understates the
+battery's cost (Section~7 of the main text).
+
+\begin{table}[H]
+\centering
+\caption{Third-party battery in 2030 (standard window; \keur/yr unless stated).}
+\label{tab:S5}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Return & Installed $P$ / $E$ & Fixed cost & Variable cost & Net arbitrage & Lost arbitrage & Offer (capture 70/85/100\%)\\
+\midrule
+6.58\% & 0.18\,MW / 0.47\,MWh & 16.6 & 12.2 & 7.6 & 0.23 & 24.8 / 22.9 / 21.1\\
+8\% & 0.13\,MW / 0.47\,MWh & 17.8 & 12.5 & 7.0 & 0.18 & 26.7 / 25.0 / 23.2\\
+10\% & 0.13\,MW / 0.47\,MWh & 19.6 & 13.8 & 7.0 & 0.18 & 29.8 / 28.1 / 26.4\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Net arbitrage covers only 21--27\% of the cost. The network obligation costs 0.18--0.23\,\keur/yr of arbitrage,
+below 1\% of the offer, because congestion hours are also high-price hours. We have not recomputed the curve for
+longer windows; in proportion to the window, the lost arbitrage would be 0.24--\SI{0.91}{\keur/yr} in the
+264--780-h windows of zone~2 in 2032--2034, the years in which the battery enters, still under 5\% of the 2030
+offer. The MV bay (126\,\keur\ in 2025 euros
+\cite{Articulo1}) costs 16.6--19.6\,\keur/yr, about 58\% of the battery cost, and does not shrink with size.
+
+\paragraph{Contract length}
+With a contract of $L_c$ years and residual value $v$, the annual cost is multiplied by $k_c$
+(Section~3.4 of the main text); $k_c=1$ for a contract over the 15-year lifetime. With a four-year contract
+and no residual value the battery never fits under the reserve: it enters no portfolio, and the result against
+an aggregator with $\theta=1$ is that of the aggregator alone. \todo{revisar: that run used the fixed window and a
+single portfolio; both can only favour the battery, so the conclusion holds.}
+
+\paragraph{Duration}
+The battery covers only events of at most two hours. In zone~1 with independent providers it enters at most 2.4\%
+of the portfolios; in zone~2 it enters 23--49\% of them in 2032--2034.
+
+%% ==================================================================
+\section{Sensitivities}
+\label{sec:S6}
+Table~\ref{tab:S6} gives the reliability--deferral curve of zone~1 for every sensitivity case (\texttt{tanda\_sens.sh};
+PAB, no battery, year-specific window, $n=2000$, years of deferral against $T_0=2028$ in all cases).
+
+\begin{table}[H]
+\centering
+\caption{Sensitivities, zone~1: years of deferral for each $p_{\min}$ and $m_{\mathrm{NPV}}$ at $p_{\min}=0.90$.}
+\label{tab:S6}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Case & 0.70 & 0.75 & 0.80 & 0.85 & 0.90 & 0.95 & $m_{\mathrm{NPV}}$\\
+\midrule
+Central & 5 & 5 & 4 & 4 & 4 & 3 & 0.868\\
+Linear need & 4 & 4 & 4 & 3 & 3 & 3 & 0.888\\
+$\delta=0$ & 5 & 5 & 5 & 5 & 4 & 4 & 0.879\\
+$\delta=0.1$ & 5 & 5 & 5 & 4 & 4 & 3 & 0.872\\
+$\delta=0.3$ & 5 & 4 & 4 & 4 & 3 & 3 & 0.902\\
+$p_{\mathrm{del}}=0.90$ & 5 & 5 & 4 & 4 & 3 & 3 & 0.910\\
+$p_{\mathrm{del}}=0.99$ & 5 & 5 & 5 & 4 & 4 & 3 & 0.857\\
+$\rho\sim U(0,0)$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.868\\
+$\rho\sim U(0,0.6)$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.866\\
+$\psi\sim U(1,2)$ & 5 & 5 & 4 & 4 & 3 & 3 & 0.899\\
+Reserve $\lambda=0.8$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.868\\
+Reserve $\lambda=0.6$ & 5 & 5 & 4 & 4 & 3 & 3 & 0.906\\
+$\theta=1$, independent bidders & 5 & 5 & 4 & 4 & 4 & 3 & 0.866\\
+Window from $\varepsilon=+\delta/2$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.870\\
+Window from the central forecast & 3 & 3 & 3 & 3 & 3 & 3 & 0.906\\
+Costs not scaled with $H_t$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.872\\
+All cost bounds scaled with $H_t$ & 5 & 5 & 4 & 4 & 4 & 3 & 0.857\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Margin of the window}
+The window sensitivities keep the draws of the central case ($\delta=0.2$, strict coverage) and build $W_t$ from
+$\varepsilon=+\delta/2$ or $\varepsilon=0$ (\texttt{tanda\_fase8.sh}, option \texttt{--ventana-eps}). In zone~1 the
+windows are 198/198/198/244/264/360/540/1057/1274\,h and 198/198/198/198/244/264/264/540/1057\,h for
+2029--2037, against 198/198/198/264/360/540/840/1274/1703\,h in the central case; in zone~2 they are
+198/198/221/264/396/780/906/1296/1566\,h and 198/198/198/264/264/516/780/906/1296\,h, against
+198/198/264/264/642/780/1296/1566/1827\,h. Table~\ref{tab:S6z2} gives the curve of zone~2.
+
+\begin{table}[H]
+\centering
+\caption{Margin of the window, zone~2 ($T_0=2030$): years of deferral for each $p_{\min}$ and $m_{\mathrm{NPV}}$ at
+$p_{\min}=0.90$, without / with the third-party battery.}
+\label{tab:S6z2}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Window & 0.70 & 0.75 & 0.80 & 0.85 & 0.90 & 0.95 & $m_{\mathrm{NPV}}$\\
+\midrule
+From $\varepsilon=+\delta$ (central) & 2/2 & 2/2 & 1/2 & 1/2 & 1/2 & 1/1 & 0.769/0.794\\
+From $\varepsilon=+\delta/2$ & 2/2 & 2/2 & 1/2 & 1/2 & 0/0 & 0/0 & --\\
+From the central forecast & 0/0 & 0/0 & 0/0 & 0/0 & 0/0 & 0/0 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Scaling of costs}
+With option \texttt{--escala-costes}, either no cost scales with $H_t$ (the C\&I
+and residential bounds keep their 198-h values) or all bounds, including those of Gils et al., are multiplied by
+$H_t/198$, which removes the inversion of the residential range above 441\,h. Coverage in zone~1 is 0.61, 0.61
+and 0.47 in 2034 and 0.37, 0.40 and 0.07 in 2035 (central, not scaled, all scaled), and differs by at most 0.01
+before 2034.
+
+\paragraph{Fixed window and coverage criterion}
+With the fixed 2025 window, counting only events within the window gives a curve of 5/5/5/4/4/3 years for
+$p_{\min}=0.70$--0.95 in zone~1, against 3 years for every $p_{\min}$ when events outside the window count as
+failures; in zone~2 the same comparison gives 2/2/2/1/1/1 against none. Counting only events within the window
+therefore overstates the deferral whenever the window is fixed.
+
+%% ==================================================================
+\section{Payback and over-procurement}
+\label{sec:S7}
+\todo{revisar: static 2030/2034 results from the previous version; the need does not depend on the window.}
+\paragraph{Payback}
+The energy curtailed on each day of need is returned in equal parts at 22:00 and 23:00 on residential and EV loads.
+Maximum loading of line 2--3: in 2030, 71.2\% without payback, 71.9\% with 50\% and 72.6\% with 100\%; in 2034
+(2-h activation of $V(2034)$ on the peak day), 73.9\%, 78.0\% and 82.1\%. Full payback therefore creates a new
+overload from 2034.
+
+\paragraph{Over-procurement}
+Table~\ref{tab:S7} gives the over-procurement $k$ such that buying $k$ times the need in firm volume covers it with
+probability at least 0.95 ($10^5$ draws; step 0.05; ``$>3$'' if not reached). With all-or-nothing delivery $k$ is
+not monotonic in the number of blocks because delivery is discrete: with three blocks and $f=0.82$,
+$P(\geq2\text{ deliver})=0.91<0.95$, so the portfolio must be sized for a single block delivering.
+
+\begin{table}[H]
+\centering
+\caption{Over-procurement $k$ for $P(\text{shortfall})\leq0.05$.}
+\label{tab:S7}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Delivery & $f$ & Blocks & $\rho=0$ & $\rho=0.3$ & $\rho=0.6$\\
+\midrule
+All or nothing & 0.82 & 2 / 3 / 5 / 10 & 1.65 / 2.50 / 1.40 / 1.40 & $>3$ / 2.50 / 2.05 / 2.05 & $>3$ / $>3$ / $>3$ / $>3$\\
+All or nothing & 0.90 & 2 / 3 / 5 / 10 & 1.80 / 1.35 / 1.50 / 1.30 & 1.80 / 2.70 / 1.50 / 1.50 & 1.80 / 2.70 / 2.25 / 1.80\\
+Random fraction & 0.82 & 1 / 2 / 3 / 5 / 10 & 1.45 / 1.25 / 1.20 / 1.15 / 1.10 & 1.45 / 1.30 / 1.25 / 1.25 / 1.20 & 1.45 / 1.35 / 1.35 / 1.35 / 1.30\\
+Random fraction & 0.90 & 1 / 2 / 3 / 5 / 10 & 1.50 / 1.30 / 1.25 / 1.15 / 1.10 & 1.50 / 1.35 / 1.30 / 1.25 / 1.25 & 1.50 / 1.40 / 1.40 / 1.35 / 1.35\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%% ==================================================================
+\section{Reserve below the deferral value}
+\label{sec:S8}
+A DSO can publish a reserve $\lambda R_t$ below the deferral value to limit the rent of a pivotal bidder
+(Myerson's optimal reserve \cite{Myerson1981,Riley1981}), at the cost of covering less often. With the
+year-specific window, $\lambda=0.8$ leaves the reliability--deferral curve and $m_{\mathrm{NPV}}$ unchanged, and
+$\lambda=0.6$ shortens the deferral by one year at $p_{\min}=0.90$ while raising $m_{\mathrm{NPV}}$ from 0.868 to
+0.906 (Table~\ref{tab:S6}). A lower reserve therefore buys share with deferral, not with coverage of the same plan.
+
+%% ==================================================================
+\section{Platform cost}
+\label{sec:S9}
+Table~\ref{tab:S9} gives the net DSO share with the cost of a market platform shared by $n$ zones (CoordiNet:
+\SI{14.5}{\keur/yr} of operation and \SI{265}{\keur} of ICT annualised over ten years \cite{CoordiNetD37}), for the
+0.9 marginal rule in zone~1 (value \SI{114.7}{\keur}).
+
+\begin{table}[H]
+\centering
+\caption{Net DSO share $(\text{savings}-\text{platform cost}/n)/\text{value}$ with $n$ zones sharing the platform
+(medians, PAB; zone~1, year-specific window).}
+\label{tab:S9}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Case & $n=1$ & $n=2$ & $n=3$ & $n=10$\\
+\midrule
+Independent & $-0.44$ & 0.16 & 0.35 & 0.64\\
+Independent, with battery & $-0.44$ & 0.16 & 0.35 & 0.63\\
+One aggregator ($\theta=1$), with and without battery & \multicolumn{4}{c}{\todo{from tray2\_2c\_va\_ac\_th1\_agrresve\_uno\_n2000\_regla.csv}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ==================================================================
+\section{Code and data}
+\label{sec:S10}
+All results are produced by the scripts in \texttt{scripts/articulo2} of the repository
+\url{https://github.com/XabatKarrera/TFG_BESS}, tag \texttt{art2-segan-v1}, to be archived on Zenodo with a DOI on
+acceptance. Table~\ref{tab:S10} maps them to the figures and tables. The CIGRE MV network and the demand
+scenarios come from the companion paper \cite{Articulo1}; prices and irradiance are public 2025 data. Every number
+in the text is checked against the result files by \texttt{coherencia\_art2.py}.
+
+\begin{table}[H]
+\centering
+\caption{Scripts and outputs.}
+\label{tab:S10}
+\small
+\begin{tabular}{p{0.38\linewidth}p{0.55\linewidth}}
+\toprule
+Script & Output\\
+\midrule
+\texttt{a2\_necesidad\_ac.py}, \texttt{a2\_necesidad\_ac\_z2.py} & Hourly need in AC, zones 1 and 2 (Fig.~3, Table~2)\\
+\texttt{a2\_reserva\_van.py}, \texttt{a2\_zona2.py} & Reserve $R_t$ (Fig.~3)\\
+\texttt{a2\_curva\_oferta\_bateria.py} & Battery offer curve (Table~\ref{tab:S5})\\
+\texttt{a2\_trayectoria\_v2.py} (+ patches \texttt{a2\_parche\_*}) & Monte Carlo trajectories, windows, sorteos and summaries\\
+\texttt{a2\_curva\_fiabilidad.py} & Reliability--deferral curves with $T_0$ (Fig.~4, Tables~5 and~\ref{tab:S3})\\
+\texttt{a2\_plazo\_fallo\_v2.py} & Price of reliability (Fig.~5, Table~6)\\
+\texttt{a2\_vf.py} & $V_t/F_t$ (Fig.~7)\\
+\texttt{a2\_equilibrio\_referencia.py} & Equilibrium benchmark (Section~\ref{sec:S4})\\
+\texttt{a2\_figuras.py}, \texttt{a2\_fig2\_red.py}, \texttt{a2\_graphical\_abstract.py} & Figures 2--7 and graphical abstract\\
+\texttt{coherencia\_art2.py} & Check of every number in the text against the CSV files\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{articulo2_refs_segan}
+\end{document}

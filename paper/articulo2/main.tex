@@ -1,0 +1,125 @@
+%% Article 2 -- SEGAN -- main file (Phase 7, 01-12-2026). Elsevier template elsarticle, numbered references.
+%% Sections are in separate files (\input below). Compile: tectonic main.tex (or pdflatex + bibtex).
+%% ORCID (to enter in Editorial Manager): Karrera 0009-0009-3057-8026; Asensio 0000-0001-8241-1257;
+%% Arrizabalaga 0000-0002-1540-9250; Gonzalez 0000-0002-5779-4863; Saldana 0000-0001-8851-0635.
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{eurosym}
+\usepackage{xcolor}
+\usepackage{lineno}
+\usepackage[section]{placeins}   % floats stay in their section
+\usepackage{xurl}                 % long URLs break across lines
+\usepackage[hidelinks]{hyperref}
+\sisetup{group-separator={\,},output-decimal-marker={.}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\keur}{\text{k\euro}}   % \text: also correct inside \SI and math
+\setlength{\emergencystretch}{2em}
+
+\journal{Sustainable Energy, Grids and Networks}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{How long can local flexibility markets defer reinforcement? Reliability, market power and product design
+in distribution planning}
+\author[a]{X. Karrera}
+\author[a]{F.J. Asensio\corref{cor1}}
+\ead{franciscojavier.asensio@ehu.eus}
+\author[b]{E. Arrizabalaga}
+\author[a]{M. Gonz\'alez}
+\author[c]{G. Salda\~na}
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[a]{organization={Department of Electrical Engineering, Faculty of Engineering of Gipuzkoa (Eibar),
+            University of the Basque Country (UPV/EHU)},
+            addressline={Otaola Etorbidea 29},
+            postcode={20600},
+            city={Eibar},
+            country={Spain}}
+\affiliation[b]{organization={TECNALIA Research \& Innovation},
+            country={Spain}}
+\affiliation[c]{organization={Department of Electrical Engineering, Faculty of Engineering of Bilbao,
+            University of the Basque Country (UPV/EHU)},
+            addressline={Plaza Ingeniero Torres Quevedo 1},
+            postcode={48013},
+            city={Bilbao},
+            country={Spain}}
+
+\begin{abstract}
+Local flexibility markets are expected to let distribution system operators (DSOs) defer network reinforcement,
+but a DSO relying on them must know for how long, with what reliability and at what cost. We propose a
+method that turns a yearly availability tender into a reinforcement-deferral decision. The hourly need is
+computed with AC power flow, the reserve price is the value of deferring the reinforcement, and bids, delivery
+and demand growth are drawn by Monte Carlo; the product window is set each year from a high demand forecast. The method yields three planning quantities: a reliability--deferral curve, measured
+against a DSO without a market that requires the same reliability; the price of reliability, the benefit given up
+to meet a joint reliability target; and the growth of the need relative to the firm flexibility
+downstream. In two congestion zones of the CIGRE medium-voltage network, the market defers the reinforcement by
+three to five years in the first zone, with the DSO keeping 82--91\% of the deferral value, and by one to two
+years in the second, where the need grows 3.5 times faster relative to firm flexibility.
+Requiring a joint reliability of 0.9 costs 22--32\% of the expected benefit. A fixed evening window, as in current
+products, loses up to two years in the first zone and the whole deferral in the second. One aggregator bidding up
+to the reserve cuts the deferral to one year, and a third-party battery under a long contract restores three to
+four.
+\end{abstract}
+
+\begin{keyword}
+Local flexibility markets \sep Reinforcement deferral \sep Distribution network planning \sep Reliability \sep
+Market power \sep Battery energy storage \sep Monte Carlo simulation
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\input{s1_s2_intro}
+\input{s3_method}
+\input{s4_case}
+\input{s5_results}
+\input{s6_discussion}
+\input{s8_conclusions}
+
+%% ===================================================================
+\section*{CRediT authorship contribution statement}
+%% Roles as in the companion paper; to be confirmed by all authors for this paper.
+\textbf{X. Karrera:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data
+curation, Visualization, Writing -- original draft. \textbf{F.J. Asensio:} Conceptualization, Supervision,
+Validation, Writing -- review \& editing. \textbf{E. Arrizabalaga:} Funding acquisition, Writing -- review \& editing.
+\textbf{M. Gonz\'alez:} Writing -- review \& editing. \textbf{G. Salda\~na:} Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could
+have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This work was carried out within the Joint Research Laboratory on Energy Planning (JRL ePLAN) of TECNALIA, the
+University of the Basque Country (UPV/EHU) and the Basque Centre for Climate Change (BC3). The funder had no role in the study design; in the
+collection, analysis and interpretation of data; in the writing of the article; or in the decision to submit it
+for publication. % [Txisko: confirmar]
+
+\section*{Data availability}
+The code that produces all results, figures and tables is openly available at
+\url{https://github.com/XabatKarrera/TFG_BESS} (folder \texttt{scripts/articulo2}) under the MIT licence; the version that reproduces this article is the tag \texttt{art2-segan-v1}. The result files (about 0.8\,GB) are regenerated by
+the scripts and will be archived on Zenodo together with the code, with a DOI, upon acceptance. The network and demand scenarios are those of the companion
+paper \cite{Articulo1}; Supplementary Section~S10 maps each script to its outputs.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) to edit the language, write and review
+code, and check the consistency between the text and the result files. After using this tool, the authors
+reviewed and edited the content as needed and take full responsibility for the content of the published article.
+
+\appendix
+\section*{Supplementary material}
+Supplementary material associated with this article (Sections S1--S10) is available in the online version.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{articulo2_refs_segan}
+
+\end{document}
