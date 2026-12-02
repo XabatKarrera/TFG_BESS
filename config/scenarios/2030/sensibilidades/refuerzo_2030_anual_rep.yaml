@@ -1,0 +1,6 @@
+# B3: red CIGRE MV con el alimentador 2 cargado (α12 = 0,254; results/revision/B3/calibracion.json).
+hereda: refuerzo_2030_anual
+scenario:
+  name: refuerzo_2030_anual_rep
+network:
+  folder: networks/2030/cigre_mv_2030_rep_refuerzo

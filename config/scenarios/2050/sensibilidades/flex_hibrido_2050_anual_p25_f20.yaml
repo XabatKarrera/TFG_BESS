@@ -1,0 +1,9 @@
+# Sensibilidad del tope físico de la flexibilidad (artículo 1, D30): igual que
+# flex_hibrido_2050_anual_p25, pero la reducción de cada hora no supera el 20 % de la
+# demanda del nudo (f = 0.2). Con f = 1 el nudo 11 llega a reducir el 35 % de su energía anual.
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_p25_f20
+  description: "2050 híbrido (trafos a 50 MVA) + flexibilidad a 25 €/MWh con f = 0.2"
+flexibility:
+  max_share_of_load: 0.2   # tope físico: reducción <= f · demanda del nudo en cada hora

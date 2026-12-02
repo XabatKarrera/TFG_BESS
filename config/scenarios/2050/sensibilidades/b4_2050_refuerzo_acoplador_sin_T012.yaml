@@ -1,0 +1,6 @@
+# B4: N-1 de refuerzo_2050_anual: Trafo 0-12 fuera de servicio; reposición por acoplador.
+hereda: refuerzo_2050_anual
+scenario:
+  name: b4_2050_refuerzo_acoplador_sin_T012
+network:
+  folder: networks/2050/b4/refuerzo_acoplador_sin_T012

@@ -1,0 +1,285 @@
+%% Article 2 -- SEGAN -- Section 5 (Results). Draft of Phase 6.3, v2 01-12-2026: year-specific window (zone 1 _va,
+%% zone 2 _va_ws), deferral measured against T0 (Eq. T0). Numbers from tanda_va, tanda_ws, tanda_t0, tanda_fig and
+%% the CSV files fig4-7_datos, plazo_fallo2_*_precio, tray2_*_resumen, curva_fiabilidad_* (01-12-2026).
+%% Sensitivities: tanda_sens (12 cases, 01-12-2026, 17:53).
+
+\section{Results}
+\label{sec:results}
+In zone~1 a local market defers the reinforcement by three to five years, depending on the reliability the DSO
+requires, and the DSO keeps 82--91\% of the deferral value. Requiring a joint reliability of 0.9 costs a fifth to
+a third of the expected benefit. One aggregator with full market power reduces the deferral to one year, and a
+third-party battery restores three to four. In zone~2, where the need grows more than three times faster and
+reaches the morning peak, the market defers the reinforcement by one to two years, and the battery is worth one
+of them. In both zones the product has to follow the need: with a fixed evening window, zone~1 loses up to two
+years and zone~2 all of them.
+
+%% -----------------------------------------------------------------
+\subsection{AC need versus linear sensitivity}
+\label{sec:res_need}
+The linear sensitivity misestimates the need in both zones, and with opposite signs (Fig.~\ref{fig:need}a). In
+zone~1 the AC need is 12--18\% below the linear estimate in every year (\SI{0.241}{MW} against \SI{0.210}{MW} in 2032,
+\SI{0.688}{MW} against \SI{0.573}{MW} in 2037), because a reduction at constant power factor also lowers the
+reactive flow. In zone~2 the AC need is 12--14\% above the linear estimate (\SI{0.168}{MW} against \SI{0.191}{MW} in 2032,
+\SI{1.180}{MW} against \SI{1.325}{MW} in 2037): the downstream buses lie at the end of the feeder, where the
+voltage drop, and with it the current per MW of demand, grows with the load, so a sensitivity taken at the base
+operating point understates the reduction needed; from 2033 the binding line also switches from 12--13 to
+13--14.\todo{verificar el mecanismo con el flujo AC de 2032 y 2037} Planning zone~1 with the linear need would therefore shorten the deferral by one year
+for most reliability targets (Table~\ref{tab:sens}).
+The sign of the error is not known in advance, so the need should be computed in AC.
+
+%% -----------------------------------------------------------------
+\subsection{Reliability--deferral curve}
+\label{sec:res_curve}
+As demand grows, the need of zone~1 spreads from the winter evening to other months and hours, and the
+year-specific window follows it: 198\,h until 2031, 264\,h in 2032, 540\,h in 2034 and 1703\,h in 2037, including
+weekends from 2033. The availability-priced costs rise in proportion, from 8.4 to \SI{72.6}{\keur/MW.yr} at the
+upper bound of C\&I. The probability of covering the need, including random delivery, stays above 0.97 until 2031
+and then falls: 0.91 in 2032, 0.80 in 2033, 0.61 in 2034 and 0.03 in 2037 (Fig.~\ref{fig:curve}a). The
+reliability--deferral curve follows (Fig.~\ref{fig:curve}b): five years of deferral (reinforcement in 2034) for
+$p_{\min}=0.70$--0.75, four for 0.80--0.90 and three for 0.95. Across four seeds with $n=2000$ the curve moves
+only at $p_{\min}=0.80$, by one year. The usual rule of tendering while coverage is at least 90\% likely
+therefore defers the reinforcement to 2033 (four years), and each step of required reliability around
+0.75--0.95 costs about one year.
+
+The window matters as much as reliability. With the fixed 2025 window, the congestion spills out of the product
+from 2032: 30\% of the draws have an event outside the window that year, 62\% in 2033, 88\% in 2034 and all draws
+from 2035. Those years are not covered, and the deferral is three years (reinforcement in 2032) for every $p_{\min}$
+between 0.70 and 0.95 (Table~\ref{tab:sens}). The year-specific window recovers up to two years. Its higher cost
+lowers the DSO share but leaves coverage almost unchanged: counting only events within the window, coverage is
+0.91 in 2032 and 0.80 in 2033 with either window.
+
+Those two years rest on sizing the window with a margin. The window above is built from the high forecast
+($\varepsilon=+\delta$), the upper end of the range from which demand is drawn, so no event can fall outside it; a
+DSO does not know that range. Built from $\varepsilon=+\delta/2$, the window is about one year behind
+(244\,h in 2032 and 1274\,h in 2037, against 264 and 1703\,h) and the curve does not change
+($m_{\mathrm{NPV}}=0.870$ at $p_{\min}=0.90$). Built from the central forecast, it stays at 198\,h in 2032,
+coverage that year falls from 0.91 to 0.68, and the deferral drops to the three years of the fixed window for
+every $p_{\min}$ (Table~\ref{tab:sens}). The margin above the central forecast, not the yearly revision alone,
+is what buys the extra years.
+
+How the costs scale with the window does not change the curve. If no cost scales with $H_t$, or if the bounds
+of Gils et al.\ scale as well, which removes the inversion of the residential range (Section~\ref{sec:auction}),
+the curve is 5/5/4/4/4/3 years in both cases, with $m_{\mathrm{NPV}}$ of 0.872 and 0.857 at $p_{\min}=0.90$. The
+assumption moves coverage only from 2034 (0.47 to 0.61 that year, and 0.07 to 0.40 in 2035), when it is already
+below every target from 0.70.
+
+A higher reliability requirement shortens the deferral but raises the DSO share: $m_{\mathrm{NPV}}$ is 0.82 for
+$p_{\min}\leq0.75$, 0.87 for 0.80--0.90 and 0.91 for 0.95 under PAB (0.76--0.87 under uniform pricing), because
+the years dropped are the most expensive ones, when the need approaches the available flexibility.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig4}
+\caption{(a) Probability of covering the need by year, pay-as-bid, with 95\% Wilson intervals (shaded): zone~1,
+and zone~2 without and with a third-party battery. With the battery, the curve of zone~1 changes by less than
+0.007 and is not shown. (b) Reliability--deferral curve, marginal criterion: years of deferral against a DSO
+without a market that requires the same reliability (Eq.~\eqref{eq:T0}), versus $p_{\min}$. Zone~1 with the range
+over four seeds of $n=2000$; zone~2 without and with the battery (the latter shifted up slightly for legibility).
+Year-specific window in both zones.}
+\label{fig:curve}
+\end{figure}
+
+Table~\ref{tab:sens} gives the curve of zone~1 under alternative assumptions. Demand uncertainty matters most:
+without it ($\delta=0$) the curve is one year longer at $p_{\min}=0.80$, 0.85 and 0.95, and moving from $\delta=0$ to $\delta=0.3$
+costs a year at every target from 0.75, since a wider forecast both widens the window and makes an early
+shortfall more likely. The delivery target trades years for value: buying to 0.90 instead of 0.95 loses a year at
+$p_{\min}=0.90$ but raises $m_{\mathrm{NPV}}$ from 0.87 to 0.91, and buying to 0.99 gains a year at 0.80 at the
+cost of one point of share. Higher PAB margins ($\psi\sim U(1,2)$, the equilibrium range) and a reserve
+published at 60\% of the deferral value each cost a year at $p_{\min}=0.90$; a reserve at 80\%, the delivery
+correlation and a pivotal margin $\theta=1$ for independent bidders leave the curve unchanged.
+
+\begin{table}[!htbp]
+\centering
+\caption{Sensitivity of the reliability--deferral curve, zone~1 (years of deferral against $T_0$; marginal
+criterion, PAB, no battery, year-specific window, $n=2000$).}
+\label{tab:sens}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Case & \multicolumn{5}{c}{$p_{\min}$} & $m_{\mathrm{NPV}}$\\
+\cmidrule(lr){2-6}
+ & 0.70 & 0.80 & 0.85 & 0.90 & 0.95 & at 0.90\\
+\midrule
+Central (AC, $\delta=0.2$, $p_{\mathrm{del}}=0.95$) & 5 & 4 & 4 & 4 & 3 & 0.868\\
+Four seeds (range) & 5 & 4--5 & 4 & 4 & 3 & --\\
+Fixed 2025 window & 3 & 3 & 3 & 3 & 3 & --\\
+Window from $\varepsilon=+\delta/2$ / central forecast & 5/3 & 4/3 & 4/3 & 4/3 & 3/3 & 0.870/0.906\\
+Costs not scaled / all scaled with $H_t$ & 5/5 & 4/4 & 4/4 & 4/4 & 3/3 & 0.872/0.857\\
+Linear need & 4 & 4 & 3 & 3 & 3 & 0.888\\
+Demand uncertainty $\delta=0$ / 0.1 / 0.3 & 5/5/5 & 5/5/4 & 5/4/4 & 4/4/3 & 4/3/3 & 0.879/0.872/0.902\\
+Delivery target $p_{\mathrm{del}}=0.90$ / 0.99 & 5/5 & 4/5 & 4/4 & 3/4 & 3/3 & 0.910/0.857\\
+Delivery correlation $\rho\sim U(0,0)$ / $U(0,0.6)$ & 5/5 & 4/4 & 4/4 & 4/4 & 3/3 & 0.868/0.866\\
+PAB margin $\psi\sim U(1,2)$ & 5 & 4 & 4 & 3 & 3 & 0.899\\
+Reserve published at $\lambda=0.8$ / 0.6 & 5/5 & 4/4 & 4/4 & 4/3 & 3/3 & 0.868/0.906\\
+Pivotal margin $\theta=1$, independent bidders & 5 & 4 & 4 & 4 & 3 & 0.866\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%% -----------------------------------------------------------------
+\subsection{The price of reliability}
+\label{sec:res_price}
+Valued as energy, failing is cheap: the energy above the limit is 1--20\,MWh over the whole plan. Without a
+reliability requirement, and with $c=\SI{3}{\keur/MWh}$ and $K_f=\SI{10}{\keur}$, the best plan tenders until
+2034 and reinforces in 2035, with an expected benefit of \SI{103.9}{\keur}, but it covers every year with
+probability 0.57 only (Table~\ref{tab:price}, Fig.~\ref{fig:price}a). Requiring a joint reliability of 0.8
+brings the reinforcement forward to 2033 and costs \SI{16.2}{\keur}; requiring 0.9 brings it to 2032 and costs
+\SI{33.5}{\keur}, 32\% of the unconstrained benefit. The joint criterion is stricter than the marginal one: at
+0.9 it allows three years of deferral, against four.
+
+The price depends on how the DSO values a failure. With $c=\SI{10}{\keur/MWh}$, or with the Spanish VoLL
+(\SI{22.9}{\keur/MWh}, $K_f=0$), the unconstrained optimum already stops in 2034 with a joint reliability of
+0.76, and requiring 0.9 costs 24.6 and \SI{19.8}{\keur} (26\% and 22\%). Even at the VoLL, then, the economic
+optimum stops short of the reliability a DSO would normally require: a target of 0.9 is a security decision, and
+the method gives its price, \SIrange{20}{33}{\keur} or 22--32\% of the value in this case. Advancing the
+reinforcement after a failure is the best policy only for the unconstrained optimum when failure is dear
+($c\geq\SI{10}{\keur/MWh}$); when the requirement binds, following the plan is better.
+
+\begin{table}[!htbp]
+\centering
+\caption{Best plan and price of reliability, zone~1 (PAB, no battery, $n=2000$): year in which the reinforcement
+enters service, expected benefit (\keur, NPV 2026) and price $\Pi$ (\keur) for each required joint reliability.}
+\label{tab:price}
+\small
+\begin{tabular}{lccc}
+\toprule
+$P_{\mathrm{joint}}\geq$ & $c=3$, $K_f=10$ & $c=10$, $K_f=10$ & $c=22.9$ (VoLL), $K_f=0$\\
+\midrule
+--   & 2035, 103.9, 0    & 2034, 94.8, 0    & 2034, 90.2, 0\\
+0.50 & 2035, 103.9, 0    & 2034, 94.8, 0    & 2034, 90.2, 0\\
+0.70 & 2034, 99.6, 4.2   & 2034, 94.8, 0    & 2034, 90.2, 0\\
+0.80 & 2033, 87.7, 16.2  & 2033, 86.6, 8.2  & 2033, 85.7, 4.6\\
+0.90 & 2032, 70.4, 33.5  & 2032, 70.3, 24.6 & 2032, 70.4, 19.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig5}
+\caption{Expected benefit of the best plan versus the required joint reliability, zone~1, PAB. (a) Cost of
+failure: $c$ in \keur/MWh above the limit and $K_f$ per failed year. (b) Market structure, $c=\SI{3}{\keur/MWh}$,
+$K_f=\SI{10}{\keur}$: independent providers, one aggregator with $\theta=1$, and the same aggregator facing a
+third-party battery. Labels give the year in which the reinforcement enters service ('33 = 2033), shown where
+it changes.}
+\label{fig:price}
+\end{figure}
+
+%% -----------------------------------------------------------------
+\subsection{Market power}
+\label{sec:res_power}
+With independent providers, market power barely matters: even if every pivotal bidder bids up to the reserve
+($\theta=1$) the curve does not change (Table~\ref{tab:sens}), because a single independent block is rarely
+pivotal. Concentration changes this
+(Fig.~\ref{fig:power}). If one aggregator controls all residential and EV blocks and bids up to the reserve
+($\theta=1$), coverage falls to 0.68 in 2030 and 0.39 in 2032, and the market defers the reinforcement by one year
+for $p_{\min}=0.70$--0.90 and none at 0.95. In the years it does cover, the aggregator keeps almost the whole
+value: the DSO share is 0.19 in 2031 and 0.08 in 2034. (Its value of 0.91 in 2030 is a selection effect: $m_t$ is
+the median over covered draws, and when the aggregator is pivotal the auction either fails or leaves $m\approx0$. The unconditional measure is $m_{\mathrm{NPV}}$,
+Eq.~\eqref{eq:mnpv}, which counts an uncovered planned year as value lost.)
+With $c=3$ and $K_f=10$, the best plan with a joint reliability of 0.7 is worth \SI{19.3}{\keur}, against
+\SI{99.6}{\keur} with independent providers (Fig.~\ref{fig:price}b).
+
+With $\theta=2/3$, the bound that a secret reserve imposes, the aggregator barely affects coverage (0.88 in 2032
+against 0.91) and the deferral (5/5/4/4/3/3 years for $p_{\min}=0.70$--0.95), but keeps most of the value: the
+DSO share falls to 0.44 in 2030 and 0.21--0.30 in 2031--2033, against 0.66--0.85 with independent providers. A
+secret reserve therefore protects coverage, not the DSO share.
+
+Pay-as-bid protects the DSO better than uniform pricing in every year (Fig.~\ref{fig:power}b): with independent
+providers, $m_t$ is 0.91 against 0.86 in 2030 and 0.51 against 0.45 in 2034, and from 2031 coverage is also
+higher (0.91 against 0.86 in 2032), because under uniform pricing the payment reaches the reserve more often; the
+uniform curve is one year shorter at $p_{\min}=0.75$ and 0.90. The reduced-form bids are close to the equilibrium
+benchmark when bidders are not pivotal: in a symmetric multi-unit auction with one to nine bidders beyond the
+three units bought, they overstate $m$ by 0.7--1.9 points (Supplementary~S4). When all bidders are pivotal, the
+equilibrium with a published reserve gives $m=0$, which is the $\theta=1$ case.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig6}
+\caption{Market power, zone~1. (a) Probability of covering the need, PAB; (b) median DSO share of the deferral
+value $m_t$ over covered draws, 2029--2034. Independent providers under PAB and uniform pricing; one aggregator of
+all residential and EV blocks with $\theta=2/3$ and $\theta=1$; the latter facing a third-party battery
+($n=2000$, year-specific window).}
+\label{fig:power}
+\end{figure}
+
+%% -----------------------------------------------------------------
+\subsection{Third-party storage as a hedge}
+\label{sec:res_battery}
+With independent providers, the third-party battery adds nothing in zone~1: it enters the portfolio in at most
+2.4\% of the draws and changes $P_t(\text{cover})$ by at most 0.007, because demand is cheaper and the battery
+only covers events of up to two hours. Against an aggregator with $\theta=1$ it is decisive
+(Table~\ref{tab:battery}). It removes the aggregator's pivotal position: coverage returns to 0.94 in 2031 and 0.76
+in 2032, the deferral triples from one to three years at $p_{\min}=0.90$, and the DSO share in 2031--2033 rises
+from 0.08--0.19 to 0.69--0.86, as high as with independent providers. With a joint reliability of 0.7 the best plan
+is worth \SI{86.0}{\keur} instead of \SI{19.3}{\keur}, and the price of reliability falls from 52.7 to
+\SI{12.5}{\keur}; at 0.9 the plan is worth as much as with independent providers (70.0 against \SI{70.4}{\keur}).
+
+The hedge has two limits. First, it needs a long contract: if the third party must recover its investment in a
+four-year contract without residual value, the battery never fits under the reserve and the result is that of
+the aggregator alone (Supplementary~S5; that run used the fixed window and a single portfolio, both of which can
+only favour the battery). Second, it fades as the reserve falls and the need grows: by 2034 the DSO share with the
+battery is back to 0.41. In zone~2, where demand is scarce, the battery matters even with independent providers
+(Section~\ref{sec:res_transfer}).
+
+\begin{table}[!htbp]
+\centering
+\caption{The third-party battery against one aggregator with $\theta=1$, zone~1, PAB ($n=2000$). Plans valued
+with $c=\SI{3}{\keur/MWh}$, $K_f=\SI{10}{\keur}$.}
+\label{tab:battery}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+& Aggregator & Aggregator + battery & Independent\\
+\midrule
+$P(\text{cover})$, 2031 / 2032 / 2033 & 0.54 / 0.39 / 0.28 & 0.94 / 0.76 / 0.50 & 0.98 / 0.91 / 0.80\\
+Median $m_t$, 2031 / 2032 / 2033 & 0.19 / 0.11 / 0.08 & 0.86 / 0.79 / 0.69 & 0.85 / 0.77 / 0.66\\
+Years of deferral, $p_{\min}=0.70$ / 0.90 & 1 / 1 & 4 / 3 & 5 / 4\\
+Best plan (\keur), $P_{\mathrm{joint}}\geq0.7$ / 0.9 & 19.3 / 19.3 & 86.0 / 70.0 & 99.6 / 70.4\\
+Price of reliability (\keur), 0.7 / 0.9 & 52.7 / 52.7 & 12.5 / 28.5 & 4.2 / 33.5\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%% -----------------------------------------------------------------
+\subsection{A second zone and what transfers}
+\label{sec:res_transfer}
+In zone~2 the need appears in 2031 in 43\% of the draws and in 2032 in 81\%, so a DSO without a market could wait
+until 2030 for any $p_{\min}\geq0.6$ ($T_0=2030$). The year-specific window is 264\,h in 2031--2032, grows to
+642\,h in 2033, when the morning peak (8:00--11:00) enters it, and reaches 1827\,h in 2037, always on working
+days. The market covers 2031 with probability 0.97, 2032 with 0.78 and 2033 with 0.46 (Fig.~\ref{fig:curve}a).
+The deferral is therefore two years for $p_{\min}\leq0.75$ and one above (Fig.~\ref{fig:curve}b), and the DSO keeps
+65--77\% of the deferral value. The battery helps here even with independent providers, because demand is scarce:
+it enters the portfolio in 23--49\% of the draws in 2032--2034, coverage in 2032 rises to 0.92 and the two-year
+deferral holds up to $p_{\min}=0.90$. The economics follow. With $c=3$ and $K_f=10$, the unconstrained plan is
+worth \SI{74.9}{\keur} but covers every year with probability 0.03; a joint reliability of 0.5--0.7 leaves
+\SI{40.3}{\keur}, and 0.8 or more leaves \SI{12.1}{\keur}, a price of reliability of 84\%. With the battery the
+plan is worth \SI{41.9}{\keur} up to a joint reliability of 0.9.
+
+The product matters even more than in zone~1. With the fixed evening window, most events of zone~2 fall in the
+morning: under the strict criterion coverage is 0.57 in 2031 and 0.19 in 2032, and there is no deferral for any
+$p_{\min}$ between 0.70 and 0.95, with or without the battery. The margin of the window matters more too.
+Built from $\varepsilon=+\delta/2$, the window of 2031 is 221\,h instead of 264\,h, coverage that year falls to
+0.87, and the deferral at $p_{\min}=0.90$--0.95 is lost (one year without the battery, up to two with it); built
+from the central forecast, coverage in 2031 is 0.57 and there is no deferral at all (Supplementary~S6).
+
+The two zones have similar firm downstream flexibility (0.40--0.50\,MW and 0.53--0.54\,MW) but very different
+growth of the need, so we compare them through $V_t/F_t$ (Fig.~\ref{fig:transfer}). In both, coverage falls below
+one half between $V_t/F_t=0.7$ and 0.8 (0.61 at 0.69 and 0.37 at 0.79 in zone~1; 0.46 at 0.78 in zone~2). Away
+from that point they differ: at $V_t/F_t=0.36$ zone~2 is covered with probability 0.78 against 0.98 for zone~1,
+because its supply is concentrated in two buses and a few large blocks, and at 1.2 with 0.19 against 0.03. A
+threshold on $V/F$ for a high reliability therefore does not transfer; what transfers is the speed at which
+$V_t/F_t$ grows. Zone~1 gains 0.125 per year and needs four years to go from 0.36 to 0.79; zone~2 gains 0.433 per
+year and needs one. A DSO can estimate this speed from its load forecast and the downstream providers before
+running any market model.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figuras/fig7}
+\caption{Probability of covering the need versus the need over the firm downstream flexibility, $V_t/F_t$, in both
+zones (PAB, no battery, year-specific window, 95\% Wilson intervals). The legend gives the growth of $V_t/F_t$ per
+year.}
+\label{fig:transfer}
+\end{figure}

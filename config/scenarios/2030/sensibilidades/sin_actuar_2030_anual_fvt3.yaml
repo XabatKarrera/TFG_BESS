@@ -1,0 +1,6 @@
+# Variante de sin_actuar_2030_anual: pv.buses.10 = 3.5.
+hereda: sin_actuar_2030_anual
+pv:
+  buses: {10: 3.5}  # 0,5 MW existentes en 5 y 10 + 3 MW de terceros en el nudo 10
+scenario:
+  name: sin_actuar_2030_anual_fvt3

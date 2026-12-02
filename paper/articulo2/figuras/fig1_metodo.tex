@@ -1,0 +1,55 @@
+% Artículo 2 · SEGAN · Fig. 1: esquema del método (TikZ, documento standalone).
+% Compilar: pdflatex fig1_metodo.tex  ->  fig1_metodo.pdf  (en el manuscrito: \includegraphics[width=\textwidth]{fig1_metodo})
+% Letra sin serifa para que case con las Figs. 2-7 (DejaVu Sans). Colores de la paleta de las figuras.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand\familydefault{\sfdefault}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\definecolor{azul}{HTML}{257DE0}\definecolor{fazul}{HTML}{EAF2FC}
+\definecolor{gris}{HTML}{7A7A7A}\definecolor{fgris}{HTML}{F4F4F4}
+\definecolor{verde}{HTML}{00B894}\definecolor{fverde}{HTML}{E5F7F2}
+\begin{document}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
+\begin{tikzpicture}[font=\footnotesize, x=1mm, y=1mm,
+  caja/.style={rectangle, rounded corners=2pt, align=center, inner sep=3pt, line width=0.6pt},
+  ent/.style={caja, draw=gris, fill=fgris, text width=#1},
+  paso/.style={caja, draw=azul, fill=fazul, text width=#1},
+  sal/.style={caja, draw=verde, fill=fverde, text width=#1},
+  fl/.style={-{Stealth[length=2mm]}, line width=0.6pt, draw=black!70},
+  et/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+
+% --- columnas: entradas (x = -4), método (x = 48 a 90), salidas (x = 142)
+\node[ent=36mm]  (a1) at (48,  0) {Network and demand\\ trajectory, CIGRE MV,\\ 2029--2037};
+\node[ent=36mm]  (a2) at (90,  0) {Deferred reinforcement\\ $I$, O\&M, losses $\Delta P_t$, rate $r$};
+\node[paso=36mm] (b1) at (48,-17) {\textbf{1\enspace Hourly need} $V_t(h)$\\ AC power flow, bisection};
+\node[paso=36mm] (b2) at (90,-17) {\textbf{2\enspace Deferral reserve} $R_t$\\ $I\,r/(1+r) + \text{O\&M} - \Delta P_t$};
+\node[paso=78mm] (b3) at (69,-42) {\textbf{3\enspace Yearly local flexibility auction}\\
+      demand $V_t$, price cap $R_t$; pay-as-bid or uniform pricing;\\ firm volume; reduced-form strategic bids ($\theta$, $\psi$, $\mu$)};
+\node[paso=78mm] (b4) at (69,-64) {\textbf{4\enspace Monte Carlo}\\ $n$ draws per year, random delivery in each event\\
+      $\Rightarrow$ $P_t(\text{cover})$ and DSO share $m_t$};
+\node[paso=78mm] (b5) at (69,-86) {\textbf{5\enspace Decision rule}\\ reliability--deferral curve; best plan subject to\\
+      $P_{\text{joint}} \geq p_{\min}$, with lead time $L$ and failure cost $c$, $K_f$};
+
+\node[ent=38mm] (a3) at (-4,-42) {Downstream providers\\ R, CI, EV; third-party BESS;\\ independent or aggregated};
+\node[ent=38mm] (a4) at (-4,-64) {Uncertain parameters\\ costs, reliability, $\theta$, delivery};
+\node[ent=38mm] (a5) at (-4,-86) {DSO criteria\\ $p_{\min}$, $L$, $c$, $K_f$};
+
+\node[sal=38mm] (c1) at (142,-64) {Per year: $P_t(\text{cover})$, $m_t$;\\ transfer through $V_t/F_t$};
+\node[sal=38mm] (c2) at (142,-86) {Years of deferral $T^*$,\\ DSO share $m_{\text{NPV}}$,\\ price of reliability};
+
+% --- flechas
+\draw[fl] (a1) -- (b1);
+\draw[fl] (a2) -- (b2);
+\draw[fl] (b1.south) -- (b1.south |- b3.north) node[et, midway] {$V_t$};
+\draw[fl] (b2.south) -- (b2.south |- b3.north) node[et, midway] {$R_t$};
+\draw[fl] (a3) -- (b3);
+\draw[fl] (b3) -- (b4);
+\draw[fl] (a4) -- (b4);
+\draw[fl] (b4) -- (b5);
+\draw[fl] (a5) -- (b5);
+\draw[fl] (b4) -- (c1);
+\draw[fl] (b5) -- (c2);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,8 @@
+# Variante de baterias_plano_2030_anual: solver.mip_gap = 0.005; profiles.price = data/omie/precio_es_2025_perfil.csv.
+hereda: baterias_plano_2030_anual
+solver:
+  mip_gap: 0.005
+scenario:
+  name: baterias_2030_anual
+profiles:
+  price: data/omie/precio_es_2025_perfil.csv

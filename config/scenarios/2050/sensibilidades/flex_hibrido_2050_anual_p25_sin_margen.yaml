@@ -1,0 +1,9 @@
+# B7(b): flex_hibrido_2050_anual_p25 sin margen de linealización (lo que haría un planificador sin validación AC).
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_p25_sin_margen
+linearization:
+  loading_margin_percent: 0.0
+  voltage_margin_pu: 0.0
+solver:
+  compare_gurobi: false

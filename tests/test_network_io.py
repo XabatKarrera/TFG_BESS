@@ -5,7 +5,7 @@ import pandapower as pp
 import pandapower.networks as pn
 import pytest
 
-from bess_research.config import PROJECT_ROOT, load_config
+from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_network
 from bess_research.network_io import load_network_csv, save_network_csv
 
@@ -29,7 +29,7 @@ def test_save_refuses_to_overwrite(tmp_path):
 
 
 def test_scenario_network_loads_and_solves():
-    sc = load_config(PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml")
+    sc = load_scenario(PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml")
     net = build_network(sc)
     pp.runpp(net)
     assert net.converged

@@ -1,0 +1,6 @@
+# Variante de baterias_plano_2030_anual: pv.buses.10 = 3.5.
+hereda: baterias_plano_2030_anual
+pv:
+  buses: {10: 3.5}  # 0,5 MW existentes en 5 y 10 + 3 MW de terceros en el nudo 10
+scenario:
+  name: baterias_plano_2030_anual_fvt3

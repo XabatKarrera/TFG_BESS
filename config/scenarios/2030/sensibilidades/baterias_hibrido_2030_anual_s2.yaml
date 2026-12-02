@@ -1,0 +1,10 @@
+# B13 (s2): Monte Carlo del VE con la semilla 2 (datos de 2025).
+hereda: baterias_hibrido_2030_anual
+scenario:
+  name: baterias_hibrido_2030_anual_s2
+network:
+  folder: networks/2030/cigre_mv_2030_s2_solo_trafos
+profiles:
+  load: profiles/perfil_cargado_2025_anual_s2.csv
+solver:
+  compare_gurobi: false

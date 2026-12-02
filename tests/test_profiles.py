@@ -1,11 +1,11 @@
-"""Perfiles de demanda y precio desde CSV: lectura correcta y errores claros."""
+"""Perfiles desde CSV: demanda por categoría, generación no FV y precio."""
 
 import copy
 
 import numpy as np
 import pytest
 
-from bess_research.config import PROJECT_ROOT, load_config
+from bess_research.config import PROJECT_ROOT, load_scenario
 from bess_research.network import build_profiles
 
 SCENARIO = PROJECT_ROOT / "config" / "scenarios" / "demo_cigre_mv.yaml"
@@ -19,47 +19,72 @@ OLD_PRICE = [60, 55, 52, 50, 50, 55, 70, 90, 85, 70, 55, 45,
 
 @pytest.fixture
 def scenario():
-    return copy.deepcopy(load_config(SCENARIO))
+    return copy.deepcopy(load_scenario(SCENARIO))
 
 
-def write_profile(path, column, values, hours=None):
-    hours = range(len(values)) if hours is None else hours
-    lines = [f"hour,{column}"] + [f"{h},{v}" for h, v in zip(hours, values)]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+def write_profile(path, columns: dict, hours=None):
+    n = len(next(iter(columns.values())))
+    hours = range(n) if hours is None else hours
+    rows = [",".join([str(h), *(str(v[i]) for v in columns.values())]) for i, h in enumerate(hours)]
+    path.write_text("\n".join([",".join(["hour", *columns]), *rows]) + "\n", encoding="utf-8")
     return str(path)   # ruta absoluta: PROJECT_ROOT / abs = abs
 
 
 def test_demo_profiles_unchanged(scenario):
     p = build_profiles(scenario)
     assert len(p) == 24
-    assert np.allclose(p.load_factor, OLD_LOAD)
+    # Versión provisional: ambas categorías repiten la curva anterior
+    assert np.allclose(p.load_residencial, OLD_LOAD)
+    assert np.allclose(p.load_comercial_industrial, OLD_LOAD)
     assert np.allclose(p.price_eur_mwh, OLD_PRICE)
 
 
-def test_custom_profile_is_used(scenario, tmp_path):
-    scenario["profiles"]["load"] = write_profile(tmp_path / "plano.csv", "load_factor", [0.7] * 24)
-    assert np.allclose(build_profiles(scenario).load_factor, 0.7)
+def test_one_column_per_category(scenario, tmp_path):
+    scenario["profiles"]["load"] = write_profile(
+        tmp_path / "c.csv", {"residencial": [0.3] * 24, "industrial": [0.9] * 24})
+    p = build_profiles(scenario)
+    assert np.allclose(p.load_residencial, 0.3)
+    assert np.allclose(p.load_industrial, 0.9)
 
 
 def test_negative_price_allowed(scenario, tmp_path):
-    scenario["profiles"]["price"] = write_profile(tmp_path / "p.csv", "price_eur_mwh", [-5.0] * 24)
+    scenario["profiles"]["price"] = write_profile(tmp_path / "p.csv", {"price_eur_mwh": [-5.0] * 24})
     assert (build_profiles(scenario).price_eur_mwh == -5.0).all()
 
 
 @pytest.mark.parametrize(
-    "column, values, hours, message",
+    "columns, hours, message",
     [
-        ("load_factor", [0.5] * 23, None, "tiene 23 filas y el escenario necesita 24"),
-        ("load_factor", [0.5] * 25, None, "tiene 25 filas"),
-        ("load_factor", [0.5] * 24, list(range(1, 25)), "la columna 'hour' debe ser"),
-        ("load_factor", [0.5] * 23 + [-0.1], None, "debe ser >= 0.0; falla en las horas \\[23\\]"),
-        ("load_factor", [0.5] * 23 + [""], None, "valores vacíos o no numéricos .* \\[23\\]"),
-        ("carga", [0.5] * 24, None, "falta la columna 'load_factor'"),
+        ({"residencial": [0.5] * 23}, None, "tiene 23 filas y el escenario necesita 24"),
+        ({"residencial": [0.5] * 25}, None, "tiene 25 filas"),
+        ({"residencial": [0.5] * 24}, list(range(1, 25)), "la columna 'hour' debe ser"),
+        ({"residencial": [0.5] * 23 + [-0.1]}, None, "debe ser >= 0.0; falla en las horas \\[23\\]"),
+        ({"residencial": [0.5] * 23 + [""]}, None, "valores vacíos o no numéricos .* \\[23\\]"),
+        ({"residencial": [0.5] * 24, "comercial": [0.5] * 23 + [-1]}, None, "'comercial' debe ser >= 0.0"),
     ],
 )
-def test_invalid_load_profile_is_rejected(scenario, tmp_path, column, values, hours, message):
-    scenario["profiles"]["load"] = write_profile(tmp_path / "mal.csv", column, values, hours)
+def test_invalid_load_profile_is_rejected(scenario, tmp_path, columns, hours, message):
+    scenario["profiles"]["load"] = write_profile(tmp_path / "mal.csv", columns, hours)
     with pytest.raises(ValueError, match=message):
+        build_profiles(scenario)
+
+
+def test_load_file_without_profiles(scenario, tmp_path):
+    f = tmp_path / "solo_hora.csv"
+    f.write_text("hour\n" + "\n".join(map(str, range(24))) + "\n", encoding="utf-8")
+    scenario["profiles"]["load"] = str(f)
+    with pytest.raises(ValueError, match="solo tiene la columna 'hour'"):
+        build_profiles(scenario)
+
+
+def test_generation_profile(scenario, tmp_path):
+    scenario["profiles"]["generation"] = write_profile(tmp_path / "g.csv", {"CHP": [0.8] * 24})
+    assert np.allclose(build_profiles(scenario).sgen_CHP, 0.8)
+
+
+def test_pv_column_in_generation_is_rejected(scenario, tmp_path):
+    scenario["profiles"]["generation"] = write_profile(tmp_path / "g.csv", {"PV": [0.5] * 24})
+    with pytest.raises(ValueError, match="la FV se calcula con pvlib"):
         build_profiles(scenario)
 
 

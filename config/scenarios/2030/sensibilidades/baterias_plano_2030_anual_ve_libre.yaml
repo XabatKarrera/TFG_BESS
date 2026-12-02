@@ -1,0 +1,8 @@
+# Variante de baterias_plano_2030_anual: linearization.workers = 8; ev.split.ve_hogar_libre = 0.8; ev.split.ve_hogar_valle = 0.0.
+hereda: baterias_plano_2030_anual
+linearization:
+  workers: 8
+scenario:
+  name: baterias_plano_2030_anual_ve_libre
+ev:
+  split: {ve_hogar_libre: 0.8, ve_hogar_valle: 0.0}  # D6/D7

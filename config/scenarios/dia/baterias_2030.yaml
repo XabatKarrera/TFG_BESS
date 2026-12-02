@@ -1,0 +1,50 @@
+# Escenario 4 — 2030: baterías en lugar de repotenciación (fase 9).
+#
+# Misma red e hipótesis que sin_actuar_2030.yaml (copiado de él); solo cambian el
+# nombre y la sección battery. Límite de carga: 80 % (config/defaults.yaml).
+# Candidatos: barras de MT de la subestación (1, 12), alimentador 1 aguas abajo de
+# las líneas 1-2 y 2-3 (3, 5, 8, 10) y alimentador 2 (14). Dos emplazamientos como
+# máximo, uno por trafo.
+
+
+scenario:
+  name: "baterias_2030"
+  description: "2030 con baterías: escenario 2 + BESS optimizadas (límite 80 %)"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.80
+
+time:
+  date: "2026-06-21"
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
+
+demand_growth:
+  residencial: 1.06
+  comercial_industrial: 1.10
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # FV existente (escenario base)
+  new_total_mw: 16.8           # D8: nueva FV de autoconsumo
+
+ev:
+  energy_share_residential: 0.145   # D5
+  split:                            # D6/D7
+    ve_hogar_libre: 0.48
+    ve_hogar_valle: 0.32
+    ve_trabajo: 0.20
+
+
+battery:
+  candidate_buses: [1, 3, 5, 8, 10, 12, 14]
+  max_sites: 2
+  p_max_mw: 5.0
+  e_max_mwh: 20.0

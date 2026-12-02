@@ -64,9 +64,10 @@ git switch main && git pull
 python -m pytest -v                       # 11 superadas
 python -m pytest -m "not slow"            # sin la prueba de SimBench, más rápida
 python -m bess_research.project_bess              # demostración completa (unos 30 s)
+python -m bess_research.simulate                  # solo flujo AC 24 h: corriente y carga de cada línea y trafo por hora (unos 8 s)
 ```
 
-La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summary.json`) y las figuras en `results/figures/`. Las dos carpetas quedan fuera de Git.
+La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summary.json`), con sus figuras en `results/demo_cigre_mv/figuras/`. La carpeta queda fuera de Git.
 
 **Resultado de referencia**, igual en los dos equipos:
 
@@ -79,7 +80,7 @@ La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summa
 
 ### Qué hace el ejemplo y qué **no** demuestra
 
-1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Los parámetros están en `config/scenarios/demo_cigre_mv.yaml`; la demanda y el precio, en los CSV de `profiles/` que indica el escenario.
+1. **Red y perfiles.** Red CIGRE MV de pandapower (15 nudos, 20 kV, radial y equilibrada). Un día de 24 h con demanda tipo, fotovoltaica generada con pvlib (cielo despejado en Bilbao) y precio horario. Los parámetros propios del caso están en `config/scenarios/demo_cigre_mv.yaml`; la demanda y el precio, en los CSV de `profiles/` que indica el escenario; los comunes (batería, costes, límites, linealización), en `config/defaults.yaml` (ver §10).
 2. **Caso base.** Flujo AC hora a hora sin baterías.
 3. **Linealización.** Sensibilidades de tensiones, cargas, pérdidas e importación respecto a la potencia inyectada en cada nudo candidato. Se calculan con flujos AC completos (diferencias centradas de ±0,5 MW).
 4. **Optimización MILP** con Pyomo y HiGHS:
@@ -105,13 +106,20 @@ La demo guarda los resultados en `results/demo_cigre_mv/` (Parquet, CSV y `summa
 ```
 config/
   config.yaml                 parámetros generales
-  scenarios/                  un YAML por escenario (demo_cigre_mv.yaml)
+  defaults.yaml               parámetros comunes a todos los escenarios (§10)
+  scenarios/                  un YAML por escenario, solo con lo que cambia (§10)
+    demo_cigre_mv.yaml        demo de referencia
+    2025/ 2030/ 2050/         escenarios anuales por horizonte; variantes en <año>/sensibilidades/
+    dia/                      escenarios de un día (pruebas rápidas e histórico)
 data/raw/  data/processed/    datos originales (no se modifican) / transformados   [fuera de Git]
-networks/                     modelos de red editables (un CSV por tabla; ver §9)
-  cigre_mv/                   red CIGRE MV de la demo
+networks/                     modelos de red editables (un CSV por tabla; ver §9 y networks/README.md)
+  cigre_mv/                   red CIGRE MV de partida (hoy)
+  2030/ 2050/ dia/            redes reforzadas, con la misma estructura que los escenarios
 profiles/                     perfiles de demanda y precio en CSV (formato y origen en profiles/README.md)
 notebooks/                    cuadernos de análisis
-results/  results/figures/    resultados y figuras                                  [fuera de Git]
+results/                      resultados, con la misma estructura que los escenarios [fuera de Git]
+  <año>/[sensibilidades/]<escenario>/   resultados de cada escenario (figuras/ dentro)
+  comparacion_anual/ sensibilidades/ flexibilidad/   tablas y figuras de los análisis
 src/bess_research/            código reutilizable (paquete instalado en modo editable)
   bess_model.py               simulación de la batería (simulate_bess)
   network.py                  carga la red del escenario y genera los perfiles
@@ -120,7 +128,12 @@ src/bess_research/            código reutilizable (paquete instalado en modo ed
   optimization.py             modelo MILP en Pyomo
   validation.py               flujos AC con baterías
   plotting.py                 figuras
-  project_bess.py                     demostración integrada
+  project_bess.py             ubicación y dimensionado de baterías (y demo integrada)
+  config.py                   carga de escenarios: valores por defecto, herencia, rutas
+  repotenciacion.py           refuerzo de la red
+  diagnostico.py              diagnóstico AC hora a hora
+  comparacion/                comparación de alternativas (datos, valoracion, figuras, cli)
+scripts/                      descarga de datos, análisis y lanzadores de ejecuciones largas
 tests/                        pruebas automáticas (pytest)
 environment.yml               qué paquetes queremos (editable)
 environment.lock.yml          versiones exactas (generado; no editar a mano)
@@ -285,3 +298,40 @@ python -m bess_research.network_io export-cigre-mv networks/cigre_mv --overwrite
 
 **Crear una red nueva:** copia una carpeta existente (`cp -r networks/cigre_mv networks/mi_red`), edítala y apunta el escenario a ella con `network.folder`.
 
+Las redes reforzadas que genera `python -m bess_research.repotenciacion --out-network` se guardan con la misma estructura que los escenarios (`networks/2030/`, `networks/2050/`, cada una con `sensibilidades/`, y `networks/dia/`). La lista está en `networks/README.md`.
+
+## 10. Escenarios y valores por defecto
+
+Un escenario se carga con `bess_research.config.load_scenario(ruta)`, fusionando por capas:
+
+1. `config/defaults.yaml`: parámetros comunes (batería, costes, límites, linealización, paso temporal).
+2. El escenario padre, si el YAML tiene `hereda: <nombre>` (y los padres de este, en cadena).
+3. El propio YAML del escenario: solo lo que cambia.
+
+La fusión es **profunda**: si un escenario escribe solo `battery: {p_max_mw: 2.0}`, conserva el resto de `battery`. Las listas se sustituyen enteras.
+
+Para que una errata no pase desapercibida, una clave que no exista en `defaults.yaml` ni sea propia de un escenario da error, con la ruta y una sugerencia (por ejemplo, `clave desconocida 'battery.p_max_mv'. ¿Quizá 'p_max_mw'?`). Cada fichero de la cadena de herencia se valida por separado. Un parámetro común nuevo se añade primero a `defaults.yaml`; las claves propias de un escenario están en `SCENARIO_ONLY_KEYS` (`src/bess_research/config.py`).
+
+### Herencia (`hereda`)
+
+Una variante (una sensibilidad, otra red, otro precio) no copia el escenario entero: indica de quién hereda y solo lo que cambia.
+
+```yaml
+# Sensibilidad: presupuesto de sobrecarga B = 50 %·h
+hereda: sin_actuar_2050_anual
+scenario: {name: sin_actuar_2050_anual_B50}
+limits: {overload_budget_pct_h: 50}
+```
+
+- La variante necesita su propio `scenario.name`; si no lo tiene, da error (escribiría en la carpeta de resultados del padre).
+- El padre se busca por su nombre: primero en la misma carpeta y después en cualquier subcarpeta de `config/scenarios/`.
+- Cada horizonte cuelga de `base_2025` (2050 no hereda de 2030), para que un cambio en 2030 no pase sin querer a 2050.
+
+### Carpetas, nombres y rutas
+
+- `config/scenarios/<año>/`: casos principales de cada horizonte; `<año>/sensibilidades/`: variantes; `dia/`: escenarios de un día.
+- `scenario.name` coincide con el nombre del fichero y es único en todas las subcarpetas (lo comprueba `tests/test_escenarios.py`).
+- `load_scenario` acepta también la ruta antigua (`config/scenarios/<nombre>.yaml`): si no existe, busca el fichero por su nombre (`scenario_path`).
+- Los resultados van en `results_dir(nombre)`: `results/<la misma subcarpeta>/<nombre>/`. Si solo existe la carpeta plana antigua `results/<nombre>/`, devuelve esa. No se construye la ruta a mano.
+
+**Crear un escenario nuevo:** para un caso principal, copia uno del mismo año y cambia `scenario.name`, `network.folder`, los CSV de `profiles`, `pv.buses` y `battery.candidate_buses`. Para una variante, crea en `<año>/sensibilidades/` un YAML con `hereda`, `scenario.name` y solo lo que cambia.

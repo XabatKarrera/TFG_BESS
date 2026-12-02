@@ -1,0 +1,8 @@
+# Variante de baterias_plano_2030_anual: limits.overload_budget_pct_h = 50; linearization.workers = 8.
+hereda: baterias_plano_2030_anual
+limits:
+  overload_budget_pct_h: 50
+linearization:
+  workers: 8
+scenario:
+  name: baterias_plano_2030_anual_B50

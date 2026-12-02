@@ -1,0 +1,104 @@
+# Parámetros comunes a todos los escenarios.
+#
+# Cada escenario (config/scenarios/*.yaml) hereda estos valores y solo escribe
+# lo que cambia. La fusión es profunda: sobrescribir battery.p_max_mw no borra
+# el resto de battery. Las listas se sustituyen enteras, no se mezclan.
+# Una clave del escenario que no exista aquí (ni sea propia del escenario) da
+# error, para que una errata no se ignore en silencio (ver config.load_scenario).
+#
+# Origen de los datos: valores de EJEMPLO/SUPUESTOS tomados de la demo CIGRE MV
+# (antes en demo_cigre_mv.yaml). Pendiente de sustituir por costes con fuente
+# (p. ej. el proyecto europeo que indicó el tutor).
+
+time:
+  timezone: "Europe/Madrid"
+  timestep_hours: 1.0
+  horizon_hours: 24
+  representative_days: 0        # B7: nº de días representativos (k-medoids); 0 = horizonte completo
+  representative_seed: 0        # semilla de la inicialización de k-medoids
+
+pv:
+  performance_ratio: 0.85      # supuesto
+  irradiance_file: null        # CSV de GHI medida (timestamp_utc, ghi_wm2); null = cielo despejado con pvlib
+
+limits:
+  v_min_pu: 0.93              # ±7 % (criterio en España, acordado con el tutor)
+  v_max_pu: 1.07              # ±7 %
+  loading_max_percent: 80.0     # criterio del tutor: 20 % de margen de operación e incertidumbre
+  loading_hard_max_percent: 100.0  # tope físico: ninguna hora por encima
+  overload_budget_pct_h: 0.0       # B: Σ excesos sobre el límite admitida por elemento (%·h/año); 0 = estricto
+
+battery:
+  max_sites: 1                 # presupuesto: número máximo de emplazamientos
+  p_max_mw: 5.0                # límite superior de potencia por emplazamiento
+  e_max_mwh: 20.0              # límite superior de energía por emplazamiento
+  e_to_p_min_h: 1.0            # duración mínima (E/P)
+  e_to_p_max_h: 4.0            # duración máxima (E/P)
+  efficiency_charge: 0.95
+  efficiency_discharge: 0.95
+  soc_min: 0.10
+  soc_max: 0.90
+  soc_initial: 0.50            # también se impone como SOC final
+  fixed_design: []              # B7: [{bus, p_n_mw, e_n_mwh}] fija emplazamientos y tamaños
+  relax_complementarity: false  # true: sin binarias horarias de carga/descarga (horizontes largos)
+
+costs:                         # baterías: D13 y D14 de docs/hipotesis_escenarios.md
+  capex_energy_eur_per_mwh: 160000   # D13: 128 €/kWh (BNEF 2025, Europa) + 25 % EPC
+  capex_power_eur_per_mw: 93750      # D13: 75 €/kW + 25 % EPC
+  capex_fixed_eur_per_site: 98014    # D13: posición MT blindada 24 kV (TI-102V, D12); € de 2015, se escala con reinforcement.price_index
+  lifetime_years: 15
+  discount_rate: 0.0658       # tasa de retribución financiera de la distribución 2026-2031 (CNMC, 22-12-2025)
+  degradation_eur_per_mwh: 33  # ≈ 160 €/kWh / (6.000 ciclos × 0,8 DoD): coherente con la inversión (auditoría)
+  # O&M fijo anual de las baterías, fracción del capex (NREL ATB, utility-scale battery
+  # storage: 2,5 %). Se aplica en la función objetivo (optimization.py) y en comparacion.py.
+  om_pct_capex_year: 0.025
+  penalty_voltage_eur_per_pu_h: 50000
+  penalty_loading_eur_per_percent_h: 500
+
+flexibility:                   # flexibilidad de demanda: reducción de carga con coste (mercados de flexibilidad)
+  enabled: false               # true en los escenarios que la usan; con false no se crea la variable
+  price_eur_mwh: 200           # coste por MWh reducido (barrido en sensibilidad)
+  payment_price_eur_mwh: null  # precio pagado al oferente (solo comparación); null = price_eur_mwh
+  max_mw: 0.0                  # tope de reducción por nudo y hora
+  buses: []                    # nudos donde se ofrece; vacío = todos los candidatos de battery
+  max_share_of_load: 1.0       # tope físico: reducción <= f · demanda del nudo en cada hora (1 = toda)
+  load_categories: []          # categorías que cuentan para el tope; vacío = todas (solo VE: ve_hogar_libre, ve_hogar_gestionada, ve_trabajo)
+
+ev_shift:                      # desplazamiento de la recarga del VE dentro de la noche, misma energía cada noche (D32)
+  enabled: false
+  categories: [ve_hogar_gestionada]   # categorías desplazables
+  window: [0, 8]               # horas locales [inicio, fin); inicio > fin cruza medianoche (sensibilidad [20, 8])
+  k: 1.5                       # supuesto: recarga máx. = k · punta anual de recarga de VE del nudo (cargadores)
+  price_eur_mwh: 0.0           # pago al agregador por MWh desplazado
+  buses: []                    # nudos donde se ofrece; vacío = todos los candidatos de battery
+
+linearization:
+  perturbation_mw: 0.5         # diferencias centradas ±ΔP
+  max_iterations: 5            # re-linealizaciones si la validación AC detecta violaciones
+  voltage_margin_pu: 0.003     # margen sobre los límites de tensión >= error de linealización observado
+  loading_margin_percent: 1.0   # puntos de carga: el modelo lineal apunta al 79 % para que el AC quede <= 80 %
+  margin_only_where_needed: true    # el margen (error LinDistFlow) solo en elementos que lo necesitan;
+                                    # la solución final se valida en AC al 80 % como el refuerzo
+  workers: 0                   # procesos para linealizar y validar en AC: 0 = todos los núcleos, 1 = secuencial
+
+oltc:                          # cambiador de tomas en carga de la subestación (trafos con oltc=True en trafo.csv)
+  enabled: true
+  vm_lower_pu: 1.01            # banda de tensión de la barra de MT (hipótesis habitual, acordada con el tutor)
+  vm_upper_pu: 1.04            # la banda debe ser mayor que un escalón de toma, o la toma oscila
+
+reinforcement:                 # refuerzo de red (escenario 3); ver docs/hipotesis_escenarios.md D11-D15
+  cable_catalog: "data/catalogos/cables_mt.csv"
+  trafo_capex_eur_per_mva: 16139        # Orden IET/2660/2015, TI-163V (145-72,5 kV / 24-17,5 kV)
+  trafo_om_eur_per_mva_year: 434
+  position_hv_eur: 378163               # TI-92V, posición convencional intemperie 123-72,5 kV
+  position_mv_eur: 98014                # TI-102V, posición blindada 24-17,5 kV
+  lifetime_years: 40                    # Orden IET/2660/2015, anexo V
+  price_index: 1.281                    # IPC general (INE) dic-2015 → dic-2025: pasa a € de 2025 los precios de la Orden IET (trafos, posiciones, catálogo de cables) y costs.capex_fixed_eur_per_site; se aplica en config.load_scenario
+  trafo_sizes_mva: [25, 31.5, 40, 50, 63]   # hipótesis: potencias normalizadas habituales de trafos AT/MT
+
+solver:                        # optimización de baterías (optimization.solve)
+  name: "appsi_highs"          # "appsi_highs" o "gurobi_direct" (Gurobi, con licencia)
+  mip_gap: 0.0001
+  time_limit_s: 120             # el año completo necesita bastante más
+  compare_gurobi: true          # resolver tambien con Gurobi el modelo final (comprobacion cruzada)
+  tee: false                   # true: muestra el registro del solver

@@ -1,0 +1,8 @@
+# Barrido de precios de la flexibilidad (2050): igual que flex_hibrido_2050_anual_p25
+# (mismos nudos ofrecidos), solo cambia el precio pagado por MWh reducido.
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_p100
+  description: "2050 híbrido (trafos a 50 MVA) + flexibilidad a 100 €/MWh, sin baterías"
+flexibility:
+  price_eur_mwh: 100

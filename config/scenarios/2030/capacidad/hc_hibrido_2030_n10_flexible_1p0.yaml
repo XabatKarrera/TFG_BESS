@@ -1,0 +1,16 @@
+# Capacidad de acogida re-optimizada (artículo 1, D33): híbrido de 2030 (trafo 0-1 a 31,5 MVA)
+# con un cliente nuevo de 1.0 MW en el nudo 10, acceso flexible (tipo 0, patrón 0.1).
+# La batería se re-optimiza CON el cliente (en D33 la operación era la del híbrido sin él).
+hereda: baterias_hibrido_2030_anual
+scenario:
+  name: hc_hibrido_2030_n10_flexible_1p0
+  description: "2030 híbrido + cliente nuevo 1.0 MW flexible en el nudo 10, batería re-optimizada"
+nueva_demanda:
+  bus: 10
+  p_mw: 1.0
+  acceso: flexible
+  patron: "0.1"
+  cos_phi: 1.0
+linearization:
+  workers: 8
+  margin_only_where_needed: false   # margen en todos los elementos: converge sin oscilar (D25)

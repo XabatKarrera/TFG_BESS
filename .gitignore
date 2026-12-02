@@ -7,25 +7,38 @@ __pycache__/
 data/raw/*
 data/processed/*
 results/*
-
 .vscode/
 *.egg-info/
 dist/
 build/
-
 # --- Credenciales y licencias (Gurobi, claves, variables de entorno) ---
 *.lic
 .env.*
 *.pem
 *.key
-
 # --- Cuadernos de prueba sin nombre y cachés ---
 Untitled*.ipynb
 .pytest_cache/
-
 # --- Conservar la estructura de carpetas vacías ---
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !results/figures/
 results/figures/*
 !results/figures/.gitkeep
+data/euskalmet/raw/
+data/omie/raw/
+data/euskalmet/estaciones.json
+data/dft/*.csv
+data/tyndp/
+data/tyndp/
+logs/
+data/when2heat/
+bibliografia/
+paper/articulo2/respuesta_revisores_r2.md
+paper/articulo2/cover_letter.md
+paper/articulo2/checklist_fase9.md
+scripts/articulo2/*.antes*
+paper/**/*.log
+paper/**/*.blg
+paper/**/*.pdf
+paper/articulo2/archivo/

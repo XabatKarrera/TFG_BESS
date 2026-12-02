@@ -1,0 +1,6 @@
+# Variante de sin_actuar_2050_anual: limits.overload_budget_pct_h = 10.
+hereda: sin_actuar_2050_anual
+limits:
+  overload_budget_pct_h: 10
+scenario:
+  name: sin_actuar_2050_anual_B10

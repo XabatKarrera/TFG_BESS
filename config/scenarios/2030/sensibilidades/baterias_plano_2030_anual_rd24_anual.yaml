@@ -1,0 +1,9 @@
+# B7(a): diseño de baterias_plano_2030_anual_rd24 comprobado en el año completo (8760 h).
+hereda: baterias_plano_2030_anual
+scenario:
+  name: baterias_plano_2030_anual_rd24_anual
+battery:
+  fixed_design:
+    - {bus: 10, p_n_mw: 1.346, e_n_mwh: 2.651}
+solver:
+  compare_gurobi: false
