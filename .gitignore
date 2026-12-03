@@ -42,3 +42,7 @@ paper/**/*.log
 paper/**/*.blg
 paper/**/*.pdf
 paper/articulo2/archivo/
+!paper/articulo2/figuras/*.pdf
+envio_segan/
+envio_segan.zip
+paper/articulo2/revisores_sugeridos.md
