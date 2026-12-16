@@ -335,3 +335,11 @@ limits: {overload_budget_pct_h: 50}
 - Los resultados van en `results_dir(nombre)`: `results/<la misma subcarpeta>/<nombre>/`. Si solo existe la carpeta plana antigua `results/<nombre>/`, devuelve esa. No se construye la ruta a mano.
 
 **Crear un escenario nuevo:** para un caso principal, copia uno del mismo año y cambia `scenario.name`, `network.folder`, los CSV de `profiles`, `pv.buses` y `battery.candidate_buses`. Para una variante, crea en `<año>/sensibilidades/` un YAML con `hereda`, `scenario.name` y solo lo que cambia.
+## Papers
+
+This repository contains the code of two companion papers:
+
+- **Article 1** — "How far can distributed flexibility replace reinforcement? A power-flow-validated planning methodology and its impact on flexible-access hosting capacity", submitted to Electric Power Systems Research. Code: [CARPETA DEL ART. 1]. Release: `art1-epsr-v1`.
+- **Article 2** — "How long can local flexibility markets defer reinforcement? Reliability, market power and product design in distribution planning", submitted to Sustainable Energy, Grids and Networks. Code: `scripts/articulo2/` (Supplementary Section S10 maps each script to its outputs). Release: `art2-segan-v1`.
+
+Result files are not stored in the repository; the scripts regenerate them. Licence: MIT.

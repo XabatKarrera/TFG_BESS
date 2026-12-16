@@ -27,7 +27,8 @@ $\mathrm{O\&M}=\SI{6.95}{\keur/yr}$ \cite{Articulo1}. The sensitivity of the lin
 used only to select candidate hours and for the linear comparison, is \SI{19.55}{\%/MW}.
 
 \paragraph{Zone 2} The base network has no second congestion within the horizon, so we use the variant of the
-companion paper in which \todo{describe the \_rep variant in one clause, as in Art.~1}. In this variant line 12--13
+companion paper in which the demand growth is shared between the two feeders instead of being concentrated on
+feeder~1. In this variant line 12--13
 is congested from 2032 and line 13--14, in series with it, from 2033; both constraints are imposed together in
 Eq.~\eqref{eq:need}. Only buses 13 and 14 lie downstream: bus 13 hosts a C\&I load and workplace EV charging, and
 bus 14 residential, C\&I and EV charging. The reinforcements cost \SI{905.0}{\keur} (line 12--13,
@@ -130,7 +131,7 @@ downstream. Table~\ref{tab:companion} lists the figures the two papers share and
 Item & Companion paper & This paper & Reason\\
 \midrule
 First overload, line 2--3 & 2029 & 2029 & Same series and factor $K$.\\
-Loading limit & \todo{77.4 or 77.5}\% effective (linearised); 80\% AC & 80\% AC & The need is computed in AC (Section~\ref{sec:need}).\\
+Loading limit & 77.5\% effective (linearised); 80\% AC & 80\% AC & The need is computed in AC (Section~\ref{sec:need}).\\
 Deferral of line 2--3 & to 2050 with unlimited flexibility & 3--5 years for $p_{\min}=0.95$--0.70 & The market is limited by the firm flexibility downstream and by reliability.\\
 \bottomrule
 \end{tabular}

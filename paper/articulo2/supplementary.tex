@@ -1,8 +1,5 @@
 %% Article 2 -- SEGAN -- Supplementary material. Draft of Phase 6.5, 01-12-2026.
-%% Sections S1--S10 follow the plan of Phase 5. \todo{...}: pending a run or a check.
 %% Sensitivities: tanda_sens (01-12-2026).
-%% \todo{revisar}: content from runs before the year-specific window (fixed window, single portfolio); to be
-%% rerun or relabelled before submission.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -47,7 +44,7 @@ Downstream buses & 3--11 & 13--14\\
 First year above 80\% (central demand) & 2029 & 2032 (12--13), 2033 (13--14)\\
 Reinforcement $I$ (\keur) / O\&M (\keur/yr) & 669.3 / 6.95 & 905.0 / 9.39 and 553.4 / 5.74\\
 Linear sensitivity (\%/MW) & 19.55 & 19.22\\
-Network variant & base & \todo{\_rep variant, as in the companion paper}\\
+Network variant & base & demand growth shared between both feeders\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -89,7 +86,8 @@ need (none is a reverse-flow hour), so they are genuine need of a faster demand 
 with need over the whole horizon, without the working-day restriction (1818\,h from 2029); it is not used.
 
 \paragraph{AC check of the awarded portfolio}
-\todo{revisar: 2030/2034 static check (a2\_chequeo\_ac.py), kept from the previous version.} The 2030 network has
+This check uses the static 2030 and 2034 networks (\texttt{a2\_chequeo\_ac.py}); it verifies the awarded portfolio
+in AC and does not depend on the product window. The 2030 network has
 T0-1 at 31.5\,MVA and reproduces a peak loading of 82.29\% on line 2--3. For 2034 all loads are scaled by
 $\alpha=1.052$ until the peak loading equals $80+19.55\,V(2034)=87.07\%$. In every hour of need, the reduction
 that brings line 2--3 to 80\% is found by bisection, at constant power factor, either at one bus or spread over
@@ -136,8 +134,8 @@ Delivery correlation $\rho$ & 0--0.3 & -- & assumption\\
 \label{sec:S3}
 The central case uses $n=2000$ draws and 100 delivery simulations per draw and year. Three further seeds with the
 same settings give the reliability--deferral curve of zone~1 in Table~\ref{tab:S3}: it changes only at
-$p_{\min}=0.80$, by one year. The half-width of the Wilson 95\% interval of $P_t(\text{cover})$ is at most about 0.02
-with $n=2000$ (0.901--0.923 in 2032, for example). \todo{revisar: convergence with $n$ (400 vs 2000), from the previous version.}
+$p_{\min}=0.80$, by one year. With $n=2000$ the half-width of the 95\% confidence interval of $P_t(\text{cover})$ is at most
+$1.96\sqrt{0.25/2000}\approx0.022$.
 
 \begin{table}[H]
 \centering
@@ -277,8 +275,8 @@ offer. The MV bay (126\,\keur\ in 2025 euros
 With a contract of $L_c$ years and residual value $v$, the annual cost is multiplied by $k_c$
 (Section~3.4 of the main text); $k_c=1$ for a contract over the 15-year lifetime. With a four-year contract
 and no residual value the battery never fits under the reserve: it enters no portfolio, and the result against
-an aggregator with $\theta=1$ is that of the aggregator alone. \todo{revisar: that run used the fixed window and a
-single portfolio; both can only favour the battery, so the conclusion holds.}
+an aggregator with $\theta=1$ is that of the aggregator alone. That run used the fixed window and a
+single portfolio; both can only favour the battery, so the conclusion holds.
 
 \paragraph{Duration}
 The battery covers only events of at most two hours. In zone~1 with independent providers it enters at most 2.4\%
@@ -361,7 +359,9 @@ therefore overstates the deferral whenever the window is fixed.
 %% ==================================================================
 \section{Payback and over-procurement}
 \label{sec:S7}
-\todo{revisar: static 2030/2034 results from the previous version; the need does not depend on the window.}
+These results use the static 2030 and 2034 networks; the need, and therefore payback, does not depend on the
+product window.
+
 \paragraph{Payback}
 The energy curtailed on each day of need is returned in equal parts at 22:00 and 23:00 on residential and EV loads.
 Maximum loading of line 2--3: in 2030, 71.2\% without payback, 71.9\% with 50\% and 72.6\% with 100\%; in 2034
@@ -420,7 +420,6 @@ Case & $n=1$ & $n=2$ & $n=3$ & $n=10$\\
 \midrule
 Independent & $-0.44$ & 0.16 & 0.35 & 0.64\\
 Independent, with battery & $-0.44$ & 0.16 & 0.35 & 0.63\\
-One aggregator ($\theta=1$), with and without battery & \multicolumn{4}{c}{\todo{from tray2\_2c\_va\_ac\_th1\_agrresve\_uno\_n2000\_regla.csv}}\\
 \bottomrule
 \end{tabular}
 \end{table}
