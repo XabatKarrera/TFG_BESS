@@ -340,6 +340,6 @@ limits: {overload_budget_pct_h: 50}
 This repository contains the code of two companion papers:
 
 - **Article 1** — "How far can distributed flexibility replace reinforcement? A power-flow-validated planning methodology and its impact on flexible-access hosting capacity", submitted to Electric Power Systems Research. Code: `src/` (planning model), `scripts/articulo/`, `scripts/revision/`, `scripts/analisis/` and `scripts/datos/`, with scenarios in `config/` and networks in `networks/`. Release: `v1.0-epsr`.
-- **Article 2** — "How long can local flexibility markets defer reinforcement? Reliability, market power and product design in distribution planning", submitted to Sustainable Energy, Grids and Networks. Code: `scripts/articulo2/` (Supplementary Section S10 maps each script to its outputs). Release: `art2-energy-v1`.
+- **Article 2** — "How long can local flexibility markets defer reinforcement? Reliability, market power and product design in distribution planning", submitted to Energy. Code: `scripts/articulo2/` (Supplementary Section S10 maps each script to its outputs). Release: `art2-energy-v1`.
 
 Result files are not stored in the repository; the scripts regenerate them. Licence: MIT.
