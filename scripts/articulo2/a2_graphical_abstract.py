@@ -1,4 +1,4 @@
-"""Artículo 2 · SEGAN · Graphical abstract (13 × 5 cm; SEGAN pide ≥ 1328 × 531 px).
+"""Artículo 2 · Energy · Graphical abstract (13 × 5 cm; ≥ 1328 × 531 px; Energy no lo exige).
 
 Tres bloques: (1) problema: línea congestionada y proveedores aguas abajo; (2) método: subasta local + Monte Carlo;
 (3) resultado: beneficio esperado del mejor plan frente a la fiabilidad conjunta exigida (zona 1, c = 3 k€/MWh,
@@ -62,7 +62,7 @@ def metodo(ax) -> None:
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
-    for y0, h, tit, txt in ((0.52, 0.40, "Yearly auction", "price cap = value\nof deferring the\nreinforcement"),
+    for y0, h, tit, txt in ((0.52, 0.40, "Yearly auction", "reserve price =\nvalue of deferring\nthe reinforcement"),
                             (0.04, 0.40, "Monte Carlo", "costs, reliability,\ndelivery, market\npower")):
         ax.add_patch(FancyBboxPatch((0.04, y0), 0.92, h, boxstyle="round,pad=0.01,rounding_size=0.05",
                                     fc="#f4f4f4", ec=C["g"], lw=0.8))
