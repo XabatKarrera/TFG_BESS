@@ -1,0 +1,14 @@
+# Variante de baterias_hibrido_2050_anual: battery.max_sites = 0; battery.candidate_buses = [3, 4, 5, 6, 7, 8, 9, 10, 11]; flexibility.enabled = True;….
+hereda: baterias_hibrido_2050_anual
+battery:
+  max_sites: 0  # solo flexibilidad, sin baterías
+  candidate_buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]  # sin baterías (max_sites 0): solo nudos con flexibilidad
+flexibility:
+  enabled: true
+  price_eur_mwh: 25
+  max_mw: 2.0  # tope por nudo y hora (hipótesis, pendiente del tutor)
+  buses: [3, 4, 5, 6, 7, 8, 9, 10, 11]  # todos los nudos aguas abajo de la línea 2-3            # aguas abajo de las líneas 1-2 y 2-3
+linearization:
+  workers: 8
+scenario: {name: flex_hibrido_2050_anual_p25, description: '2050 híbrido (trafos a 50 MVA) + flexibilidad a 25 €/MWh, sin
+    baterías'}

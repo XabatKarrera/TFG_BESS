@@ -1,0 +1,36 @@
+# Escenario BASE, año completo 2025 (8760 h) con datos reales de Bilbao.
+#
+# Igual que base.yaml salvo los datos y el horizonte (ver "Datos de entrada 2025 – TFG BESS"):
+# - Demanda: perfiles finales REE 2025 (P2.0TD residencial, P3.0TD comercial/industrial),
+#   normalizados a factor 1 en la punta anual (scripts/datos/ree_perfiles_carga_2025.py).
+# - Precio: OMIE mercado diario, zona ES, 2025, media horaria (scripts/datos/omie_descarga_precios.py).
+# - FV: irradiancia medida en Euskalmet Zorrotza (C03A), 2025 (scripts/datos/euskalmet_descarga_irradiancia.py).
+# - load_scaling: el de base.yaml, PENDIENTE de recalibrar con el perfil anual.
+
+scenario:
+  name: "base_2025"
+  description: "Escenario base, año 2025 completo: demanda REE, precio OMIE e irradiancia medida en Bilbao"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.86         # diagnóstico anual: punta del trafo ≈ 79 % (16-01, 20 h); con 0,87 supera el 80 %
+
+time:
+  date: "2025-01-01"
+  horizon_hours: 8760
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_2025_anual.csv"
+  price: "data/omie/precio_es_2025_perfil.csv"
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # HIPÓTESIS: FV existente (igual que base.yaml)
+  irradiance_file: "data/euskalmet/ghi_C03A_2025_horaria_utc.csv"
+
+battery:
+  candidate_buses: [5, 8, 10]

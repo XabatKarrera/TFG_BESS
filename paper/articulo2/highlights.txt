@@ -1,0 +1,5 @@
+A reliability-deferral curve tells the DSO how long a flexibility market can defer
+Requiring 0.9 joint reliability costs 22-32% of the expected deferral benefit
+The product window must follow the need; a fixed evening window loses years
+One aggregator bidding at the reserve cuts deferral to a year; storage restores it
+What transfers between zones is how fast the need outgrows firm flexibility

@@ -1,0 +1,7 @@
+# Variante de flex_ve_hibrido_2050_anual: ev_shift.categories = ['ve_hogar_gestionada', 've_hogar_libre']; ev_shift.window = [17, 8].
+hereda: flex_ve_hibrido_2050_anual
+ev_shift:
+  categories: [ve_hogar_gestionada, ve_hogar_libre]  # sensibilidad: también la recarga libre
+  window: [17, 8]  # sensibilidad: coche en casa desde la tarde
+scenario:
+  name: flex_ve_hibrido_2050_anual_amplio

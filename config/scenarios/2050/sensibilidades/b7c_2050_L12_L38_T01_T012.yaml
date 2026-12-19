@@ -1,0 +1,6 @@
+# B7(c): 2050 con refuerzo parcial de Line 1-2, Line 3-8, Trafo 0-1, Trafo 0-12 (sin baterías ni flexibilidad).
+hereda: sin_actuar_2050_anual
+scenario:
+  name: b7c_2050_L12_L38_T01_T012
+network:
+  folder: networks/2050/b7c/L12_L38_T01_T012

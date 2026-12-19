@@ -1,0 +1,8 @@
+# B3: red CIGRE MV con el alimentador 2 cargado (α12 = 0,254; results/revision/B3/calibracion.json).
+hereda: baterias_2030_anual
+scenario:
+  name: baterias_2030_anual_rep
+network:
+  folder: networks/cigre_mv_repartida
+solver:
+  compare_gurobi: false

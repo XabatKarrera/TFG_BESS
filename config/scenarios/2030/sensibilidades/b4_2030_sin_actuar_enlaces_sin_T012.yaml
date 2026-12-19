@@ -1,0 +1,6 @@
+# B4: N-1 de sin_actuar_2030_anual: Trafo 0-12 fuera de servicio; reposición por enlaces.
+hereda: sin_actuar_2030_anual
+scenario:
+  name: b4_2030_sin_actuar_enlaces_sin_T012
+network:
+  folder: networks/2030/b4/sin_actuar_enlaces_sin_T012

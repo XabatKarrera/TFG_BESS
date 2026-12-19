@@ -1,0 +1,9 @@
+# B7(a): flex_hibrido_2050_anual_p25 con 12 días representativos (k-medoids, semilla 0).
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_p25_rd12
+time:
+  representative_days: 12
+  representative_seed: 0
+solver:
+  compare_gurobi: false

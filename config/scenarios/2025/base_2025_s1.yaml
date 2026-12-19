@@ -1,0 +1,4 @@
+# B13 (s1): Monte Carlo del VE con la semilla 1 (datos de 2025).
+hereda: base_2025
+scenario:
+  name: base_2025_s1

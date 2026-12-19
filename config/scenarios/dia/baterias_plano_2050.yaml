@@ -1,0 +1,57 @@
+# Baterías 2050 SIN ARBITRAJE (ajuste 1 de la auditoría de costes).
+# Igual que baterias_2050.yaml, pero con precio constante (la media del precio de OMIE): la
+# optimización no gana nada desplazando energía en el tiempo, así que la batería se
+# dimensiona y opera solo para cumplir el límite de carga. Es el caso de la distribuidora
+# (Directiva (UE) 2019/944, art. 36). comparacion.py valora la energía a precio de mercado.
+
+# Escenario 4 — 2050: baterías en lugar de repotenciación (fase 9).
+#
+# Misma red e hipótesis que sin_actuar_2050.yaml (copiado de él); solo cambian el
+# nombre y la sección battery. Límite de carga: 80 % (config/defaults.yaml).
+# Candidatos: barras de MT de la subestación (1, 12), alimentador 1 aguas abajo de
+# las líneas 1-2 y 2-3 (3, 5, 8, 10) y alimentador 2 (14). Dos emplazamientos como
+# máximo en 2030 (uno por trafo); 3 en 2050, con límites de tamaño amplios (30 MW / 120 MWh)
+# para medir la batería necesaria (con 2 sitios y 20 MW / 80 MWh quedaban 20 violaciones).
+
+
+scenario:
+  name: "baterias_plano_2050"
+  description: "2050 con baterías sin arbitraje: precio plano, la batería solo actúa contra la congestión"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.80
+
+time:
+  date: "2026-06-21"
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado.csv"
+  price: "profiles/precio_plano_24h.csv"   # sin señal de arbitraje (D18)
+
+demand_growth:
+  residencial: 1.177
+  comercial_industrial: 1.60
+
+pv:
+  buses: {5: 0.5, 10: 0.5}
+  new_total_mw: 21.2           # D8: TYNDP 2024 DE 2050 (94,4 GW FV ES) x 25 % distribuida x 0,094 % - 1 MW existente
+
+ev:
+  energy_share_residential: 0.71
+  split:
+    ve_hogar_libre: 0.24
+    ve_hogar_gestionada: 0.56    # recarga inteligente repartida en el valle (00-08 h)
+    ve_trabajo: 0.20
+
+
+battery:
+  candidate_buses: [1, 3, 5, 8, 10, 12, 14]
+  max_sites: 3
+  p_max_mw: 30.0
+  e_max_mwh: 120.0

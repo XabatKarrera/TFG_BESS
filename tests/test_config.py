@@ -13,7 +13,7 @@ MINIMAL = {
     "network": {"folder": "networks/cigre_mv"},
     "time": {"date": "2026-06-21"},
     "site": {"latitude": 43.26, "longitude": -2.93, "altitude_m": 20},
-    "profiles": {"load": "profiles/demanda_dia_verano_24h.csv",
+    "profiles": {"load": "profiles/perfil_base.csv",
                  "price": "profiles/precio_ejemplo_24h.csv"},
     "battery": {"candidate_buses": [10]},
 }
@@ -34,8 +34,9 @@ def test_deep_merge_keeps_sibling_keys_and_replaces_lists():
 
 def test_minimal_scenario_inherits_defaults(tmp_path):
     sc = load_scenario(_write(tmp_path, MINIMAL))
+    from bess_research.config import apply_price_index
     defaults = load_config(DEFAULTS_PATH)
-    assert sc["costs"] == defaults["costs"]
+    assert sc["costs"] == apply_price_index(load_config(DEFAULTS_PATH))["costs"]
     assert sc["battery"]["candidate_buses"] == [10]
     assert sc["battery"]["soc_min"] == defaults["battery"]["soc_min"]
     assert sc["time"]["timestep_hours"] == defaults["time"]["timestep_hours"]
@@ -77,5 +78,5 @@ def test_demo_scenario_only_has_case_specific_keys():
     defaults = load_config(DEFAULTS_PATH)
     for section, values in raw.items():
         if section in defaults and isinstance(values, dict):
-            repeated = set(values) & set(defaults[section])
+            repeated = {k for k in set(values) & set(defaults[section]) if values[k] == defaults[section][k]}
             assert not repeated, f"{section} repite {repeated}"

@@ -1,0 +1,6 @@
+# B7(c): 2030 con refuerzo parcial de Trafo 0-1 (sin baterías ni flexibilidad).
+hereda: sin_actuar_2030_anual
+scenario:
+  name: b7c_2030_T01
+network:
+  folder: networks/2030/b7c/T01

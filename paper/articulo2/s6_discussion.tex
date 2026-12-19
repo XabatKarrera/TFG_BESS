@@ -1,0 +1,155 @@
+%% Article 2 -- SEGAN -- Sections 6 (Discussion) and 7 (Limitations). Draft of Phase 6.3, v2 01-12-2026
+%% (year-specific window, T0). Sensitivities from tanda_sens (01-12-2026).
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{A planning rule for the DSO}
+The method turns a flexibility tender into a planning decision with three numbers. The first is the
+reliability--deferral curve: how many years each reliability target buys. The second is the price of that target,
+which in our case is a fifth to a third of the expected benefit for a joint reliability of 0.9. The third is the
+speed at which the need grows relative to the firm flexibility downstream, which tells the DSO, before any market
+is run, whether the market can bridge several years (zone~1, $+0.125$ per year) or one or two (zone~2, $+0.433$).
+In practice the DSO would (i) compute the need in AC for the planning horizon, (ii) set the window of each year's
+product from a high demand forecast, with a margin above the central one, (iii) estimate $F_t$ from the providers registered downstream, (iv) choose
+$p_{\min}$ explicitly, knowing its price, and (v) start the reinforcement $L$ years before $T^*+1$. If $V_t/F_t$
+grows by more than about 0.3 per year, the market is a bridge of one or two years at best and the reinforcement
+should not wait for it.
+
+The reliability target is the decision with most weight and least guidance. Valued at the VoLL, the economic
+optimum stops at a joint reliability of 0.76; DSOs usually require more. Whether the difference, worth about
+\SI{20}{\keur} in our case, should be borne by network users is a question for the regulator rather than for
+the DSO. For regulators used to deterministic criteria, $p_{\min}$ has a simple reading: a plan built on a P90
+demand forecast corresponds to $p_{\min}\approx0.9$ for demand alone. Our $p_{\min}$ also includes the outcome of
+the auction and the delivery of providers, so it is the stricter of the two.
+
+\subsection{Designing the product for the zone}
+Current DSO products fix the window by season and time of day, and the same window is offered across many zones
+\cite{NGED2025insights,UKPN2025}. Our results show the cost of doing so. In zone~1 the congestion leaves the
+winter evening from 2032, and a fixed window loses up to two of the five years of deferral; in zone~2 the need
+appears in the morning peak from 2033, and a fixed evening window gives no deferral at all. A window set each year
+from the DSO's high forecast avoids both losses. It is dearer, because availability is paid by the hour, but in
+zone~1 its extra cost lowers the DSO share without making the auction fail more often. The window is therefore
+part of the planning decision, not a market convention: it should be set zone by zone and revised every year,
+together with the need, and sized with a margin: a window built from the central forecast gives back the two
+years in zone~1 and the whole deferral in zone~2 (Section~\ref{sec:res_curve}). How providers' costs and reliabilities respond to longer windows, which we scale linearly,
+is the main open question (Section~\ref{sec:limitations}).
+
+Long windows also change the nature of the product. A window of 1700--1800\,h, a fifth of the year, is closer to
+a firm capacity contract than to the availability products in use, and few providers may offer it at the scaled
+price. In our case windows above 1000\,h appear only from 2036 in zone~1 and 2035 in zone~2
+(Supplementary~S1), after the last tendered year for every $p_{\min}\geq0.70$. Where a plan relied on them, a
+bilateral contract with a large provider, or the reinforcement itself, would be the natural alternative.
+
+\subsection{Regulation in Spain}
+Spanish DSOs are remunerated under Circular 8/2025 \cite{CNMCcircular82025}, which introduces a TOTEX model in
+the second half of the 2026--2031 period, at a rate of return of 6.58\% \cite{CNMCcircular92025}. Under a
+cost-of-service scheme a DSO earns a return on the reinforcement and none on the flexibility that defers it;
+under TOTEX both are treated alike. Ruiz et al.\ \cite{RuizHernandez2026} show that a revenue cap with a
+sufficiently high incentive rate removes most of the advantage of capital-intensive solutions and makes adaptable
+planning with flexibility worthwhile. The deferral period of our case (tenders in 2029--2032 for $p_{\min}=0.9$)
+largely falls in the TOTEX years, so
+the reserve $R_t$, which we compute as the DSO's own saving at the regulated rate, is also the value the DSO
+would weigh under the new scheme. If the scheme shares part of the saving with network users, the DSO can offer
+only its own part as reserve: a reserve at 80\% of the deferral value leaves the curve unchanged, and one at
+60\% costs a year at $p_{\min}=0.90$ (Table~\ref{tab:sens}). Two more pieces of regulation shape the market. The Electricity Directive
+requires DSOs to consider flexibility as an alternative to system expansion in their network development plans
+\cite[Art.~32]{Directiva2019944}, and forbids them, save for exceptions, from owning storage
+\cite[Art.~36]{Directiva2019944}; the battery that hedges against an aggregator must therefore belong to a third
+party, as we assume.
+
+\subsection{Contracts and penalties}
+In the British standard agreement, under-delivery only reduces the payment: after a grace band, payment falls
+three times faster than the shortfall and reaches zero at 63\% delivery \cite{ENA2024settlement,ENA2024agreement}.
+The provider loses revenue, but the DSO bears the consequences of the overload. This is why our failure cost
+($c$, $K_f$) is a cost for the DSO, not a penalty paid by providers, and why the DSO must buy margin against
+delivery failure: buying to a delivery target of 0.90 instead of 0.95 loses a year of deferral at a 0.9
+reliability target (Table~\ref{tab:sens}).
+
+British DSOs procure most availability ahead of delivery. NGED's annual long-term tender of autumn 2025, for
+delivery from April 2026 to March 2027, awarded 196\,GWh of availability, ten times the previous year
+\cite{NGED2026statement,NGED2026procurement}; SSEN runs three long-term bidding rounds a year for needs up to three
+years ahead and sought 708\,MW in 178 areas in May--June 2026 \cite{SSEN2026procurement,SSEN2026auction}. Our
+yearly auction is closest to the NGED practice. Contracts over several years would fix the price before the need
+approaches the available flexibility, but also while the reserve is falling. For the third-party battery the contract length is decisive: with a four-year contract and no residual
+value it never fits under the reserve, so a DSO that wants storage as a hedge must offer contracts close to the
+battery's lifetime, or a residual-value clause.
+
+A window that changes every year is harder to fit in a contract over several years, because the window of the
+last year is not known when the contract is signed. Three designs are possible: a contract whose window is that
+of the high forecast for its last year, which is safe but pays for unused hours in the early years; a window
+revised every year at a price per hour fixed in the contract, which keeps the year-specific product but leaves
+the provider uncertain about the hours it must hold; or yearly products, as here, with long contracts only for the
+providers that need them. For the battery the second design is the natural one: its cost is mostly fixed and its
+lost arbitrage small (Supplementary~S5), so a contract close to its lifetime with a yearly window clause keeps both
+the hedge and the year-specific product.
+
+\subsection{Repeated auctions and collusion}
+The same few providers meet every year. Our reduced-form bids treat each year separately, but in a repeated
+auction with two or three providers per zone tacit coordination is plausible \cite{Twomey2005}, and it would push
+$\theta$ towards 1. Such coordination is easier to sustain under uniform pricing than under pay-as-bid \cite{Fabra2003}. The results for $\theta=1$ are therefore not an extreme case: they are what a concentrated zone
+should expect over several years. A secret reserve bounds $\theta$ at 2/3 and protects coverage, but not the DSO
+share (Section~\ref{sec:res_power}). The structural remedies work better: more independent providers, a
+third-party battery under a long contract, and pay-as-bid, which limits the rent of a pivotal bidder to its own
+volume.
+
+\subsection{Cost of running the market}
+A local market has a platform cost. With the costs of the CoordiNet demonstration at i-DE (\SI{14.5}{\keur/yr}
+of operation and \SI{265}{\keur} of ICT \cite{CoordiNetD37}, the latter annualised over ten years), a platform
+serving a single zone costs more than the deferral it delivers. With the 0.9 marginal rule in zone~1 (tenders in
+2029--2032, value \SI{114.7}{\keur}), the DSO's net share of the value is $-0.44$ with one zone, 0.16 with two,
+0.35 with three and 0.64 with ten zones sharing the platform (PAB, medians; Supplementary~S9). The platform should be common to the whole distribution area, or regulated, rather than set
+up zone by zone; Nolden et al.\ \cite{Nolden2025} reach the same conclusion from the transaction costs of a British
+pilot.
+
+\subsection{Comparison with the literature}
+Sayfutdinov et al.\ \cite{Sayfutdinov2025} argue that DSOs are vulnerable to opportunistic flexibility suppliers
+when flexibility is the only alternative to a slow reinforcement; we quantify that vulnerability for a planning
+horizon: an aggregator bidding up to the reserve cuts the deferral from four or five years to one and takes almost
+all its value. Hashmi et al.\ \cite{Hashmi2023} interpret the chance-constraint level of a flexibility needs
+assessment as the risk the DSO accepts in operation; $p_{\min}$ is its planning analogue, and the price of
+reliability gives the cost of that risk. Essayeh et al.\ \cite{Essayeh2025} select providers with stochastic
+availability through a chance constraint within a single contract period; we draw delivery event by event inside
+the Monte Carlo and carry it into a multi-year deferral decision. Cheilas et al.\ \cite{Cheilas2025} and Messias et
+al.\ \cite{Messias2026ro} show that load uncertainty drives the value of flexibility; in our results it also drives
+the product, since the DSO sets the window from its high forecast, and moving from no uncertainty to
+$\delta=0.3$ costs one year of deferral at every reliability target from 0.75. Sayfutdinov et al.\
+\cite{Sayfutdinov2022} find uniform pricing less prone to manipulation than pay-as-bid in a liquid market; our
+markets are thin, with pivotal providers facing a binding reserve, and there pay-as-bid limits the rent of the
+pivotal bidder to its own volume.
+
+%% -----------------------------------------------------------------
+\section{Limitations}
+\label{sec:limitations}
+\begin{itemize}
+\item The network is the CIGRE MV benchmark, not a real distribution network, and the second zone is a variant
+of it. The comparison through $V_t/F_t$ is meant to make the results usable elsewhere, but it rests on two zones.
+\item Hourly demand comes from a single weather year (2025); demand growth is uncertain only through the scale
+factor $\varepsilon$, which multiplies the increment of every hour and every year alike. Year-to-year weather and
+changes in the hourly shape of demand (heat pumps, EV charging) move the need between months and hours, and so
+the window; the sensitivity to the margin of the window (Section~\ref{sec:res_curve}) shows what a window that
+lags the need costs, but not what another weather year would give.
+\item The window of each year is set from the DSO's high forecast ($\varepsilon=+\delta$). The costs paid per hour
+of availability scale linearly with its length, while providers' volumes and reliabilities do not change; with
+long windows (over 1000\,h, from 2036 in zone~1 and 2035 in zone~2) fatigue and weekend availability may make
+both worse. The offer curve of the third-party battery is computed for the standard 198-h window, which
+understates its cost in longer windows. The obligation costs 0.18--0.23\,\keur/yr of arbitrage in the standard
+window (Supplementary~S5); in proportion to the window it would reach about \SI{0.9}{\keur/yr} in the windows of
+zone~2 in which the battery enters (264--780\,h), under 5\% of its 2030 offer. The bias is small unless a long
+obligation rules out whole arbitrage cycles.
+\item The need excludes payback. With full payback on residential and EV loads, line 2--3 reaches 82.1\% in 2034
+(Supplementary~S7), the year after the last tendered year for every $p_{\min}\geq0.70$; a plan that tendered
+later would have to limit payback to hours with headroom.
+\item Deferral is measured against a DSO without a market that plans with the same reliability requirement
+(Eq.~\eqref{eq:T0}); a DSO that reinforces at the first year of central need would credit the market with more
+years in zone~2.
+\item Providers' costs come from European estimates \cite{Gils2014,Gils2016} and the Spanish SRAD
+\cite{REE2026SRAD}, and their reliabilities from British trials \cite{SPEN2023,NGED2025insights}, measured on
+utilisation rather than availability products.
+\item The avoided losses of zone~2 are scaled from zone~1 by the ratio of investments.
+\item Procurement to the delivery target adds offers in merit order; it is a heuristic, not an optimisation.
+\item Bids follow reduced-form rules, benchmarked against a symmetric equilibrium only for non-pivotal bidders.
+\item There is a single buyer, without coordination with the transmission system operator, and network
+reconfiguration, which can defer reinforcement on its own \cite{Valarezo2025}, is not modelled.
+\item The platform cost comes from a demonstration and is not split by zone.
+\end{itemize}

@@ -1,0 +1,6 @@
+# B4: N-1 de refuerzo_2030_anual: Trafo 0-1 fuera de servicio; reposición por enlaces.
+hereda: refuerzo_2030_anual
+scenario:
+  name: b4_2030_refuerzo_enlaces_sin_T01
+network:
+  folder: networks/2030/b4/refuerzo_enlaces_sin_T01

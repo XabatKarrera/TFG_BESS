@@ -1,0 +1,16 @@
+# Capacidad de acogida re-optimizada (artículo 1, D33): híbrido de 2050 con flexibilidad
+# (trafos a 50 MVA + reducción de demanda a 25 €/MWh) con un cliente nuevo de 0.5 MW en el
+# nudo 10, acceso firme. La flexibilidad se re-optimiza CON el cliente. load_categories excluye
+# al cliente nuevo del tope f·demanda: la red no puede "cortarle" a él para hacerle sitio.
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: hc_flex_2050_n10_firme_0p5
+  description: "2050 híbrido con flexibilidad + cliente nuevo 0.5 MW firme en el nudo 10"
+nueva_demanda:
+  bus: 10
+  p_mw: 0.5
+  acceso: firme
+  patron: "0.1"
+  cos_phi: 1.0
+flexibility:
+  load_categories: [residencial, comercial_industrial, ve_hogar_libre, ve_hogar_gestionada, ve_trabajo]

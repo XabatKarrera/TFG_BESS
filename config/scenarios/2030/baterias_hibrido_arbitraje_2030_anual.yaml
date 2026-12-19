@@ -1,0 +1,10 @@
+# Variante de baterias_hibrido_2030_anual: linearization.workers = 8; solver.mip_gap = 0.005; profiles.price = data/omie/precio_es_2025_perfil.csv.
+hereda: baterias_hibrido_2030_anual
+linearization:
+  workers: 8
+solver:
+  mip_gap: 0.005
+scenario: {name: baterias_hibrido_arbitraje_2030_anual, description: '2030 híbrido con arbitraje: trafo 0-1 a 31,5 MVA + BESS
+    con precio OMIE'}
+profiles:
+  price: data/omie/precio_es_2025_perfil.csv

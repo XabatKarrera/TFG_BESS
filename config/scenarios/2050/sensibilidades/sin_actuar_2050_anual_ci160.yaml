@@ -1,0 +1,6 @@
+# Variante de sin_actuar_2050_anual: demand_growth.comercial_industrial = 1.6.
+hereda: sin_actuar_2050_anual
+scenario:
+  name: sin_actuar_2050_anual_ci160
+demand_growth:
+  comercial_industrial: 1.6

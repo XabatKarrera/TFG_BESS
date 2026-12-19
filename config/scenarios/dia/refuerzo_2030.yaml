@@ -1,0 +1,44 @@
+# Escenario 3 — 2030: el escenario 2 con la red repotenciada (fase 8).
+#
+# Misma demanda, VE, FV y día que sin_actuar_2030.yaml; solo cambia la red, generada con:
+#   python -m bess_research.repotenciacion --scenario config/scenarios/sin_actuar_2030.yaml \
+#       --out-network networks/dia/cigre_mv_2030_refuerzo_dia
+# Actuaciones y costes: results/sin_actuar_2030/repotenciacion/acciones.csv
+
+scenario:
+  name: "refuerzo_2030"
+  description: "2030 con la red repotenciada (líneas y trafos <= 80 %)"
+
+network:
+  folder: "networks/dia/cigre_mv_2030_refuerzo_dia"
+  load_scaling: 0.80
+
+time:
+  date: "2026-06-21"
+
+site:
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_cargado.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
+
+demand_growth:
+  residencial: 1.06
+  comercial_industrial: 1.10
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # FV existente (escenario base)
+  new_total_mw: 16.8           # D8: nueva FV de autoconsumo
+
+ev:
+  energy_share_residential: 0.145   # D5
+  split:                            # D6/D7
+    ve_hogar_libre: 0.48
+    ve_hogar_valle: 0.32
+    ve_trabajo: 0.20
+
+battery:
+  candidate_buses: [5, 8, 10]  # no se usa (escenario sin baterías)

@@ -1,0 +1,6 @@
+# Variante de sin_actuar_2030_anual: ev.split.ve_hogar_libre = 0.8; ev.split.ve_hogar_valle = 0.0.
+hereda: sin_actuar_2030_anual
+scenario:
+  name: sin_actuar_2030_anual_ve_libre
+ev:
+  split: {ve_hogar_libre: 0.8, ve_hogar_valle: 0.0}

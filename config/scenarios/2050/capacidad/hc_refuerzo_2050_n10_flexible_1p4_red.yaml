@@ -1,0 +1,6 @@
+# [P-T4]: hc_refuerzo_2050_n10_flexible_1p4 con su red reforzada (pérdidas).
+hereda: hc_refuerzo_2050_n10_flexible_1p4
+scenario:
+  name: hc_refuerzo_2050_n10_flexible_1p4_red
+network:
+  folder: networks/2050/b11/hc_refuerzo_2050_n10_flexible_1p4

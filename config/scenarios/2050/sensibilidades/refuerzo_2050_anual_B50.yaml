@@ -1,0 +1,7 @@
+# Variante de sin_actuar_2050_anual_B50 con su red reforzada (B14: perdidas del refuerzo).
+hereda: sin_actuar_2050_anual_B50
+scenario:
+  name: refuerzo_2050_anual_B50
+  description: 2050 B50 con la red repotenciada, anio completo
+network:
+  folder: networks/2050/sensibilidades/cigre_mv_2050_refuerzo_B50

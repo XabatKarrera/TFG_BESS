@@ -1,0 +1,34 @@
+# Escenario 1 — BASE: situación de referencia de la red.
+#
+# - Demanda: perfil base (profiles/perfil_base.csv, provisional).
+# - Sin baterías.
+# - FV existente: 1 MW en total (0,5 MW en los nudos 5 y 10). HIPÓTESIS acordada con el
+#   tutor hasta tener la FV real de la red de la distribuidora.
+# - load_scaling: elegido con un barrido para que la red cumpla los límites con margen.
+# - Regulación de tomas de la subestación y límites de ±7 %: heredados de config/defaults.yaml.
+
+scenario:
+  name: "base"
+  description: "Escenario base: demanda base, FV existente (hipótesis 1 MW), sin baterías"
+
+network:
+  folder: "networks/cigre_mv"
+  load_scaling: 0.80           # barrido (scripts/barrido_load_scaling.py): punta <= 80 % en líneas y trafos
+
+time:
+  date: "2026-06-21"
+
+site:                          # para el perfil fotovoltaico con pvlib (Bilbao)
+  latitude: 43.26
+  longitude: -2.93
+  altitude_m: 20
+
+profiles:
+  load: "profiles/perfil_base.csv"
+  price: "profiles/precio_omie_20250621.csv"   # OMIE, mercado diario, zona ES, 2025-06-21
+
+pv:
+  buses: {5: 0.5, 10: 0.5}     # HIPÓTESIS: FV existente
+
+battery:
+  candidate_buses: [5, 8, 10]  # no se usa (escenario sin baterías)

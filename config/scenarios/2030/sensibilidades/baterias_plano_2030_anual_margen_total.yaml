@@ -1,0 +1,7 @@
+# Variante de baterias_plano_2030_anual: linearization.margin_only_where_needed = False; linearization.workers = 8.
+hereda: baterias_plano_2030_anual
+linearization:
+  margin_only_where_needed: false
+  workers: 8
+scenario:
+  name: baterias_plano_2030_anual_margen_total

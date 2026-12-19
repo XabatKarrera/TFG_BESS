@@ -1,0 +1,13 @@
+# B3b′: líneas de cabecera (1-2, 2-3) y trafos reforzados (red del refuerzo completo con la 3-8 sin reforzar; trafos 50/50)
+# + flexibilidad limitada al potencial social (cota optimista: 14 % de la demanda de cada nudo y hora;
+# 11 % comercial + 5 % residencial + 51 % de participación del VE, Gils 2014/2016 y Hu et al. 2025).
+# ¿Evita la flexibilidad realista la línea 3-8? Precio 25 €/MWh y presupuesto de sobrecarga 0, como el caso base.
+hereda: flex_hibrido_2050_anual_p25
+scenario:
+  name: flex_hibrido_2050_anual_p25_cabecera_s14
+network:
+  folder: networks/2050/sensibilidades/cigre_mv_2050_refuerzo_sin38
+flexibility:
+  max_share_of_load: 0.14
+solver:
+  compare_gurobi: false

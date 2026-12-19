@@ -1,0 +1,14 @@
+# Variante de base_2025: pv.new_total_mw = 21.2; profiles.load = profiles/perfil_cargado_2025_anual.csv; demand_growth.residencial =….
+hereda: base_2025
+pv:
+  new_total_mw: 21.2
+scenario: {name: sin_actuar_2050_anual, description: '2050 sin actuaciones, año completo: crecimiento, VE al 80 % y FV provisional
+    sobre datos de 2025'}
+profiles:
+  load: profiles/perfil_cargado_2025_anual.csv
+demand_growth:
+  residencial: 1.177
+  comercial_industrial: 1.25
+ev:
+  energy_share_residential: 0.71
+  split: {ve_hogar_libre: 0.24, ve_hogar_gestionada: 0.56, ve_trabajo: 0.2}

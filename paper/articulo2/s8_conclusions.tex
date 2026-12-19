@@ -1,0 +1,30 @@
+%% Article 2 -- SEGAN -- Section 8 (Conclusions). 01-12-2026.
+
+\section{Conclusions}
+\label{sec:conclusions}
+We have proposed a method that turns a local flexibility tender into a reinforcement-deferral decision for the
+DSO. It computes the need in AC, prices the tender at the value of deferral, draws providers' bids, delivery and
+demand growth event by event, and sets the product window each year from the DSO's high forecast. It returns a
+reliability--deferral curve, measured against a DSO without a market that requires the same reliability, the price
+of meeting a joint reliability target, and the growth of the need relative to the firm flexibility downstream.
+
+In the main zone of the CIGRE MV network, the market defers the reinforcement by five years for a coverage target
+of 0.70 and three for 0.95, and the DSO keeps 82--91\% of the deferral value. Requiring the whole plan to be
+covered with probability 0.9 costs 22--32\% of the expected benefit, even when a failure is valued at the value of
+lost load: the reliability target is a security decision, and the method gives its price. In a second zone, where
+the need grows three and a half times faster relative to the firm flexibility and reaches the morning peak, the
+market bridges one or two years.
+
+Three conditions decide whether the deferral materialises. The product window must follow the need, with a margin above the central
+forecast: a fixed evening window, or one sized on the central forecast, loses up to two years in the first zone and the whole deferral in the second. Supply must not be
+concentrated: one aggregator bidding up to the reserve cuts the deferral to one year and keeps most of its value,
+and a secret reserve protects coverage but not the DSO share. And when supply is concentrated or scarce, a
+third-party battery under a contract close to its lifetime restores the deferral; under a short contract it never
+fits under the reserve.
+
+For a DSO, the practical rule is to compute the need in AC, set the window zone by zone from its high forecast,
+estimate how fast $V_t/F_t$ grows before running any market model, and choose the reliability target explicitly,
+knowing its price. If $V_t/F_t$ grows by more than about 0.3 per year, the market is a bridge of one or two years
+at best. Further work should test the method on real networks, model how providers' costs and reliabilities
+respond to longer windows, and replace the reduced-form bids of pivotal providers with an equilibrium of the
+repeated auction.

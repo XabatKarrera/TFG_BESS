@@ -1,0 +1,4 @@
+nombre,seccion_mm2,r_ohm_per_km,x_ohm_per_km,c_nf_per_km,max_i_ka,capex_eur_per_km,om_eur_per_km_year,codigo_ti
+HEPRZ1 12/20 kV 1x150 Al,150,0.277,0.112,329,0.255,118212,1227,TI-18VX
+HEPRZ1 12/20 kV 1x240 Al,240,0.168,0.103,402,0.345,131347,1363,TI-18VY
+HEPRZ1 12/20 kV 1x400 Al,400,0.105,0.097,480,0.450,144482,1499,TI-18VZ

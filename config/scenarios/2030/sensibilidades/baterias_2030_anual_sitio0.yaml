@@ -1,0 +1,8 @@
+# M3: baterias_2030_anual con coste fijo del emplazamiento 0 (conexión en una posición de MT existente).
+hereda: baterias_2030_anual
+scenario:
+  name: baterias_2030_anual_sitio0
+costs:
+  capex_fixed_eur_per_site: 0.0
+solver:
+  compare_gurobi: false

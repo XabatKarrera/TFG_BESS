@@ -1,0 +1,7 @@
+# Variante de flex_hibrido_2050_anual_p100: battery.max_sites = 3.
+hereda: flex_hibrido_2050_anual_p100
+battery:
+  max_sites: 3
+scenario:
+  name: flex_bat_hibrido_2050_anual_p100
+  description: 2050 híbrido + flexibilidad a 100 €/MWh + baterías

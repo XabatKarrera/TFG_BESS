@@ -1,0 +1,6 @@
+# Variante de baterias_plano_2050_anual: network.folder = networks/2050/cigre_mv_2050_solo_trafos.
+hereda: baterias_plano_2050_anual
+scenario: {name: baterias_hibrido_2050_anual, description: '2050 híbrido: trafos 0-1 y 0-12 a 50 MVA + BESS para las líneas
+    (límite 80 %)'}
+network:
+  folder: networks/2050/cigre_mv_2050_solo_trafos
